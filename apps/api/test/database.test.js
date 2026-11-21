@@ -43,6 +43,28 @@ test('crea un solo pool y lo reutiliza para comprobaciones consecutivas', async 
   await closePool();
 });
 
+test('normaliza a UTC cada conexión MySQL nueva', async () => {
+  let onConnection;
+  const statements = [];
+  const fakePool = {
+    on(event, handler) {
+      assert.equal(event, 'connection');
+      onConnection = handler;
+    },
+    end: async () => {},
+  };
+  getPool(databaseConfig, () => fakePool);
+  onConnection({
+    query(statement, callback) {
+      statements.push(statement);
+      callback(null);
+    },
+    destroy() { assert.fail('La conexión no debía cerrarse'); },
+  });
+  assert.deepEqual(statements, ["SET time_zone = '+00:00'"]);
+  await closePool();
+});
+
 test('usa CA y verificación TLS solo cuando DB_SSL=true', async () => {
   const directory = fs.mkdtempSync(path.join(os.tmpdir(), 'incidencias-ca-'));
   const caPath = path.join(directory, 'ca.pem');

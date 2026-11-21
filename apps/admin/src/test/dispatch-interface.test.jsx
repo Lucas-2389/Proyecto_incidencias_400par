@@ -63,6 +63,7 @@ beforeEach(() => {
     if (path.endsWith('/assignments')) return structuredClone(assignments);
     if (path.endsWith('/history')) return structuredClone(history);
     if (path.endsWith('/suggestions')) return { suggestions: sites.map((site) => ({ siteId: site.id, siteName: site.name, institutionName: site.name })) };
+    if (path.endsWith('/referrals')) return [];
     if (path.includes('/operators?')) return [{ id: 'operator-a', name: 'Ana Operadora' }];
     if (path === '/admin/sites') return sites;
     if (path.startsWith('/resources/units')) return [

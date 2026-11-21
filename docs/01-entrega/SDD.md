@@ -3,7 +3,7 @@
 ## Plataforma de gestión de incidencias
 
 Universidad Nacional de San Cristóbal de Huamanga · Ingeniería de Sistemas · Arquitectura de Software
-Versión documental: 1.1 · Actualización: 19 de noviembre de 2026 · Organización inicial: 20 de octubre de 2026
+Versión documental: 1.2 · Actualización: 21 de noviembre de 2026 · Organización inicial: 20 de octubre de 2026
 Estado: preparado para revisión académica; diseño contrastado con el código versionado, sin nueva certificación del servicio remoto.
 
 ## Contenido
@@ -148,13 +148,19 @@ La tabla técnica de control se define en [el ejecutor de migraciones](../../app
 | Trazabilidad | `audit/` y `notifications/` registran eventos y avisos. |
 | Infraestructura | `db/`, `health/`, `lifecycle.js` y `server.js` gestionan conexiones, diagnóstico y ciclo de vida. |
 
-### 4.2 Contrato HTTP y health checks
+### 4.2 Cobertura y centrales de derivación
+
+La elegibilidad territorial usa `ST_Intersects` para incluir puntos sobre el borde de cobertura, conservando institución, categoría, membresía y asignaciones autorizadas. La supervisión identifica reportes sin receptor sin alterar su estado operativo.
+
+La migración `016_referral_centers.sql` incorpora `referral_centers`, `incident_referrals` e `incident_referral_history`. Una central tiene ámbitos distritales explícitos, independientes de la cobertura operativa. Ante falta de receptor local elegible, una central principal configurada recibe el caso; puede remitirlo a una sede autorizada de su institución. Aceptación o rechazo quedan auditados; aceptar no despacha recursos. El superadministrador configura y supervisa, mientras administradores institucionales y operadores ejecutan la atención. Desactivar o cambiar un ámbito con derivaciones pendientes está restringido.
+
+### 4.3 Contrato HTTP y health checks
 
 El contrato normativo de las rutas es [OpenAPI](../../packages/contracts/openapi.yaml). Las operaciones funcionales usan `/api/v1`. `GET /api/health` verifica HTTP y `GET /api/health/database` ejecuta una consulta mínima real; un fallo de base devuelve un error seguro sin convertir la comprobación HTTP en una consulta SQL.
 
 Las rutas públicas incluyen catálogo, reporte invitado, directorio, alertas, mapa de calor y consultas individuales públicas de incidentes según contrato. Las operaciones institucionales, los puntos exactos y la lectura de evidencias requieren autorización. Express sirve HTML y assets desde una ruta calculada con `__dirname`, independiente de `process.cwd()`; el fallback SPA excluye `/api` y archivos inexistentes. HTML usa `no-cache`; JS/CSS con hash bajo assets permiten caché larga. CORS se aplica a la API y no bloquea el servido estático.
 
-### 4.3 Flujo de reporte y fotografía
+### 4.4 Flujo de reporte y fotografía
 
 ```mermaid
 sequenceDiagram
@@ -180,7 +186,7 @@ sequenceDiagram
 
 El permiso de invitado tiene propósito exclusivo de subida, alcance de un incidente y vencimiento de 24 horas desde su creación; no permite lectura. Repetir el reporte idempotente no renueva ese plazo. Flutter conserva el permiso en almacenamiento seguro, separado del comprobante. La API admite JPEG/PNG/WebP hasta 5 MB y tres fotos por reporte; valida contenido y limpia metadatos. El adaptador productivo transmite buffers a Cloudinary; no depende de disco persistente del servidor. Ante fallo, conserva el reporte y permite reintento dentro de los límites. La lectura privada pasa por la API y la autorización, no por publicar enlaces permanentes al ciudadano.
 
-### 4.4 Conectividad, geografía y avisos
+### 4.5 Conectividad, geografía y avisos
 
 Flutter conserva pendientes de envío y reintenta al recuperar conexión o reanudar la app. Esta cola técnica no es un historial privado de incidentes resueltos. La clave idempotente evita nuevas altas por reintentos.
 
@@ -229,6 +235,8 @@ Esquema conceptual de jerarquía, no captura de una ejecución nueva. Se usan te
 
 (*) Visibilidad según rol. El menú refleja permisos; no los concede. La portada se dirige a las entidades, sin tarjetas de llamadas ciudadanas. Los botones tienen estados de foco, hover, pulsación y deshabilitado; las acciones muestran confirmaciones o errores legibles. El detalle autorizado concentra la foto y el contacto opcional; no se publican en mapas abiertos. La [guía de usuarios](../02-guias/USUARIOS.md) explica permisos por perfil.
 
+La gestión administrativa sigue Listado → Detalle → Edición, con formularios bajo demanda, filtros y paginación. Componentes React comunes unifican confirmaciones, acciones y estados; Información y Ubicación guardan únicamente sus campos. Los fondos azules suaves distinguen navegación y filtros; los colores semánticos acompañan etiquetas de estado. La referencia INDECI permite consultar las 11 provincias y 124 distritos, pero solo los distritos registrados pueden persistirse o autorizar derivaciones.
+
 ## 6. Seguridad y decisiones de diseño
 
 | Decisión | Motivo y límite |
@@ -260,7 +268,11 @@ Si la API se ejecuta en Docker, el host y puerto internos de MySQL difieren de l
 
 El servidor valida entorno, prepara dependencias, carga el CA cuando procede y configura Express antes de escuchar usando el puerto de entorno. Los errores de arranque registran etapa e información segura y terminan con código 1. El pool usa `mysql2/promise`, hasta diez conexiones y cola limitada; el cierre ordenado deja de aceptar solicitudes y cierra el pool. Render puede proporcionar el CA como Secret File; no se versiona su contenido. Procedimientos: [operación Render](../02-guias/OPERACION_RENDER.md).
 
-### 7.3 Evolución pendiente
+### 7.3 Integración continua
+
+GitHub Actions comprueba API, React, OpenAPI y compilación Android. Las pruebas MySQL de integración se ejecutan en un servicio efímero aislado con migraciones y semillas del proyecto, sin credenciales ni acceso a producción. La prueba de reconciliación de semillas requiere otra base aislada y se omite si no está configurada. La publicación de código no aplica migraciones automáticamente: la 016 fue validada localmente y su aplicación productiva requiere preparación explícita.
+
+### 7.3.1 Evolución pendiente
 
 No se inicia ni se certifica escalamiento horizontal en esta revisión documental. Balanceo, múltiples réplicas, presupuesto de conexiones, límites compartidos, observabilidad y carga requieren un change propio autorizado. No hay evidencia nueva de 1 000–5 000 usuarios. FCM, límites territoriales oficiales, restauración y políticas de retención conservan sus dependencias operativas.
 
@@ -278,7 +290,7 @@ Sobre el merge `23f5c68` se adaptan selectivamente mejoras del respaldo local, s
 
 El mapa inicia sin capas, usa símbolos por entidad y agrupa puntos coincidentes sin desplazar sus coordenadas. Un conjunto base de reportes autorizados por periodo/distrito mantiene las categorías con datos; la consulta de categoría conserva los filtros del servidor y la instancia de Leaflet. Las categorías sin reportes no generan botones y la etiqueta distrital se limita a un tooltip pequeño. `DistrictBoundaries` solo dibuja: no ejecuta fitBounds al cambiar capas. `MapNavigator` centra exclusivamente ante las acciones Centrar zona o Ver sede; los popups no desplazan automáticamente el mapa. La navegación lateral y la cabecera permanecen visibles mediante posición sticky, con navegación horizontal en pantallas pequeñas y superficies de color translúcido sobre fondos opacos legibles.
 
-Se recuperan rutas administrativas de Unidades y Personal, edición en formulario, confirmación de desactivación, resumen de flota y actualización periódica. `SiteForm` incorpora un selector cartográfico bajo demanda y mantiene los campos y el alta de cuentas de la versión integrada. El menú de cuenta conserva Perfil y Seguridad y añade confirmación de cierre de sesión.
+Se recuperan rutas administrativas de Unidades y Personal, edición en formulario, confirmación de desactivación, resumen de flota y actualización periódica. `SiteForm` conserva el selector cartográfico visible durante la edición de ubicación y mantiene los campos y el alta de cuentas de la versión integrada. El menú de cuenta conserva Perfil y Seguridad y añade confirmación de cierre de sesión.
 
 La asignación sigue admitiendo únicamente sede y operador; opcionalmente permite seleccionar recursos. El listado de personal añade `available`, calculado a partir de actividad y ausencia de reservas no liberadas. Las unidades y personas ocupadas se deshabilitan en la interfaz; la reserva real sigue validándose mediante los bloqueos y transacciones existentes. Esta propiedad no constituye una reserva ni elimina posibles conflictos concurrentes.
 

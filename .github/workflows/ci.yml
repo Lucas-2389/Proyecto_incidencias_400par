@@ -4,7 +4,7 @@ on:
   pull_request:
     branches: [main]
   push:
-    branches: [main]
+    branches: [main, codex/preparar-fases-1-2]
 
 permissions:
   contents: read
@@ -65,3 +65,61 @@ jobs:
         run: npm test --prefix apps/admin
       - name: Whitespace validation
         run: git diff --check
+
+  mysql-integration:
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    services:
+      mysql:
+        image: mysql:8.4
+        env:
+          MYSQL_DATABASE: incidencias_test
+          MYSQL_USER: incidencias_app
+          MYSQL_PASSWORD: ci-test-only-password
+          MYSQL_RANDOM_ROOT_PASSWORD: 'yes'
+        ports:
+          - 3306:3306
+        options: >-
+          --health-cmd="mysqladmin ping -h 127.0.0.1 --silent"
+          --health-interval=10s
+          --health-timeout=5s
+          --health-retries=12
+    env:
+      NODE_ENV: test
+      APP_ENV: development
+      PORT: '3000'
+      DB_HOST: 127.0.0.1
+      DB_PORT: '3306'
+      DB_NAME: incidencias
+      DB_TEST_NAME: incidencias_test
+      DB_USER: incidencias_app
+      DB_PASSWORD: ci-test-only-password
+      DB_SSL: 'false'
+      JWT_SECRET: ci-only-jwt-key-for-isolated-integration-tests
+      DEMO_PASSWORD: ci-only-demo-password-for-tests
+      RUN_MYSQL_INTEGRATION: '1'
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+      - uses: actions/setup-node@v4
+        with:
+          node-version-file: .nvmrc
+          cache: npm
+          cache-dependency-path: |
+            apps/api/package-lock.json
+            apps/admin/package-lock.json
+      - name: Install locked dependencies
+        run: |
+          npm ci --prefix apps/api --include=dev
+          npm ci --prefix apps/admin --include=dev
+      - name: Build admin for static-serving tests
+        run: npm run build --prefix apps/admin
+      - name: Initialize isolated schema
+        run: |
+          npm run db:migrate:test --prefix apps/api
+          npm run db:seed:reference:test --prefix apps/api
+          npm run db:seed:demo:test --prefix apps/api
+      - name: Integration tests against isolated MySQL
+        working-directory: apps/api
+        run: node --test --test-concurrency=1 test/*.test.js

@@ -3,7 +3,7 @@ const { HttpError } = require('../http/errors');
 const { requireObject, requireText } = require('../http/validation');
 const { requireAuthentication, requireRoles, requireIncidentScope, hasIncidentScope, hasInstitutionScope } = require('../auth/authorization');
 const { verifyIncident, advanceIncident } = require('./lifecycle');
-const { suggestSites } = require('./suggestions');
+const { assessIncidentRouting } = require('./suggestions');
 const { canonicalDistrictId } = require('../territory/router');
 const { parseFilters } = require('../geospatial/router');
 
@@ -68,9 +68,15 @@ async function listOperational(pool, auth, query) {
     );
     for (const row of rows) {
       if (!await hasIncidentScope(pool, auth, row.id)) continue;
-      const suggestion = await suggestSites(pool, row.id, auth);
-      if (exceptionOnly && !suggestion.exception) continue;
-      visible.push({ ...row, createdAt: new Date(row.createdAt).toISOString(), exception: suggestion.exception });
+      const routing = await assessIncidentRouting(pool, row.id);
+      if (exceptionOnly && !routing.exception) continue;
+      const item = { ...row, createdAt: new Date(row.createdAt).toISOString(), exception: routing.exception };
+      if (auth.roles.has('SuperAdministrador')) {
+        item.routingStatus = routing.status;
+        item.exceptionReason = routing.reason;
+        item.routingTargets = routing.targets;
+      }
+      visible.push(item);
       if (visible.length === 200) break;
     }
     more = rows.length === 200;

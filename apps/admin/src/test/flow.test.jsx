@@ -36,6 +36,7 @@ beforeEach(() => {
     if (path === '/incidents/incident-1') return json(200, { ...incident, status: state });
     if (path === '/ops/incidents/incident-1/suggestions') return json(200, { suggestions: [site, siteTwo].map((item) => ({ siteId: item.id, siteName: item.name, institutionId: item.institutionId,
       institutionName: item.name, reason: 'Regla DEMO', institutionType: 'bomberos' })), exception: false });
+    if (path === '/ops/incidents/incident-1/referrals') return json(200, []);
     if (path === '/ops/incidents/incident-1/assignments' && options.method === 'POST') {
       const body = JSON.parse(options.body);
       assignment = { id: `assignment-${assignmentList.length + 1}`, incidentId: incident.id, ...body, status: 'assigned', assignedAt: new Date().toISOString() };
@@ -121,26 +122,21 @@ it('operador hace login, abre bandeja, asigna sede y avanza estado sin ver admin
   expect(screen.getByText('Cambio guardado.')).toBeInTheDocument();
 });
 
-it('superadministrador confirma dos instituciones sobre el mismo accidente', async () => {
+it('superadministrador supervisa sin menús ni acciones operativas', async () => {
   render(<App Router={MemoryRouter} />);
   fireEvent.click(screen.getByRole('link', { name: /Entrar al panel institucional/ }));
   fireEvent.change(screen.getByLabelText('Correo institucional'), { target: { value: 'super@demo.invalid' } });
   fireEvent.change(screen.getByLabelText('Contraseña'), { target: { value: 'test-password' } });
   fireEvent.click(screen.getByRole('button', { name: 'Ingresar' }));
-  await screen.findByRole('navigation', { name: 'Navegación principal' });
-  expect(screen.getByRole('link', { name: /Unidades/ })).toHaveAttribute('href', '/unidades');
-  expect(screen.getByRole('link', { name: /Personal/ })).toHaveAttribute('href', '/personal');
+  await screen.findByRole('navigation', { name: 'SUPERVISIÓN' });
+  expect(screen.queryByRole('link', { name: /Unidades/ })).not.toBeInTheDocument();
+  expect(screen.queryByRole('link', { name: /Personal/ })).not.toBeInTheDocument();
   expect(screen.getByRole('link', { name: /Instituciones/ })).toBeInTheDocument();
   expect(screen.getByRole('link', { name: /Contactos de emergencia/ })).toHaveAttribute('href', '/directorio');
-  fireEvent.click(screen.getByRole('navigation', { name: 'Navegación principal' }).querySelector('a[href="/incidentes"]'));
+  fireEvent.click(screen.getByRole('navigation', { name: 'SUPERVISIÓN' }).querySelector('a[href="/incidentes"]'));
   await screen.findByText('DEMO-AY-001');
   fireEvent.click(screen.getByRole('link', { name: /Incendio.*DEMO-AY-001/ }));
-  await screen.findByRole('heading', { name: 'Derivación sugerida' });
-  fireEvent.change(screen.getByLabelText('Sede responsable'), { target: { value: site.id } });
-  fireEvent.click(screen.getByRole('button', { name: 'Confirmar asignación' }));
-  await waitFor(() => expect(assignmentList).toHaveLength(1));
-  fireEvent.change(screen.getByLabelText('Sede responsable'), { target: { value: siteTwo.id } });
-  fireEvent.click(screen.getByRole('button', { name: 'Confirmar asignación' }));
-  await waitFor(() => expect(assignmentList).toHaveLength(2));
-  expect(assignmentList.map((item) => item.institutionId)).toEqual([site.institutionId, siteTwo.institutionId]);
+  await screen.findByRole('heading', { name: 'Asignaciones visibles' });
+  expect(screen.queryByRole('button', { name: 'Confirmar asignación' })).not.toBeInTheDocument();
+  expect(assignmentList).toHaveLength(0);
 });

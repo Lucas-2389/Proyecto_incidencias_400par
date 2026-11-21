@@ -3,18 +3,33 @@ import { Link, useNavigate, useParams, useSearchParams } from 'react-router-dom'
 import { useSession } from '../session';
 import { priorityLabels, readableEvent, readableValue, sourceLabels, statusLabels, verificationLabels, unitLabels } from '../incidentLabels';
 import { queryString } from '../api/client';
-import { Empty, ErrorBoundaryContent, Field, Notice, Panel, Pill, friendlyDate, useRemote } from '../ui';
+import { Empty, ErrorBoundaryContent, Field, Notice, Panel, Pill, StateBadge, friendlyDate, useRemote } from '../ui';
 
 import IncidentTriage from '../IncidentTriage';
 import PriorityBadge from '../PriorityBadge';
 import DistrictField from '../DistrictField';
 import { useIncidentOperations } from '../useIncidentOperations';
 import { useDispatchOperators } from '../useDispatchOperators';
+import { FilterBar, FormActions, Pagination } from '../AdminUI';
+import ReferralFlow from '../ReferralFlow';
 
 const IncidentLocation = lazy(() => import('../IncidentLocation'));
 
 const statuses = ['reported', 'verifying', 'assigned', 'en_route', 'attending', 'resolved', 'closed'];
 const nextStatus = { reported: 'verifying', assigned: 'en_route', en_route: 'attending', attending: 'resolved', resolved: 'closed' };
+const routingReasonLabels = {
+  no_active_rule: 'No existe una regla activa para esta categoría.',
+  missing_location: 'El reporte no tiene ubicación para evaluar su cobertura.',
+  no_coverage: 'Ninguna sede activa tiene una zona de cobertura que incluya el punto.',
+  inactive_site: 'La sede o institución que cubre el punto está inactiva.',
+  no_authorized_personnel: 'Hay cobertura, pero falta personal institucional activo autorizado.',
+  no_eligible_recipient: 'Las instituciones destinatarias no tienen una sede con personal receptor disponible.',
+  central_pending: 'La incidencia está pendiente de revisión por la central de derivación.',
+  central_sent: 'La central envió la solicitud a una sede receptora.',
+  central_rejected: 'La sede receptora rechazó la derivación; revisa el motivo y la cobertura.',
+  central_available: 'Hay una central configurada; busca una derivación para reportes anteriores a su configuración.',
+};
+const institutionTypeLabels = { pnp: 'PNP', samu: 'SAMU', bomberos: 'Bomberos', municipalidad: 'Municipalidad', otra: 'Otra institución' };
 
 export function IncidentList() {
   const [searchParams, setSearchParams] = useSearchParams();
@@ -22,6 +37,9 @@ export function IncidentList() {
   const navigate = useNavigate();
   const status = searchParams.get('status') || '';
   const setStatus = value => setSearchParams(current => { const next = new URLSearchParams(current); if (value) next.set('status', value); else next.delete('status'); return next; });
+  const [search,setSearch] = useState('');
+  const [priorityFilter,setPriorityFilter] = useState('');
+  const [page,setPage] = useState(1);
   const [exception, setException] = useState(false);
   const districtId = searchParams.get('districtId') || '';
   const setDistrictId = value => setSearchParams(current => { const next = new URLSearchParams(current); if (value) next.set('districtId', value); else next.delete('districtId'); return next; });
@@ -43,6 +61,13 @@ export function IncidentList() {
   if (exception) params.set('exception', 'true');
   if (districtId) params.set('districtId', districtId);
   const incidents = useRemote(`/ops/incidents?${params}`);
+  useEffect(() => {
+    const timer = window.setInterval(() => { if (!document.hidden) incidents.reload(); }, 15000);
+    return () => window.clearInterval(timer);
+  }, [incidents.reload]);
+  const matching=(incidents.data??[]).filter(item=>(!priorityFilter || item.priority===priorityFilter) && `${item.reference} ${item.categoryName??''} ${item.description??''}`.toLocaleLowerCase().includes(search.toLocaleLowerCase()));
+  const pages=Math.max(1,Math.ceil(matching.length/20)); const currentPage=Math.min(page,pages);
+  useEffect(()=>{setPage(1);},[status,districtId,exception]);
   async function createPhone(event) {
     event.preventDefault(); setError('');
     try {
@@ -55,8 +80,8 @@ export function IncidentList() {
     } catch (issue) { setError(issue.message); }
   }
   return <div className="page-stack">
-    <div className="page-intro with-action"><div><span className="eyebrow">Operaciones</span><h1>Bandeja de incidentes</h1><p>Consulta reportes y coordina la atención.</p></div>
-      {session?.user?.roles?.some((role) => ['Operador', 'SuperAdministrador'].includes(role)) &&
+    <div className="page-intro with-action"><div><span className="eyebrow">Operaciones</span><h1>Bandeja de incidentes</h1><p>{session?.user?.roles?.includes('SuperAdministrador') ? 'Supervisa los reportes y su seguimiento institucional.' : 'Consulta reportes y coordina la atención.'}</p></div>
+      {!session?.user?.roles?.includes('SuperAdministrador') && session?.user?.roles?.includes('Operador') &&
         <button className="button primary" onClick={() => setShowForm((value) => !value)}>+ Registrar llamada</button>}</div>
     {showForm && <Panel title="Nuevo reporte por llamada" eyebrow="Registro telefónico">
       <form className="form-grid" onSubmit={createPhone}>
@@ -70,25 +95,34 @@ export function IncidentList() {
         <Field label="Teléfono de quien llamó (opcional)"><input type="tel" maxLength={20} placeholder="Para devolver la llamada" value={callerContact} onChange={(e) => setCallerContact(e.target.value)} /></Field>
         <Field label="Latitud (opcional)"><input type="number" step="any" value={latitude} onChange={(e) => setLatitude(e.target.value)} /></Field>
         <Field label="Longitud (opcional)"><input type="number" step="any" value={longitude} onChange={(e) => setLongitude(e.target.value)} /></Field>
-        <Notice kind="error">{error}</Notice><button className="button primary">Guardar reporte</button>
+        <Notice kind="error">{error}</Notice><FormActions onCancel={()=>setShowForm(false)} cancelLabel="Cancelar registro"><button className="button primary">Guardar reporte</button></FormActions>
       </form></Panel>}
-    <Panel title="Reportes visibles" eyebrow="Bandeja" action={<button className="button ghost" onClick={incidents.reload}>Actualizar</button>}>
-      <div className="filters"><DistrictField value={districtId} onChange={setDistrictId} /><Field label="Estado"><select value={status} onChange={(e) => setStatus(e.target.value)}><option value="">Todos</option><option value="in_progress">En atención (asignados o en curso)</option>{statuses.map((item) => <option key={item} value={item}>{statusLabels[item]}</option>)}</select></Field>
-        <label className="check"><input type="checkbox" checked={exception} onChange={(e) => setException(e.target.checked)} /> Solo excepciones</label></div>
-      <ErrorBoundaryContent error={incidents.error} loading={incidents.loading}>
-        {incidents.data?.length ? <div className="table-wrap"><table><thead><tr><th>Incidente</th><th>Estado</th><th>Verificación</th><th>Prioridad</th><th>Fecha</th></tr></thead><tbody>
-          {incidents.data.map((item) => <tr key={item.id} className="incident-list-row">
+    <Panel title="Reportes visibles" eyebrow="Bandeja" action={<button className="button ghost" disabled={incidents.loading} onClick={incidents.reload}>{incidents.loading ? 'Actualizando…' : 'Actualizar'}</button>}>
+      <p>{session?.user?.roles?.includes('SuperAdministrador')
+        ? 'Supervisión global: consulta reportes y excepciones de cobertura sin ejecutar acciones operativas.'
+        : 'Actualización automática cada 15 segundos. Se muestran los reportes autorizados para tu institución.'}</p>
+      {(status || districtId || searchParams.get('from') || searchParams.get('to') || exception) && <button className="button secondary" onClick={() => { setSearchParams({}); setException(false); }}>Quitar filtros y ver reportes recientes</button>}
+      <FilterBar label="Filtros de incidentes"><Field label="Buscar reporte"><input type="search" value={search} placeholder="Referencia, categoría o descripción" onChange={event=>{setSearch(event.target.value);setPage(1);}}/></Field><DistrictField value={districtId} onChange={setDistrictId} /><Field label="Estado"><select value={status} onChange={(e) => setStatus(e.target.value)}><option value="">Todos</option><option value="in_progress">En atención (asignados o en curso)</option>{statuses.map((item) => <option key={item} value={item}>{statusLabels[item]}</option>)}</select></Field>
+        <Field label="Prioridad del listado"><select value={priorityFilter} onChange={event=>{setPriorityFilter(event.target.value);setPage(1);}}><option value="">Todas las prioridades</option>{Object.entries(priorityLabels).map(([code,label])=><option key={code} value={code}>{label}</option>)}</select></Field><label className="check"><input type="checkbox" checked={exception} onChange={(e) => setException(e.target.checked)} /> Sin receptor institucional</label></FilterBar>
+      {incidents.data && incidents.error && <Notice kind="error">No se pudo actualizar. Se conserva la última información recibida. {incidents.error}</Notice>}
+      <ErrorBoundaryContent error={incidents.data ? null : incidents.error} loading={incidents.loading && !incidents.data}>
+        {matching.length ? <div className="table-wrap"><table><thead><tr><th>Incidente</th><th>Estado</th><th>Verificación</th><th>Prioridad</th><th>Fecha</th></tr></thead><tbody>
+          {matching.slice((currentPage-1)*20,currentPage*20).map((item) => <tr key={item.id} className="incident-list-row">
             <td><Link className="incident-list-link" to={`/incidentes/${item.id}`}>
               <strong>{item.categoryName?.trim() || categories.data?.find((category) => category.id === item.categoryId)?.name || 'Categoría no disponible'}</strong>
               <small>{item.reference}</small>
-            </Link>{item.exception && <Pill tone="warn">Sin cobertura</Pill>}</td>
-            <td><Pill>{statusLabels[item.status] ?? item.status}</Pill></td>
+            </Link>{item.exception && <Pill tone="warn">Sin receptor institucional</Pill>}
+              {item.routingStatus === 'partial' && <Pill tone="warn">Derivación parcial</Pill>}
+              {item.exceptionReason && <small className="routing-explanation">{routingReasonLabels[item.exceptionReason] ?? 'No se identificó una sede con personal receptor.'}</small>}
+            </td>
+            <td><StateBadge status={item.status}>{statusLabels[item.status] ?? item.status}</StateBadge></td>
             <td>{verificationLabels[item.verificationStatus] ?? item.verificationStatus}</td>
             <td><PriorityBadge priority={item.priority} /></td>
             <td>{friendlyDate(item.createdAt)}</td>
           </tr>)}
         </tbody></table></div> : <Empty />}
       </ErrorBoundaryContent>
+      <Pagination page={currentPage} pages={pages} count={matching.length} onChange={setPage} label="reportes cargados"/>
     </Panel>
   </div>;
 }
@@ -99,7 +133,7 @@ export function IncidentDetail() {
 }
 
 function IncidentWorkspace({ id }) {
-  const { api } = useSession();
+  const { api, session } = useSession();
   const operations = useIncidentOperations(id);
   const incident = operations.detail;
   const categories = useRemote('/catalog/categories');
@@ -202,7 +236,7 @@ function IncidentWorkspace({ id }) {
   const institutionName = (value) => institutions.data?.find((item) => item.id === value)?.name ?? 'Institución no disponible';
   const sortedAssignments = [...assignments].sort((a, b) => Number(a.status === 'closed') - Number(b.status === 'closed')
     || new Date(a.assignedAt) - new Date(b.assignedAt) || a.id.localeCompare(b.id));
-  const canDispatch = incident && !['resolved', 'closed'].includes(incident.status);
+  const canDispatch = !session?.user?.roles?.includes('SuperAdministrador') && incident && !['resolved', 'closed'].includes(incident.status);
   const controlPending = pending.verification || pending.startVerification;
   const selectedVerification = verification ?? (incident?.verificationStatus === 'pending' ? 'verified' : incident?.verificationStatus) ?? 'verified';
   return <div className="page-stack">
@@ -217,7 +251,7 @@ function IncidentWorkspace({ id }) {
     {incident && <>
       <div className="detail-grid incident-detail-grid">
         <Panel title="Reporte" eyebrow="Información">
-          <div className="incident-indicators"><Pill>{statusLabels[incident.status] ?? incident.status}</Pill><PriorityBadge priority={incident.priority} /></div>
+          <div className="incident-indicators"><StateBadge status={incident.status}>{statusLabels[incident.status] ?? incident.status}</StateBadge><PriorityBadge priority={incident.priority} /></div>
           <div className="kv">
             <span>Fuente</span><strong>{sourceLabels[incident.source] ?? incident.source}</strong>
             <span>Categoría</span><strong>{categories.data?.find((item) => item.id === incident.categoryId)?.name ?? 'Categoría no disponible'}</strong>
@@ -233,18 +267,18 @@ function IncidentWorkspace({ id }) {
       <Panel title="Fotografías" eyebrow="Evidencia del reporte">
         <Notice kind="error">{evidenceError}</Notice>
         {evidence.length ? <div className="evidence-grid">{evidence.map((photo, index) => <figure className="evidence-card" key={photo.id}>
-          {evidenceUrls[photo.id] ? <img src={evidenceUrls[photo.id]} alt={`Fotografía ${index + 1} del reporte`} /> : <div className="loading">Cargando fotografía…</div>}
+          {evidenceUrls[photo.id] ? <a href={evidenceUrls[photo.id]} target="_blank" rel="noopener noreferrer" title="Abrir fotografía completa"><img style={{ objectFit: 'contain', height: 260 }} src={evidenceUrls[photo.id]} alt={`Fotografía ${index + 1} del reporte · abrir completa`} /></a> : <div className="loading">Cargando fotografía…</div>}
           <figcaption>{photo.mediaType} · {friendlyDate(photo.uploadedAt)}</figcaption>
         </figure>)}</div> : <Empty>Este reporte todavía no tiene fotografías.</Empty>}
       </Panel>
-      <section className="panel incident-control-panel" aria-labelledby="incident-control-title">
+      <section hidden={session?.user?.roles?.includes('SuperAdministrador')} className="panel incident-control-panel" aria-labelledby="incident-control-title">
         <div className="panel-heading">
           <h2 id="incident-control-title">Control · Verificar y priorizar</h2>
           {lastSaved === 'verification' && <span className="saved-badge" role="status">✓ Verificación guardada</span>}
           <button className="button ghost" aria-expanded={controlOpen} aria-controls="incident-control" onClick={() => setControlOpen((value) => !value)}>{controlOpen ? 'Replegar control' : 'Abrir control'}</button>
         </div>
         <div id="incident-control" hidden={!controlOpen}>
-          <p>Iniciar verificación indica que estás revisando el reporte. Guardar verificación registra tu conclusión y prioridad; ninguna de estas acciones envía recursos. En Motivo explica qué comprobaste.</p>
+          <p>Registra qué comprobaste y define la prioridad. La verificación no envía recursos.</p>
           <form className="incident-control-form" onChange={() => setLastSaved(null)} onSubmit={(event) => {
             event.preventDefault();
             const selectedPriority = priority ?? incident.priority;
@@ -257,8 +291,8 @@ function IncidentWorkspace({ id }) {
             <Field label="Prioridad"><select value={priority ?? incident.priority ?? ''} onChange={(event) => setPriority(event.target.value)}>
               <option value="" disabled>Sin prioridad informada</option>{Object.entries(priorityLabels).map(([value, label]) => <option key={value} value={value}>{label}</option>)}
             </select></Field>
-            <Field label="Motivo"><input required maxLength={1000} value={note} onChange={(event) => setNote(event.target.value)} /></Field>
-            <div className="incident-control-actions">
+            <Field label="Motivo"><input placeholder="Describe qué comprobaste y por qué elegiste este resultado" required maxLength={1000} value={note} onChange={(event) => setNote(event.target.value)} /></Field>
+            <div className="incident-control-actions"><button type="button" className="button ghost" disabled={controlPending} onClick={()=>{setVerification(null);setPriority(null);setNote('');setControlOpen(false);}}>Cancelar verificación</button>
               <button className={`button ${lastSaved === 'verification' ? 'saved' : 'secondary'}`} disabled={controlPending}>Guardar verificación</button>
               {incident.status === 'reported' && <button type="button" className="button ghost" disabled={controlPending} onClick={() => perform('startVerification', `/ops/incidents/${id}/status`, { status: 'verifying', note }, { method: 'PATCH', collapse: true })}>Iniciar verificación</button>}
             </div>
@@ -268,7 +302,11 @@ function IncidentWorkspace({ id }) {
       <Panel title="Derivación sugerida" eyebrow="Cobertura y reglas">
         <Notice kind="error">{suggestions.error}</Notice>
         {suggestions.error && <button className="button ghost" onClick={suggestions.reload}>Reintentar sugerencias</button>}
-        {suggestions.data?.exception && <Notice kind="warn">Sin cobertura sugerida. Selecciona una sede y registra el motivo de la corrección.</Notice>}
+        {suggestions.data?.routing?.exception && <Notice kind="warn">{routingReasonLabels[suggestions.data.routing.reason] ?? 'No se identificó una sede con personal receptor.'} El reporte conserva su estado; no se creó una asignación automática.</Notice>}
+        {suggestions.data?.routing?.status === 'partial' && <Notice kind="warn">Hay receptor para parte de las instituciones indicadas, pero falta cobertura o personal en otra. El reporte conserva su estado y no se creó una asignación automática.
+          <ul>{suggestions.data.routing.targets.filter((target) => target.status === 'unavailable').map((target) => <li key={target.institutionType}>{institutionTypeLabels[target.institutionType] ?? target.institutionType}: {routingReasonLabels[target.reason] ?? 'Sin receptor elegible.'}</li>)}</ul>
+        </Notice>}
+        {!session?.user?.roles?.includes('SuperAdministrador') && suggestions.data?.exception && <Notice kind="warn">No hay una sede candidata para tu institución en la ubicación del reporte.</Notice>}
         <Notice kind="error">{sites.error || institutions.error}</Notice>
         {(sites.error || institutions.error) && <button className="button ghost" onClick={() => Promise.all([sites.reload(), institutions.reload()])}>Reintentar sedes</button>}
         {canDispatch ? <div className="dispatch-layout">
@@ -314,21 +352,22 @@ function IncidentWorkspace({ id }) {
               </fieldset>
               </>}
             </div>}
-            <div className="dispatch-actions"><button className={`button ${lastSaved === 'dispatch' ? 'saved' : 'primary'}`} disabled={pending.dispatch || !siteId || assignments.some((item) => item.siteId === siteId) || ((unitIds.length > 0 || personnelIds.length > 0) && (units.loading || people.loading || Boolean(units.error || people.error)))}>Confirmar asignación</button></div>
+            <div className="dispatch-actions"><button type="button" className="button secondary" disabled={pending.dispatch || !siteId} onClick={()=>chooseSite('')}>Limpiar selección</button><button className={`button ${lastSaved === 'dispatch' ? 'saved' : 'primary'}`} disabled={pending.dispatch || !siteId || assignments.some((item) => item.siteId === siteId) || ((unitIds.length > 0 || personnelIds.length > 0) && (units.loading || people.loading || Boolean(units.error || people.error)))}>Confirmar asignación</button></div>
           </form>
-        </div> : <p>El incidente está finalizado.</p>}
+        </div> : <p>{session?.user?.roles?.includes('SuperAdministrador') ? 'Vista de supervisión. La atención y el despacho corresponden a las instituciones autorizadas.' : 'El incidente está finalizado.'}</p>}
       </Panel>
+      <ReferralFlow incidentId={id} />
     </>}
     <Panel title="Asignaciones visibles" eyebrow="Atención multiinstitución">
       {operations.assignments === null ? <p>{operations.errors.assignments ? 'Asignaciones no disponibles.' : 'Cargando asignaciones…'}</p> : sortedAssignments.length ? <div className="cards">{sortedAssignments.map((assignment) => {
         const operator = operators.bySite[assignment.siteId];
         return <article className="mini-card assignment-card" key={assignment.id} aria-label={`Asignación de ${siteName(assignment.siteId)}`}>
           <span className="eyebrow">{institutionName(assignment.institutionId)}</span>
-          <div className="row-between"><strong>{siteName(assignment.siteId)}</strong><Pill>{statusLabels[assignment.status] ?? assignment.status}</Pill></div>
+          <div className="row-between"><strong>{siteName(assignment.siteId)}</strong><StateBadge status={assignment.status}>{statusLabels[assignment.status] ?? assignment.status}</StateBadge></div>
           <p>{assignment.operatorUserId ? operator?.data.find((person) => person.id === assignment.operatorUserId)?.name ?? (operator ? 'Operador no disponible' : 'Cargando operador…') : 'Operador pendiente'}</p>
           <small>Asignada · {friendlyDate(assignment.assignedAt)}</small>
           {assignment.closedAt && <small>Cerrada · {friendlyDate(assignment.closedAt)}</small>}
-          {nextStatus[assignment.status] && <button className="button secondary" disabled={pending[assignment.id]} onClick={() => perform(assignment.id, `/ops/incidents/${id}/status`, { assignmentId: assignment.id, status: nextStatus[assignment.status], note: note || `Paso a ${statusLabels[nextStatus[assignment.status]]}` }, { method: 'PATCH' })}>Pasar a {statusLabels[nextStatus[assignment.status]]}</button>}
+          {!session?.user?.roles?.includes('SuperAdministrador') && nextStatus[assignment.status] && <button className="button secondary" disabled={pending[assignment.id]} onClick={() => perform(assignment.id, `/ops/incidents/${id}/status`, { assignmentId: assignment.id, status: nextStatus[assignment.status], note: note || `Paso a ${statusLabels[nextStatus[assignment.status]]}` }, { method: 'PATCH' })}>Pasar a {statusLabels[nextStatus[assignment.status]]}</button>}
         </article>;
       })}</div> : <Empty>Este incidente todavía no tiene asignaciones visibles.</Empty>}
     </Panel>

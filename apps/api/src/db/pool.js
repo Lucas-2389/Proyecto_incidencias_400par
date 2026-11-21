@@ -26,12 +26,20 @@ function createConnectionOptions(databaseConfig) {
 
 function getPool(databaseConfig, createPool = mysql.createPool) {
   if (!pool) {
-    pool = createPool({
+    const createdPool = createPool({
       ...createConnectionOptions(databaseConfig),
       connectionLimit: 10,
       waitForConnections: true,
       queueLimit: 50,
     });
+    if (typeof createdPool.on === 'function') {
+      createdPool.on('connection', (connection) => {
+        connection.query("SET time_zone = '+00:00'", (error) => {
+          if (error) connection.destroy();
+        });
+      });
+    }
+    pool = createdPool;
   }
   return pool;
 }

@@ -54,6 +54,21 @@ class _MapViewScreenState extends State<MapViewScreen> {
   String? interval;
   String? error;
   String? favoritesError;
+  String selectedPlace = 'Toca un punto del mapa para consultar su distrito. Las ubicaciones públicas son aproximadas.';
+  int placeRequest = 0;
+  Future<void> describePoint(LatLng point) async {
+    final current = ++placeRequest;
+    setState(() => selectedPlace = 'Consultando ubicación…');
+    try {
+      final result = await widget.api.request('GET', '/territory/resolve?latitude=${point.latitude}&longitude=${point.longitude}', auth: false);
+      if (!mounted || current != placeRequest) return;
+      setState(() => selectedPlace = result['district'] == null
+        ? 'Distrito pendiente de confirmar. Ubicación pública aproximada.'
+        : 'Distrito: ${result['district']['name']} · Ubicación pública aproximada');
+    } catch (_) {
+      if (mounted && current == placeRequest) setState(() => selectedPlace = 'No se pudo consultar el lugar. Toca de nuevo el mapa.');
+    }
+  }
   bool loading = true;
   bool catalogsLoaded = false;
   int generation = 0;
@@ -303,6 +318,10 @@ class _MapViewScreenState extends State<MapViewScreen> {
     await showModalBottomSheet<void>(
       context: context,
       isScrollControlled: true,
+      isDismissible: true,
+      enableDrag: true,
+      showDragHandle: true,
+      constraints: BoxConstraints(maxHeight: MediaQuery.sizeOf(context).height * 0.75),
       builder: (_) => PublicIncidentSheet(
         api: widget.api,
         id: selected!['id'] as String,
@@ -491,6 +510,7 @@ class _MapViewScreenState extends State<MapViewScreen> {
             child: FlutterMap(
               mapController: mapController,
               options: MapOptions(
+                onTap: (_, point) => describePoint(point),
                 initialCenter: const LatLng(-13.16, -74.22),
                 initialZoom: 12,
                 onMapReady: () {
@@ -599,29 +619,8 @@ class _MapViewScreenState extends State<MapViewScreen> {
             child: SingleChildScrollView(
               child: Padding(
                 padding: const EdgeInsets.all(8),
-                child: Wrap(
-                  spacing: 12,
-                  runSpacing: 8,
-                  children: [
-                    const Text('Ubicaciones aproximadas'),
-                    for (final category in categories.where(
-                      (item) => incidents.any(
-                        (incident) => incident['categoryId'] == item['id'],
-                      ),
-                    ))
-                      Row(
-                        mainAxisSize: MainAxisSize.min,
-                        children: [
-                          Icon(
-                            categoryIcon(category['code'] as String?),
-                            size: 20,
-                          ),
-                          const SizedBox(width: 4),
-                          Flexible(child: Text(category['name'] as String)),
-                        ],
-                      ),
-                  ],
-                ),
+                child: ListTile(leading: const Icon(Icons.place_outlined),
+                  title: const Text('Lugar seleccionado'), subtitle: Text(selectedPlace)),
               ),
             ),
           ),

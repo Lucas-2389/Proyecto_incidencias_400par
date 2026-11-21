@@ -332,6 +332,20 @@ class _ReportScreenState extends State<ReportScreen> {
       capturedAt = at;
     });
     map.move(selected, 15);
+    unawaited(describeReportPoint(selected));
+  }
+
+  Future<void> describeReportPoint(LatLng selected) async {
+    try {
+      final result = await widget.api.request('GET', '/territory/resolve?latitude=${selected.latitude}&longitude=${selected.longitude}', auth: false);
+      if (!mounted || point != selected) return;
+      final district = result['district']?['name'];
+      confirmAction(district == null
+        ? 'Distrito pendiente de confirmar. Completa calle, avenida y referencia.'
+        : 'Lugar seleccionado: $district. Completa calle, avenida y número si lo conoces.');
+    } catch (_) {
+      if (mounted) confirmAction('Completa la calle, avenida y referencia del punto seleccionado.');
+    }
   }
 
   void chooseManualPoint(LatLng selected) {
@@ -496,6 +510,15 @@ class _ReportScreenState extends State<ReportScreen> {
           : result.photoError != null
               ? 'Reporte recibido por la central. La fotografía está pendiente.'
               : 'Reporte recibido por la central correctamente.');
+      if (mounted) {
+        await showDialog<void>(context: context, builder: (context) => AlertDialog(
+          title: Text(result.pending ? 'Envío pendiente' : 'Reporte enviado'),
+          content: Text(result.pending
+            ? 'Todavía no fue recibido. Se reintentará sin crear otro reporte.'
+            : 'Referencia: ${result.receipt?['reference'] ?? ''}\n${result.photoError == null ? 'El reporte fue recibido correctamente.' : 'El reporte fue recibido; la fotografía sigue pendiente.'}'),
+          actions: [TextButton(onPressed: () => Navigator.pop(context), child: const Text('Entendido'))],
+        ));
+      }
     } catch (issue) {
       if (mounted) {
         setState(() {

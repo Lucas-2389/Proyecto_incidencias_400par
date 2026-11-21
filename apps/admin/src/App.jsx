@@ -1,4 +1,4 @@
-import { Suspense, lazy } from 'react';
+import { Suspense, lazy, useState } from 'react';
 import { BrowserRouter, Link, Navigate, NavLink, Route, Routes } from 'react-router-dom';
 import { SessionProvider, hasRole, useSession } from './session';
 import Dashboard from './pages/Dashboard';
@@ -14,6 +14,7 @@ import Profile from './pages/Profile';
 import NavigationIcon from './NavigationIcon';
 import './style.css';
 import './panel-theme.css';
+import './admin-patterns.css';
 
 const MapView = lazy(() => import('./pages/MapView'));
 const operational = ['SuperAdministrador', 'AdministradorInstitucional', 'Operador'];
@@ -23,11 +24,19 @@ function Restricted({ roles, children }) {
   const { session } = useSession();
   if (!session) return <Navigate to="/login" replace />;
   if (!hasRole(session, ...roles)) return <Navigate to="/sin-acceso" replace />;
+  if (hasRole(session, 'SuperAdministrador') && ['/personal', '/unidades'].includes(window.location.pathname)) return <Navigate to="/sin-acceso" replace />;
   return children;
 }
 
 function Shell({ children }) {
+  const [navigationOpen,setNavigationOpen] = useState(false);
   const { session } = useSession();
+  const superAdmin = hasRole(session, 'SuperAdministrador');
+  const sections = [
+    ['SUPERVISIÓN', [['/', 'Dashboard'], ['/incidentes', 'Incidentes'], ['/mapa', 'Mapa'], ['/historial', 'Historial']]],
+    ['ADMINISTRACIÓN', [['/instituciones', 'Instituciones'], ['/sedes', 'Sedes'], ['/cuentas', 'Cuentas y accesos'], ['/directorio', 'Contactos de emergencia']]],
+    ['SISTEMA', [['/auditoria', 'Auditoría'], ['/configuracion', 'Configuración']]],
+  ];
   const links = [
     ['/', '◫', 'Dashboard', operational],
     ['/incidentes', '▤', 'Incidentes', operational],
@@ -38,10 +47,11 @@ function Shell({ children }) {
     ['/directorio', '☎', 'Contactos de emergencia', administrative],
     ['/historial', '↺', 'Historial', administrative],
   ];
-  return <div className="app-shell"><aside className="sidebar"><Link className="brand" to="/"><span className="brand-symbol"><img src="/logo.png" alt="" /></span><span><strong>Centro de<br />operaciones</strong><small>Gestión de incidencias</small></span></Link>
-    <div className="sidebar-label">PLATAFORMA</div><nav aria-label="Navegación principal">{links.filter(([, , , roles]) => hasRole(session, ...roles)).map(([path, icon, label]) => <NavLink key={path} to={path} end={path === '/'} className={({ isActive }) => `nav-item ${isActive ? 'active' : ''}`}><span className="nav-icon"><NavigationIcon path={path} /></span>{label}</NavLink>)}</nav>
+  return <div className="app-shell" data-nav-open={navigationOpen} onKeyDown={event=>{if(event.key==='Escape'){setNavigationOpen(false);event.currentTarget.querySelector('.admin-nav-toggle')?.focus();}}}><a className="admin-skip-link" href="#admin-main">Ir al contenido</a><aside id="admin-navigation" className="sidebar" onClick={event=>{if(event.target.closest('a'))setNavigationOpen(false);}}><Link className="brand" to="/"><span className="brand-symbol"><img src="/logo.png" alt="" /></span><span><strong>Centro de<br />operaciones</strong><small>Gestión de incidencias</small></span></Link>
+    {superAdmin ? sections.map(([section, items]) => <div key={section}><div className="sidebar-label">{section}</div><nav aria-label={section}>{items.map(([path, label]) => <NavLink key={path} to={path} end={path === '/'} className={({ isActive }) => `nav-item ${isActive ? 'active' : ''}`}><span className="nav-icon"><NavigationIcon path={path} /></span>{label}</NavLink>)}</nav></div>) : <><div className="sidebar-label">PLATAFORMA</div><nav aria-label="Navegación principal">{links.filter(([, , , roles]) => hasRole(session, ...roles)).map(([path, icon, label]) => <NavLink key={path} to={path} end={path === '/'} className={({ isActive }) => `nav-item ${isActive ? 'active' : ''}`}><span className="nav-icon"><NavigationIcon path={path} /></span>{label}</NavLink>)}</nav></>}
     <div className="sidebar-footer"><div className="pilot">Gestión de incidencias</div><small>Ayacucho · Acceso institucional</small></div></aside>
-    <div className="main-area"><header className="topbar"><div className="topbar-title">Plataforma de respuesta y coordinación</div><div className="topbar-actions"><Notifications /><AccountMenu /></div></header><main>{children}</main></div>
+    {navigationOpen && <button type="button" className="admin-nav-backdrop" aria-label="Cerrar navegación" onClick={()=>setNavigationOpen(false)}/>}
+    <div className="main-area"><header className="topbar"><button type="button" className="button secondary admin-nav-toggle" aria-label={navigationOpen ? 'Cerrar menú' : 'Abrir menú'} aria-expanded={navigationOpen} aria-controls="admin-navigation" onClick={()=>setNavigationOpen(!navigationOpen)}><svg width="20" height="20" viewBox="0 0 24 24" stroke="currentColor" strokeWidth="2" fill="none" aria-hidden="true"><path d="M4 6h16M4 12h16M4 18h16"/></svg>Menú</button><div className="topbar-title">Plataforma de respuesta y coordinación</div><div className="topbar-actions"><Notifications /><AccountMenu /></div></header><main id="admin-main" tabIndex={-1}>{children}</main></div>
   </div>;
 }
 
@@ -55,7 +65,11 @@ function AppRoutes() {
     <Route path="/perfil" element={secure(operational, <Profile />)} />
     <Route path="/incidentes/:id" element={secure(operational, <IncidentDetail />)} />
     <Route path="/mapa" element={secure(operational, <Suspense fallback={<div className="loading">Cargando mapa…</div>}><MapView /></Suspense>)} />
-    <Route path="/instituciones" element={secure(administrative, <Organization />)} />
+    <Route path="/instituciones" element={secure(administrative, <Organization mode={hasRole(session, 'SuperAdministrador') ? 'institutions' : 'all'} />)} />
+    <Route path="/sedes" element={secure(['SuperAdministrador'], <Organization mode="sites" />)} />
+    <Route path="/cuentas" element={secure(['SuperAdministrador'], <Organization mode="accounts" />)} />
+    <Route path="/auditoria" element={secure(['SuperAdministrador'], <History audit />)} />
+    <Route path="/configuracion" element={secure(['SuperAdministrador'], <div className="panel"><h1>Configuración</h1><p>La configuración técnica se administra mediante variables de entorno del servidor. No se muestran secretos en el panel.</p><Profile /></div>)} />
     <Route path="/unidades" element={secure(administrative, <Resources kind="units" />)} />
     <Route path="/personal" element={secure(administrative, <Resources kind="personnel" />)} />
     <Route path="/directorio" element={secure(administrative, <Directory />)} />

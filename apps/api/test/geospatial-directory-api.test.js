@@ -61,7 +61,7 @@ integration('mapa, agregados y directorio verifican MySQL, ámbito y auditoría'
     const id = randomUUID();
     ids.push(id);
     await pool.execute(
-      "INSERT INTO incidents (id, reference, category_id, source, description, occurred_at) VALUES (?, ?, ?, 'PHONE', 'Dato privado', UTC_TIMESTAMP(3))",
+      "INSERT INTO incidents (id, reference, category_id, source, description, occurred_at, created_at) VALUES (?, ?, ?, 'PHONE', 'Dato privado', UTC_TIMESTAMP(3), UTC_TIMESTAMP(3))",
       [id, `GEO-${randomUUID().slice(0, 12)}`, categoryId],
     );
     await pool.execute(
@@ -71,7 +71,7 @@ integration('mapa, agregados y directorio verifican MySQL, ámbito y auditoría'
   }
   const outsideId = randomUUID();
   await pool.execute(
-    "INSERT INTO incidents (id, reference, category_id, source, description, occurred_at) VALUES (?, ?, ?, 'PHONE', 'Fuera de ámbito', UTC_TIMESTAMP(3))",
+    "INSERT INTO incidents (id, reference, category_id, source, description, occurred_at, created_at) VALUES (?, ?, ?, 'PHONE', 'Fuera de ámbito', UTC_TIMESTAMP(3), UTC_TIMESTAMP(3))",
     [outsideId, `GEO-${randomUUID().slice(0, 12)}`, categoryId],
   );
   await pool.execute("INSERT INTO incident_locations (incident_id, location_point) VALUES (?, ST_GeomFromText('POINT(-72 -12)', 4326, 'axis-order=long-lat'))", [outsideId]);

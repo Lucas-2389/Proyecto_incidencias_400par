@@ -28,7 +28,7 @@ vi.mock('../session', () => ({ useSession: () => ({ api }) }));
 it('traduce disponibilidad y cancelar desactivación no envía una petición', async () => {
   render(<Resources kind="units" />);
   await screen.findByText('Disponible');
-  expect(screen.getByRole('button', { name: 'Agregar unidad' })).toBeDisabled();
+  expect(screen.queryByRole('button', { name: 'Agregar unidad' })).not.toBeInTheDocument();
   const before = api.request.mock.calls.length;
   fireEvent.click(screen.getByRole('button', { name: 'Desactivar' }));
   expect(screen.getByRole('button', { name: 'Confirmar desactivación' })).toBeInTheDocument();
@@ -52,16 +52,19 @@ it('edita un recurso dentro del formulario y confirma antes de desactivarlo', as
 
 it('no duplica un alta al pulsar Guardado y separa los formularios de unidades y personal', async () => {
   const view = render(<Resources kind="units" />);
-  await screen.findByRole('option', { name: 'Base central' });
+  fireEvent.click(await screen.findByRole('button', { name: 'Registrar unidad' }));
+  await screen.findAllByRole('option', { name: 'Base central' });
   fireEvent.change(screen.getByLabelText('Sede'), { target: { value: 'site-1' } });
   fireEvent.change(screen.getByLabelText(/Identificación del recurso/), { target: { value: 'AMB-02' } });
   fireEvent.change(screen.getByLabelText('Tipo'), { target: { value: 'Ambulancia' } });
   fireEvent.click(screen.getByRole('button', { name: 'Agregar unidad' }));
-  const saved = await screen.findByRole('button', { name: /Guardado · Crear otro/ });
-  fireEvent.click(saved);
+  await screen.findByText(/✓ Cambios guardados/);
+  expect(screen.queryByRole('button', {name:'Agregar unidad'})).not.toBeInTheDocument();
+  fireEvent.click(screen.getByRole('button',{name:'Registrar unidad'}));
   expect(api.request.mock.calls.filter(([, options]) => options?.method === 'POST')).toHaveLength(1);
-  await waitFor(() => expect(screen.getByLabelText(/Identificación del recurso/)).toHaveValue(''));
+  expect(screen.getByLabelText(/Identificación del recurso/)).toHaveValue('');
   view.rerender(<Resources kind="personnel" />);
+  fireEvent.click(screen.getByRole('button',{name:'Registrar persona'}));
   expect(screen.getByLabelText('Sede')).toHaveValue('');
   expect(screen.getByLabelText('Nombre')).toHaveValue('');
 });
@@ -73,4 +76,10 @@ it('filtra auditoría por nombres de institución sin pedir UUID al usuario', as
   expect(screen.getByLabelText('Institución')).toHaveValue('institution-1');
   fireEvent.click(screen.getByRole('button', { name: 'Limpiar filtros' }));
   expect(screen.getByLabelText('Institución')).toHaveValue('');
+});
+it('filtra recursos sin alterar el ámbito y abre detalle sin abrir edición',async()=>{
+ render(<Resources kind="units"/>);await screen.findByText('AMB-01');
+ fireEvent.click(screen.getByRole('button',{name:'Ver detalle'}));expect(screen.getByRole('region',{name:'Detalle del recurso'})).toBeInTheDocument();expect(screen.queryByLabelText('Tipo')).not.toBeInTheDocument();
+ fireEvent.change(screen.getByLabelText('Buscar recurso'),{target:{value:'NO-EXISTE'}});expect(screen.getByText('No hay registros para estos filtros.')).toBeInTheDocument();
+ expect(api.request.mock.calls.filter(([,options])=>options?.method)).toHaveLength(0);
 });

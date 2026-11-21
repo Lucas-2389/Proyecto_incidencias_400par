@@ -56,6 +56,8 @@ function validateScope(value) {
 async function canonicalDistrictId(pool, value) {
   const districtId = parseId(value, 'districtId');
   if (districtId === null) return null;
+  const [[district]] = await pool.execute('SELECT id FROM districts WHERE id = ?', [districtId]);
+  if (district) return district.id;
   const [[alias]] = await pool.execute('SELECT district_id AS districtId FROM district_aliases WHERE legacy_id = ?', [districtId]);
   return alias?.districtId ?? districtId;
 }

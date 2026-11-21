@@ -145,3 +145,31 @@
 .incident-map-symbol--urgent { outline: 3px solid #ae361f; outline-offset: 3px; }
 .incident-map-urgent { position: absolute; left: -8px; top: -8px; width: 20px; height: 20px; display: grid; place-items: center; background: #ae361f; color: #fff; border: 2px solid #fff; border-radius: 50%; font-size: 13px; font-style: normal; font-weight: 800; }
 .incident-demo-label { color: #895512; background: #fff0d7; padding: 5px 7px; border-radius: 6px; font-size: 11px; }
+
+/* Shared disclosure controls: visible actions, with distinct open and focus states. */
+.app-shell details > summary {
+  color: #002f91;
+  background: #edf2ff;
+  border: 1px solid #a8bce7;
+  border-radius: 8px;
+  padding: 11px 14px;
+  margin: 8px 0;
+  min-height: 44px;
+  font-weight: 650;
+  cursor: pointer;
+  transition: background-color .15s, border-color .15s, box-shadow .15s;
+}
+.app-shell details[open] > summary { background: #dae5ff; border-color: #002fa7; color: #00277f; }
+.app-shell .text-button { color: #002f91; border-color: #a8bce7; background: #edf2ff; padding: 9px 12px; min-height: 40px; }
+.app-shell .text-link { color: #002f91; text-decoration: underline; text-underline-offset: 3px; }
+@media (hover: hover) {
+  .app-shell details > summary:hover,
+  .app-shell .text-button:not(:disabled):hover { color: #00277f; border-color: #002fa7; background: #dae5ff; box-shadow: 0 0 0 2px #002fa714; }
+  .app-shell .text-link:hover { color: #001d68; }
+}
+.app-shell details > summary:focus-visible,
+.app-shell .text-button:focus-visible,
+.app-shell .text-link:focus-visible { outline: 3px solid #436fe0; outline-offset: 3px; }
+.app-shell details > summary:active { background: #c4d5ff; }
+.app-shell .text-button:disabled { opacity: .55; cursor: not-allowed; }
+.app-shell .text-button.danger { color: #a52828; border-color: #d9a1a1; background: #fff1f1; }

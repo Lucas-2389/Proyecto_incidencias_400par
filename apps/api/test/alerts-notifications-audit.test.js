@@ -83,7 +83,7 @@ integration('alertas vigentes, avisos por destinatario y auditoría por ámbito'
     const changed = await request(`/admin/alerts/${active.id}`, 'fireAdmin', { method: 'PATCH', body: JSON.stringify({ title: 'Alerta actualizada' }) });
     assert.equal(changed.status, 200);
     assert.equal((await changed.json()).title, 'Alerta actualizada');
-    const assignmentResponse = await request(`/ops/incidents/${report.id}/assignments`, 'super', {
+    const assignmentResponse = await request(`/ops/incidents/${report.id}/assignments`, 'fireAdmin', {
       method: 'POST', body: JSON.stringify({ institutionId: sites.get('bomberos').institutionId,
         siteId: sites.get('bomberos').id, operatorUserId: users.operator.id }),
     });
