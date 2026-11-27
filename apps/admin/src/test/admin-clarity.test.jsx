@@ -235,6 +235,7 @@ it('cancelar la desactivación de una cuenta conserva su acceso sin enviar cambi
  sites=[{id:'existing-site',institutionId:'institution',name:'Base central',districtId:1,active:true}];
  users=[{id:'user-access',name:'Administradora de sede',email:'admin@example.invalid',role:'AdministradorInstitucional',siteName:'Base central',status:'active'}];
  render(<MemoryRouter initialEntries={['/cuentas?siteId=existing-site']}><Organization mode="accounts"/></MemoryRouter>);
+ fireEvent.click(await screen.findByRole('button',{name:'Gestionar acceso'}));
  fireEvent.click(await screen.findByRole('button',{name:'Desactivar acceso'}));
  expect(screen.getByRole('dialog',{name:'¿Desactivar este acceso?'})).toBeInTheDocument();
  fireEvent.click(screen.getByRole('button',{name:'Cancelar',exact:true}));
@@ -248,7 +249,7 @@ it('Cuentas muestra una tabla de sedes y abre sus accesos en una vista separada'
  expect(screen.queryByRole('button',{name:'Crear cuenta para esta sede'})).not.toBeInTheDocument();
  fireEvent.click(screen.getByRole('button',{name:'Gestionar cuentas de Base de cuentas'}));
  await screen.findByRole('button',{name:'Crear cuenta para esta sede'});
- expect(screen.queryByRole('table')).not.toBeInTheDocument();
+ expect(screen.queryByRole('table',{name:'Accesos por sede'})).not.toBeInTheDocument();
  fireEvent.click(screen.getByRole('button',{name:'Volver a las sedes'}));
  expect(screen.getByRole('table')).toBeInTheDocument();
 });
