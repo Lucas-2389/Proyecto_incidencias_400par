@@ -253,3 +253,41 @@ it('Cuentas muestra una tabla de sedes y abre sus accesos en una vista separada'
  fireEvent.click(screen.getByRole('button',{name:'Volver a las sedes'}));
  expect(screen.getByRole('table')).toBeInTheDocument();
 });
+it('contactos vuelve a la primera página al filtrar y conserva resultados', async () => {
+  contacts = Array.from({length:25},(_,i)=>({id:`contact-${i}`,name:`Contacto ${String(i).padStart(2,'0')}`,phone:'116',active:true,scope:'national'}));
+  render(<MemoryRouter><Directory /></MemoryRouter>);
+  await screen.findByText('Contacto 00');
+  fireEvent.click(screen.getByRole('button',{name:'Siguiente'}));
+  expect(screen.getByText('Contacto 12')).toBeInTheDocument();
+  fireEvent.change(screen.getByLabelText('Buscar contacto'),{target:{value:'Contacto 0'}});
+  expect(await screen.findByText('Contacto 00')).toBeInTheDocument();
+  expect(screen.queryByText('Contacto 12')).not.toBeInTheDocument();
+});
+it('reintentar llamada idéntica reutiliza clave y bloquea envío simultáneo', async () => {
+  session.user.roles=['Operador'];
+  const base=api.request.getMockImplementation();
+  let rejectSend;const writes=[];
+  api.request.mockImplementation((path,options={})=>{
+    if(path==='/catalog/categories')return Promise.resolve([{id:1,name:'Incendio'}]);
+    if(path==='/admin/sites')return Promise.resolve([{id:'site',institutionId:'institution',name:'Sede prueba'}]);
+    if(path==='/ops/incidents/phone'){writes.push(options);return new Promise((resolve,reject)=>{rejectSend=reject;});}
+    return base(path,options);
+  });
+  render(<MemoryRouter><IncidentList /></MemoryRouter>);
+  fireEvent.click(await screen.findByRole('button',{name:/Registrar llamada/}));
+  await screen.findByRole('option',{name:'Incendio'});
+  fireEvent.change(screen.getByLabelText('Institución'),{target:{value:'institution'}});
+  fireEvent.change(screen.getByLabelText('Sede'),{target:{value:'site'}});
+  fireEvent.change(screen.getByLabelText('Categoría'),{target:{value:'1'}});
+  fireEvent.change(screen.getByLabelText('Descripción'),{target:{value:'Reporte sintético de prueba'}});
+  const form=screen.getByRole('button',{name:'Guardar reporte'}).closest('form');
+  fireEvent.submit(form);fireEvent.submit(form);
+  expect(writes).toHaveLength(1);
+  expect(screen.getByRole('button',{name:'Enviando reporte…'})).toBeDisabled();
+  await act(async()=>rejectSend(new Error('Conexión interrumpida')));
+  fireEvent.submit(form);expect(writes).toHaveLength(2);
+  expect(writes[1].headers['Idempotency-Key']).toBe(writes[0].headers['Idempotency-Key']);
+  expect(writes[1].body).toBe(writes[0].body);
+  expect(writes[1].headers['Idempotency-Key'].length).toBeLessThanOrEqual(128);
+  await act(async()=>rejectSend(new Error('Conexión interrumpida')));
+});

@@ -90,6 +90,8 @@
 .ops-shell .notification-button{background:var(--card);color:var(--foreground);border-color:var(--border)}
 .ops-shell .notification-button:hover,.ops-shell .notification-button[data-state=open]{background:var(--secondary);border-color:var(--primary)}
 .ops-shell .notification-button>svg{width:16px;height:16px}
+.ops-shell .suggestion{display:flex;flex-direction:column;align-items:flex-start;justify-content:flex-start;height:auto;min-height:76px;white-space:normal;gap:6px;text-align:left}
+.ops-shell .suggestion>*{max-width:100%;overflow-wrap:anywhere}
 @media(max-width:700px){
  .ops-shell .account-trigger{min-width:40px;width:40px;min-height:40px;padding:4px;flex-shrink:0;justify-content:center}
  .ops-shell .account-trigger .account-identity,.ops-shell .account-trigger>span:last-child{display:none}

@@ -56,3 +56,12 @@ it('un error de conexión explica cómo recuperarse y permite reintentar',()=>{
  expect(screen.queryByText('Failed to fetch')).not.toBeInTheDocument();
  fireEvent.click(screen.getByRole('button',{name:'Reintentar'}));expect(retry).toHaveBeenCalledOnce();
 });
+it('avisos comparte la actualización pendiente ante varios eventos de foco',async()=>{
+ let resolveList;api.request.mockImplementation(()=>new Promise(resolve=>{resolveList=resolve;}));
+ renderNotices();fireEvent(window,new Event('focus'));fireEvent(window,new Event('focus'));
+ expect(api.request).toHaveBeenCalledTimes(1);
+ await act(async()=>resolveList([]));
+ fireEvent(window,new Event('focus'));
+ expect(api.request).toHaveBeenCalledTimes(2);
+ await act(async()=>resolveList([]));
+});

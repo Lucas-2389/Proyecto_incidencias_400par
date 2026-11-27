@@ -56,7 +56,7 @@ function ResourceTable({ kind, title }) {
   const pages=Math.max(1,Math.ceil(matching.length/10)); const currentPage=Math.min(page,pages);
   const selected=(records.data??[]).find(item=>item.id===selectedId);
   function resetEditor() { setEditing(null);setCode('');setName('');setType('');setSiteId('');setError(''); }
-  return <Panel title={title} eyebrow="Recursos institucionales"><Notice kind="error">{error}</Notice><Notice kind="success">{notice}</Notice>
+  return <Panel title={title} eyebrow="Recursos institucionales"><Notice kind="error">{error}</Notice><Notice kind={notice.startsWith('Editando el registro:') ? 'info' : 'success'}>{notice}</Notice>
     <Notice kind="error">{records.data ? records.error : ''}</Notice>
     <ActionPanel title={editing ? 'Editar recurso' : 'Registrar recurso'} actionLabel={kind==='units'?'Registrar unidad':'Registrar persona'} open={editorOpen} onToggle={open=>{if(!saving){resetEditor();setEditorOpen(open);}}}>
     <form className="form-grid compact" onChange={() => setNotice('')} onSubmit={create}><Field label="Sede"><select required value={siteId} onChange={(e) => setSiteId(e.target.value)}><option value="">Seleccionar</option>{(sites.data ?? []).map((item) => <option key={item.id} value={item.id}>{item.name}</option>)}</select></Field>
