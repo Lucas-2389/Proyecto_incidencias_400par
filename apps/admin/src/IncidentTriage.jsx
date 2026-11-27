@@ -1,3 +1,4 @@
+import { Button } from '@/components/ui/button';
 import { Notice, useRemote } from './ui';
 
 const fields = [['isConscious', 'Está consciente'], ['isBreathing', 'Está respirando'], ['hasBleeding', 'Tiene sangrado']];
@@ -6,7 +7,7 @@ function Subcategory({ categoryId, subcategoryId }) {
   const catalog = useRemote(`/catalog/categories/${categoryId}/subcategories`);
   return <>
     <span>Subtipo</span><strong>{catalog.loading ? 'Cargando subtipo…' : catalog.data?.find((item) => item.id === subcategoryId)?.name ?? 'Subtipo no disponible'}</strong>
-    {catalog.error && <Notice kind="error">{catalog.error} <button className="text-button" onClick={catalog.reload}>Reintentar subtipo</button></Notice>}
+    {catalog.error && <Notice kind="error">{catalog.error} <Button className="text-button" onClick={catalog.reload}>Reintentar subtipo</Button></Notice>}
   </>;
 }
 

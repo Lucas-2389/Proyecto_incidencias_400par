@@ -151,12 +151,12 @@ it('ofrece solo tipos con reportes y mantiene los otros tipos activos al filtrar
   });
   render(<MemoryRouter><MapView /></MemoryRouter>);
   const legend = await screen.findByLabelText('Tipos de reportes visibles');
-  await within(legend).findByRole('button', { name: /Inundación/ });
-  expect(within(legend).queryByRole('button', { name: /Sin reportes/ })).not.toBeInTheDocument();
+  await screen.findByRole('option', { name: 'Inundación' });
+  expect(screen.queryByRole('option', { name: 'Sin reportes' })).not.toBeInTheDocument();
   const mapElement = screen.getByRole('img', { name: 'Mapa' });
-  fireEvent.click(within(legend).getByRole('button', { name: /Inundación/ }));
+  fireEvent.change(screen.getByLabelText('Tipo de incidente'), {target:{value:'2'}});
   await waitFor(() => expect(screen.getByLabelText('Tipo de incidente')).toHaveValue('2'));
-  expect(within(legend).getByRole('button', { name: /Accidente/ })).toBeInTheDocument();
+  expect(screen.getByRole('option', { name: 'Accidente' })).toBeInTheDocument();
   expect(screen.getByRole('img', { name: 'Mapa' })).toBe(mapElement);
 });
 
@@ -344,7 +344,7 @@ it('distingue escritura confirmada de recarga fallida y reintenta solo la lectur
 it('presenta filtros de mapa ordenados y transmite tipo y distrito', async () => {
   render(<MemoryRouter><MapView /></MemoryRouter>);
   await screen.findByRole('option', { name: 'Ayacucho' });
-  expect(screen.getAllByRole('combobox').map((select) => select.closest('label').textContent)).toEqual([expect.stringContaining('Tipo de incidente'), expect.stringContaining('Distrito'), expect.stringContaining('Provincia de referencia')]);
+  expect(screen.getAllByRole('combobox').map((select) => select.closest('.field').textContent)).toEqual([expect.stringContaining('Tipo de incidente'), expect.stringContaining('Distrito'), expect.stringContaining('Provincia de referencia')]);
   expect(screen.queryByLabelText('Sede para centrar')).not.toBeInTheDocument();
   expect(screen.getByLabelText('Desde (opcional)')).toHaveValue('');
   expect(screen.getByLabelText('Hasta (opcional)')).toHaveValue('');

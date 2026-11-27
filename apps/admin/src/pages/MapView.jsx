@@ -1,3 +1,4 @@
+import { Button } from '@/components/ui/button';
 import { useEffect, useMemo, useState } from 'react';
 import { divIcon } from 'leaflet';
 import { Link } from 'react-router-dom';
@@ -112,6 +113,7 @@ function groupNearby(incidents, zoom) {
 }
 
 export default function MapView() {
+  const [categorySearch,setCategorySearch] = useState('');
   const [defaultRange, setDefaultRange] = useState(() => currentRange(7));
   const [from, setFrom] = useState('');
   const [to, setTo] = useState('');
@@ -168,12 +170,12 @@ export default function MapView() {
     setRevision((value) => value + 1);
     references.reload(); documented.reload();
   }
-  return <div className="page-stack">
-    <div className="page-intro"><span className="eyebrow">Territorio</span><h1>Mapa de incidencias</h1><p>Reportes autorizados y referencias de sedes en Ayacucho.</p></div>
+  return <div className="page-stack map-workspace">
+    <div className="page-intro"><span className="eyebrow">Territorio</span><h1>Mapa de incidencias</h1></div>
     <Panel title="Explorar territorio" eyebrow="Ayacucho piloto">
       <div className="map-filters">
-        <Field label="Tipo de incidente"><select value={categoryId} onChange={(event) => chooseCategory(event.target.value)} disabled={categories.loading || !baseMap.data}>
-          <option value="">Todos los tipos</option>{(categories.data ?? []).filter(item => activeCategoryIds.has(String(item.id)) || String(item.id) === categoryId).map((item) => <option key={item.id} value={item.id}>{item.name}</option>)}
+        <Field label="Buscar tipo de incidente"><input type="search" placeholder="Incendio, accidente…" value={categorySearch} onChange={event=>setCategorySearch(event.target.value)}/></Field><Field label="Tipo de incidente"><select value={categoryId} onChange={(event) => chooseCategory(event.target.value)} disabled={categories.loading || !baseMap.data}>
+          <option value="">Todos los tipos</option>{(categories.data ?? []).filter(item => (activeCategoryIds.has(String(item.id)) && item.name.toLocaleLowerCase().includes(categorySearch.toLocaleLowerCase())) || String(item.id) === categoryId).map((item) => <option key={item.id} value={item.id}>{item.name}</option>)}
         </select></Field>
         <DistrictField value={districtId} onChange={setDistrictId} />
         <Field label="Desde (opcional)"><input type="date" value={from} onChange={(event) => setFrom(event.target.value)} /></Field>
@@ -182,26 +184,26 @@ export default function MapView() {
       <div className="map-reference-controls" role="group" aria-label="Capas de referencia">
         <strong>Elige qué mostrar</strong>
         <div className="map-reference-buttons">
-          <button type="button" className={`button ${showReports ? 'primary' : 'ghost'}`} aria-pressed={showReports} onClick={() => setShowReports(!showReports)}>Reportes</button>
-          <button type="button" className={`button ${showBoundaries ? 'primary' : 'ghost'}`} aria-pressed={showBoundaries} onClick={() => setShowBoundaries(!showBoundaries)}>Límites distritales</button>
-          {entityOptions.map(entity => <button type="button" key={entity.type}
+          <Button type="button" className={`button ${showReports ? 'primary' : 'ghost'}`} aria-pressed={showReports} onClick={() => setShowReports(!showReports)}>Reportes</Button>
+          <Button type="button" className={`button ${showBoundaries ? 'primary' : 'ghost'}`} aria-pressed={showBoundaries} onClick={() => setShowBoundaries(!showBoundaries)}>Límites distritales</Button>
+          {entityOptions.map(entity => <Button type="button" key={entity.type}
           className={`button ${enabledEntities.includes(entity.type) ? 'primary' : 'ghost'}`} aria-pressed={enabledEntities.includes(entity.type)}
           onClick={() => setEnabledEntities(current => current.includes(entity.type) ? current.filter(type => type !== entity.type) : [...current, entity.type])}>
           {entity.label} · {referenceSites.filter(site => site.institutionType === entity.type && (!provinceCode || site.districtCode?.startsWith(provinceCode))).length}
-        </button>)}{enabledEntities.length > 0 && <button type="button" className="button ghost" onClick={() => setEnabledEntities([])}>Ocultar sedes</button>}
-          <button type="button" className="button ghost" onClick={() => { setEnabledEntities([]); setShowReports(false); setShowBoundaries(false); }}>Limpiar capas</button>
+        </Button>)}{enabledEntities.length > 0 && <Button type="button" className="button ghost" onClick={() => setEnabledEntities([])}>Ocultar sedes</Button>}
+          <Button type="button" className="button ghost" onClick={() => { setEnabledEntities([]); setShowReports(false); setShowBoundaries(false); }}>Limpiar capas</Button>
         </div>
         {enabledEntities.some(type => !visibleSites.some(site => site.institutionType === type)) && <p className="map-note" role="status">Alguna entidad seleccionada no tiene ubicaciones disponibles en esta zona. Activa «Incluir sedes de simulación» para ver los ejemplos; las referencias reales pendientes requieren verificar sus coordenadas.</p>}
         <div className="map-position-controls"><Field label="Provincia de referencia"><select value={provinceCode} onChange={event => { setProvinceCode(event.target.value); setReferenceSiteId(''); }}>
           <option value="">Toda la región Ayacucho</option>{provinces.map(([code, name]) => <option key={code} value={code}>{name}</option>)}
-        </select></Field><button type="button" className="button secondary" disabled={!regional.data && !boundaries.data} onClick={centerZone}>Centrar zona</button>
+        </select></Field><Button type="button" className="button secondary" disabled={!regional.data && !boundaries.data} onClick={centerZone}>Centrar zona</Button>
           {visibleSites.length > 0 && <><Field label="Sede para centrar"><select value={referenceSiteId} onChange={event => setReferenceSiteId(event.target.value)}><option value="">Elegir una sede registrada</option>
             {referenceSites.filter(site => !provinceCode || site.districtCode?.startsWith(provinceCode)).map(site => <option key={site.id} value={site.id}>{site.name}{site.isDemo ? ' · Simulación' : ''}</option>)}
-          </select></Field><button type="button" className="button secondary" disabled={!referenceSite} onClick={centerSite}>Ver sede</button></>}
+          </select></Field><Button type="button" className="button secondary" disabled={!referenceSite} onClick={centerSite}>Ver sede</Button></>}
         </div>
         <p className="map-note">Activa solo lo que necesites. Acerca el mapa con el cursor sobre el lugar que quieres explorar; cambiar una capa no mueve la vista.</p>
         {(documented.data ?? []).some(site => site.status === 'pending_location') && <p className="map-note">{documented.data.filter(site => site.status === 'pending_location').length} referencias con ubicación pendiente. <Link to="/instituciones">Revisar referencias institucionales →</Link></p>}
-        {documented.error && <Notice kind="error">No se pudieron consultar las referencias documentales. <button type="button" onClick={documented.reload}>Reintentar referencias documentales</button></Notice>}
+        {documented.error && <Notice kind="error">No se pudieron consultar las referencias documentales. <Button type="button" onClick={documented.reload}>Reintentar referencias documentales</Button></Notice>}
         <label className="check"><input type="checkbox" checked={includeDemoSites} onChange={event => { setIncludeDemoSites(event.target.checked); setReferenceSiteId(''); }} /> Incluir sedes de simulación</label>
         {!visibleSites.length && <p className="map-note">No hay sedes con ubicación disponible en esta selección. Puedes consultar las referencias pendientes o activar las sedes de simulación para probar el mapa.</p>}
         <details className="map-source-details"><summary>Información de las referencias</summary>
@@ -209,15 +211,15 @@ export default function MapView() {
           {regional.data && <p className="map-note">Región: {regional.data.features.length} distritos · {provinces.length} provincias · Fuente INDECI · Cartografía referencial, sin valor de demarcación legal.</p>}
         </details>
         {!references.loading && !references.error && !referenceSites.length && <Notice>No hay sedes sin indicador de simulación registradas para mostrar. Registra y valida las ubicaciones institucionales antes de utilizarlas como referencias reales.</Notice>}
-        {regional.error && <Notice kind="error">No se pudo cargar la referencia regional. <button type="button" onClick={regional.reload}>Reintentar referencia regional</button></Notice>}
-        {references.error && <Notice kind="error">No se pudieron cargar las sedes. <button type="button" onClick={references.reload}>Reintentar sedes</button></Notice>}
+        {regional.error && <Notice kind="error">No se pudo cargar la referencia regional. <Button type="button" onClick={regional.reload}>Reintentar referencia regional</Button></Notice>}
+        {references.error && <Notice kind="error">No se pudieron cargar las sedes. <Button type="button" onClick={references.reload}>Reintentar sedes</Button></Notice>}
       </div>
       <div className="map-filter-footer">
         {period.range && <p className="map-note">{!from && !to ? 'Últimos 7 días' : 'Periodo personalizado'} · {friendlyDate(period.range.from)} — {friendlyDate(new Date(new Date(period.range.to).getTime() - 1))} · Hora de Perú</p>}
-        <button className="button ghost" onClick={update} disabled={Boolean(period.error)}>Actualizar</button>
+        <Button className="button ghost" onClick={update} disabled={Boolean(period.error)}>Actualizar</Button>
       </div>
-      {boundaries.error && <Notice kind="error">No se pudieron cargar los límites. <button className="text-button" onClick={boundaries.reload}>Reintentar límites</button></Notice>}
-      {categories.error && <Notice kind="error">{categories.error} <button className="text-button" onClick={categories.reload}>Reintentar tipos</button></Notice>}
+      {boundaries.error && <Notice kind="error">No se pudieron cargar los límites. <Button className="text-button" onClick={boundaries.reload}>Reintentar límites</Button></Notice>}
+      {categories.error && <Notice kind="error">{categories.error} <Button className="text-button" onClick={categories.reload}>Reintentar tipos</Button></Notice>}
       <Notice kind="error">{period.error}</Notice>
       {period.range && <>
         <OperationalMap filters={filters} revision={revision} categories={categories.data ?? []} categoryId={categoryId} setCategoryId={chooseCategory} boundaries={visibleBoundaries} districtId={districtId}
@@ -243,7 +245,7 @@ function OperationalMap({ filters, revision, categories, categoryId, setCategory
   return <>
       <ErrorBoundaryContent loading={map.loading && !mapData} error={!mapData ? map.error : ''}>
         <div className="map-refresh-status" role="status">{map.loading ? 'Actualizando reportes…' : map.error ? 'No se pudo actualizar. Se conserva la última consulta.' : 'Mapa actualizado'}</div>
-        {map.error && mapData && <Notice kind="error">{map.error} <button type="button" onClick={map.reload}>Reintentar reportes</button></Notice>}
+        {map.error && mapData && <Notice kind="error">{map.error} <Button type="button" onClick={map.reload}>Reintentar reportes</Button></Notice>}
         <div className="map-summary" role="status">
           <strong>{visibleIncidents.length} reporte{visibleIncidents.length === 1 ? '' : 's'} visible{visibleIncidents.length === 1 ? '' : 's'}</strong>
           <span>{incidents.length} disponibles en la consulta</span>
@@ -295,21 +297,7 @@ function OperationalMap({ filters, revision, categories, categoryId, setCategory
           })}
             <SiteReferences sites={sites} enabled={enabledEntities} provinceCode={provinceCode} /></>
         </MapContainer>{!showReports && !enabledEntities.length && !boundaries && <div className="map-empty-hint">Activa Reportes, una entidad o Límites distritales para comenzar.</div>}</div>
-        <div className="map-legend" aria-label="Tipos de reportes visibles">
-          <button type="button" className={`map-legend-item${!categoryId ? ' active' : ''}`} aria-pressed={!categoryId} onClick={() => setCategoryId('')}>Todos los tipos</button>
-          {categories.filter(category => counts.some(([id, count]) => String(id) === String(category.id) && count > 0)).map(category => {
-            const id = category.id;
-            const count = counts.find(([categoryId]) => categoryId === id)?.[1] ?? 0;
-            const { glyph, tone } = appearance(category);
-            const active = categoryId === String(id);
-            return <button type="button" className={`map-legend-item${active ? ' active' : ''}`} key={id}
-              aria-pressed={active} title={active ? 'Mostrar todas las categorías' : `Mostrar solo ${category?.name ?? 'esta categoría'}`}
-              onClick={() => setCategoryId(active ? '' : String(id))}>
-              <span className={`map-legend-symbol map-legend-symbol--${tone}`} aria-hidden="true" dangerouslySetInnerHTML={{ __html: glyphSvg(glyph) }} />
-              <span>{category?.name ?? 'Incidente'}</span><strong>{count}</strong></button>;
-          })}
-        </div>
-        <p className="map-legend-help">{counts.length ? 'Toca un tipo para filtrarlo. Acerca el mapa para separar reportes cercanos.' : 'Sin reportes para estos filtros. Puedes elegir otro tipo o volver a Todos los tipos.'}</p>
+        <div className="map-legend compact-map-legend" aria-label="Tipos de reportes visibles"><Button type="button" variant="outline" size="sm" aria-pressed={!categoryId} onClick={()=>setCategoryId('')}>Todos los tipos</Button><span>{counts.length ? 'Usa el buscador para filtrar categorías. Acerca el mapa para separar reportes.' : 'Sin reportes para estos filtros. Puedes elegir otro tipo o volver a Todos los tipos.'}</span></div>
         <p className="map-note">Cada símbolo identifica el tipo de reporte. El número agrupa reportes próximos; ! indica que alguno tiene prioridad alta o crítica. Abre el marcador para consultar estado, prioridad y detalle. La prioridad informada requiere evaluación institucional.</p>
         <p className="map-note">© OpenStreetMap contributors · Límites referenciales: INDECI / INEI · Puntos de incidentes limitados a tu ámbito.</p>
       </ErrorBoundaryContent>

@@ -11,7 +11,7 @@ export const statusLabels = {
 export const sourceLabels = { MOBILE_APP: 'Aplicación móvil', GUEST_WEB: 'Reporte web', PHONE: 'Llamada' };
 export const priorityLabels = { low: 'Baja', normal: 'Normal', high: 'Alta', critical: 'Crítica' };
 export const verificationLabels = {
-  pending: 'Pendiente', verified: 'Verificado', unverifiable: 'No verificable',
+  unverified: 'Sin verificar', pending: 'Pendiente', verified: 'Verificado', unverifiable: 'No verificable',
   false: 'Falso', duplicate: 'Duplicado',
 };
 
@@ -25,6 +25,7 @@ export function readableEvent(value) {
   if (value === 'verification.changed') return 'Verificación actualizada';
   if (value === 'access.denied') return 'Acceso no permitido';
   const specific = {
+    'referral.created': 'Derivación registrada', 'referral.forward': 'Derivación enviada', 'referral.accept': 'Derivación aceptada', 'referral.reject': 'Derivación rechazada', 'referral.decision': 'Decisión de derivación',
     'assignment.confirmed': 'Sede asignada', 'assignment.corrected': 'Derivación corregida',
     'assignment.confirm': 'Asignación confirmada', 'assignment.override': 'Derivación corregida',
     'duplicate.linked': 'Reporte vinculado como duplicado', 'incident.duplicate': 'Reporte vinculado como duplicado',
