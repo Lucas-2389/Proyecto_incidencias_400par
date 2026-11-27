@@ -1,3 +1,4 @@
+import { Button } from '@/components/ui/button';
 import { useCallback, useEffect, useRef, useState } from 'react';
 import { useNavigate } from 'react-router-dom';
 import { useSession } from './session';
@@ -48,19 +49,19 @@ export default function Notifications() {
   }
 
   return <div className="notification-area">
-    <button type="button" className="notification-button" aria-label={`Avisos: ${items.length} sin leer`}
+    <Button type="button" className="notification-button" aria-label={`Avisos: ${items.length} sin leer`}
       aria-expanded={open} onClick={() => { setOpen((value) => !value); setNewNotice(''); }}>
       <span aria-hidden="true">🔔</span><span>Avisos</span>
       {items.length > 0 && <span className="notification-count">{items.length}</span>}
-    </button>
+    </Button>
     {newNotice && !open && <div className="notification-toast" role="status">{newNotice} · Abre Avisos para verlo</div>}
     {open && <div className="notification-popover" role="region" aria-label="Avisos sin leer">
-      <div className="notification-heading"><strong>Avisos sin leer</strong><button type="button" onClick={reload}>Actualizar</button></div>
+      <div className="notification-heading"><strong>Avisos sin leer</strong><Button type="button" onClick={reload}>Actualizar</Button></div>
       {error && <p className="notification-error" role="alert">{error}</p>}
       {items.length ? <div className="notification-list">{items.map((item) =>
-        <button type="button" className="notification-entry" key={item.id} onClick={() => openNotice(item)}>
+        <Button type="button" className="notification-entry" key={item.id} onClick={() => openNotice(item)}>
           <strong>{item.title}</strong><span>{item.message}</span><small>{friendlyDate(item.createdAt)}</small>
-        </button>)}</div> : <p className="notification-empty">No tienes avisos pendientes.</p>}
+        </Button>)}</div> : <p className="notification-empty">No tienes avisos pendientes.</p>}
     </div>}
   </div>;
 }

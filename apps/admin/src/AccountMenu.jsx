@@ -1,3 +1,4 @@
+import { Button } from '@/components/ui/button';
 import { useEffect, useRef, useState } from 'react';
 import { Link, useNavigate } from 'react-router-dom';
 import { useSession } from './session';
@@ -32,18 +33,18 @@ export default function AccountMenu() {
     navigate('/login', { replace: true });
   }
   return <div className="account-area" ref={area}>
-    <button className="account-trigger" ref={trigger} aria-label={`Cuenta de ${session.user.name}`} aria-expanded={open} aria-controls="account-options" onClick={() => { setOpen(!open); setConfirmExit(false); }}>
+    <Button className="account-trigger" ref={trigger} aria-label={`Cuenta de ${session.user.name}`} aria-expanded={open} aria-controls="account-options" onClick={() => { setOpen(!open); setConfirmExit(false); }}>
       <span className="avatar" aria-hidden="true">{session.user.name?.[0]?.toUpperCase() ?? 'U'}</span>
       <span className="account-identity"><strong>{session.user.name}</strong><small>{session.user.roles.map((role) => roleLabels[role] ?? role).join(' · ')}</small></span>
       <span aria-hidden="true">⌄</span>
-    </button>
+    </Button>
     {open && <div id="account-options" className="account-options">
       <Link to="/perfil" onClick={() => setOpen(false)}>Mi perfil</Link>
       <Link to="/perfil#seguridad" onClick={() => setOpen(false)}>Cambiar contraseña</Link>
       {confirmExit ? <div role="alertdialog" aria-label="Confirmar cierre de sesión"><p>¿Cerrar tu sesión en este equipo?</p>
-        <button onClick={signOut}>Sí, cerrar sesión</button>
-        <button onClick={() => setConfirmExit(false)}>Continuar trabajando</button></div>
-        : <button onClick={() => setConfirmExit(true)}>Cerrar sesión</button>}
+        <Button onClick={signOut}>Sí, cerrar sesión</Button>
+        <Button onClick={() => setConfirmExit(false)}>Continuar trabajando</Button></div>
+        : <Button onClick={() => setConfirmExit(true)}>Cerrar sesión</Button>}
     </div>}
   </div>;
 }
