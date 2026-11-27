@@ -1,3 +1,6 @@
+import { Badge } from '@/components/ui/badge';
+import { DataTable } from '@/components/shared/DataTable';
+import { Button } from '@/components/ui/button';
 import { useState } from 'react';
 import { Link } from 'react-router-dom';
 import { queryString } from '../api/client';
@@ -43,7 +46,7 @@ function Changes({ event, institutions, sites, districts }) {
 }
 
 export default function History({ audit = false }) {
-  const [filters, setFilters] = useState(emptyFilters);
+  const [filters, setFilters] = useState(() => ({...emptyFilters,entityType:audit?'':'incident'}));
   const [dates, setDates] = useState({ from: '', to: '' });
   const [defaultRange, setDefaultRange] = useState(() => currentRange(7));
   const [page, setPage] = useState({ offset: 0, snapshotId: null });
@@ -62,7 +65,7 @@ export default function History({ audit = false }) {
     setPage({ offset: 0, snapshotId: null });
   }
   return <div className="page-stack history-page">
-    <div className="page-intro"><span className="eyebrow">Trazabilidad</span><h1>{audit ? 'Auditoría' : 'Historial y estadísticas'}</h1><p>Consulta quién realizó cada cambio y los datos que se modificaron.</p></div>
+    <div className="page-intro"><span className="eyebrow">Trazabilidad</span><h1>{audit ? 'Auditoría' : 'Historial y estadísticas'}</h1></div>
     <Panel title="Periodo y territorio">
       <FilterBar label="Periodo y territorio del historial">
         <Field label="Desde"><input type="date" value={dates.from} onChange={(event) => updateDate('from', event.target.value)} /></Field>
@@ -75,14 +78,15 @@ export default function History({ audit = false }) {
       <Notice kind="error">{period.error}</Notice>
       {period.range && <p>{friendlyDate(period.range.from)} — {friendlyDate(new Date(new Date(period.range.to).getTime() - 1))} · Hora de Perú</p>}
     </Panel>
-    <Panel title="Indicadores operativos"><p>Aplican el periodo, distrito e institución seleccionados.</p>
+    <div className={audit?'audit-context':'history-indicators'}><Panel title={audit?'Contexto operativo del periodo':'Indicadores operativos'}><p>Aplican el periodo, distrito e institución seleccionados.</p>
       <ErrorBoundaryContent loading={stats.loading} error={stats.error}><div className="metric-grid">
         <div className="metric"><span>Incidentes registrados</span><strong>{stats.data?.total ?? 0}</strong></div>
         <div className="metric"><span>Tiempo promedio hasta la asignación</span><strong>{stats.data?.averageAssignmentMinutes == null ? 'Sin datos' : `${stats.data.averageAssignmentMinutes} min`}</strong></div>
       </div></ErrorBoundaryContent>
       <p className="field-hint">El promedio mide los minutos desde el registro hasta cada asignación visible de los incidentes del periodo.</p>
     </Panel>
-    <Panel title="Cambios realizados" action={<span className="admin-result-count">Página {Math.floor(page.offset / 25) + 1}</span>}>
+    </div>
+    <Panel title={audit?'Registro de auditoría':'Actividad y cambios institucionales'} action={<span className="admin-result-count">Página {Math.floor(page.offset / 25) + 1}</span>}>
       <FilterBar label="Filtros de eventos">
         <Field label="Buscar en eventos"><input type="search" maxLength={150} value={filters.q} placeholder="Persona, registro o referencia" onChange={(event) => update('q', event.target.value)} /></Field>
         <Field label="Tipo de registro"><select value={filters.entityType} onChange={(event) => update('entityType', event.target.value)}>
@@ -96,25 +100,22 @@ export default function History({ audit = false }) {
         </select></Field>
       </FilterBar>
       <details><summary>Referencia técnica opcional</summary><Field label="Identificador del registro"><input value={filters.entityId} onChange={(event) => update('entityId', event.target.value)} /></Field></details>
-      <div className="actions"><button className="button ghost" onClick={() => { setFilters(emptyFilters); setDates({ from: '', to: '' }); setPage({ offset: 0, snapshotId: null }); }}>Limpiar filtros</button>
-        <button className="button ghost" disabled={history.loading} onClick={() => {
+      <div className="actions"><Button className="button ghost" onClick={() => { setFilters({...emptyFilters,entityType:audit?'':'incident'}); setDates({ from: '', to: '' }); setPage({ offset: 0, snapshotId: null }); }}>Limpiar filtros</Button>
+        <Button className="button ghost" disabled={history.loading} onClick={() => {
           if (!dates.from && !dates.to) setDefaultRange(currentRange(7));
           setPage({ offset: 0, snapshotId: null }); history.reload();
-        }}>Actualizar historial</button></div>
+        }}>Actualizar historial</Button></div>
       <ErrorBoundaryContent loading={history.loading} error={history.error}>
-        {history.data?.length ? <ol className="timeline">{history.data.map((event) => <li key={event.id} data-event-tone={/denied|deactivate|reject/.test(event.action) ? 'warning' : /create|accept/.test(event.action) ? 'success' : 'info'}>
-          <strong>{readableEvent(event.action)} · {event.entityName || entityLabels[event.recordType ?? event.entityType] || 'Registro no disponible'}</strong>
-          <span>{event.actorName || (event.actorUserId ? 'Nombre del usuario no disponible' : 'Sistema')} · {friendlyDate(event.createdAt)}</span>
-          <small>{[event.institutionName, event.siteName, event.districtName].filter(Boolean).join(' · ') || 'Ámbito del evento no disponible'}</small>
-          {event.link && <Link to={event.link}>Abrir registro</Link>}
-          <details><summary>Ver cambio</summary><Changes event={event} institutions={institutions.data ?? []} sites={sites.data ?? []} districts={districts.data ?? []} />
-            {event.districtSource === 'current_record' && <p>El distrito se obtuvo del registro actual.</p>}
-            <details><summary>Referencia técnica</summary><code>{event.action} · {event.entityId} · {event.actorUserId || 'Sistema'}</code></details>
-          </details>
-        </li>)}</ol> : <Empty>No hay eventos para estos filtros.</Empty>}
-        <div className="actions"><button className="button ghost" disabled={page.offset === 0} onClick={() => setPage({ offset: Math.max(0, page.offset - 25), snapshotId: page.snapshotId ?? history.meta.snapshotId })}>Anterior</button>
+        <DataTable label={audit?'Eventos de auditoría':'Seguimiento institucional'} rows={history.data??[]} pageSize={25} paginate={false} empty="No hay eventos para estos filtros." columns={[
+          {key:'action',label:'Acción',render:event=><Badge variant={/denied|reject/.test(event.action)?'destructive':'secondary'}>{readableEvent(event.action)}</Badge>},
+          {key:'actor',label:'Responsable',render:event=><>{event.actorName||(event.actorUserId?'Nombre del usuario no disponible':'Sistema')}<small>{friendlyDate(event.createdAt)}</small></>},
+          {key:'record',label:'Registro',render:event=><>{event.entityName||entityLabels[event.recordType??event.entityType]||'Registro no disponible'}{event.link&&<small><Link to={event.link}>Abrir registro</Link></small>}</>},
+          {key:'scope',label:'Ámbito',render:event=>[event.institutionName,event.siteName,event.districtName].filter(Boolean).join(' · ')||'Ámbito del evento no disponible'},
+          {key:'details',label:'Detalle',render:event=><details><summary>Ver cambio</summary><Changes event={event} institutions={institutions.data??[]} sites={sites.data??[]} districts={districts.data??[]}/>{event.districtSource==='current_record'&&<p>El distrito se obtuvo del registro actual.</p>}<details><summary>Referencia técnica</summary><code>{event.action} · {event.entityId} · {event.actorUserId||'Sistema'}</code></details></details>}
+        ]}/>
+        <div className="actions"><Button className="button ghost" disabled={page.offset === 0} onClick={() => setPage({ offset: Math.max(0, page.offset - 25), snapshotId: page.snapshotId ?? history.meta.snapshotId })}>Anterior</Button>
           <span>Página {Math.floor(page.offset / 25) + 1} · {history.data?.length ?? 0} eventos</span>
-          <button className="button ghost" disabled={!history.meta.hasMore || page.offset >= 10000} onClick={() => setPage({ offset: page.offset + 25, snapshotId: page.snapshotId ?? history.meta.snapshotId })}>Siguiente</button></div>
+          <Button className="button ghost" disabled={!history.meta.hasMore || page.offset >= 10000} onClick={() => setPage({ offset: page.offset + 25, snapshotId: page.snapshotId ?? history.meta.snapshotId })}>Siguiente</Button></div>
       </ErrorBoundaryContent>
     </Panel>
   </div>;
