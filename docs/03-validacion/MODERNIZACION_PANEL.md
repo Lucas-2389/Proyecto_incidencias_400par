@@ -24,3 +24,53 @@ Validación local: 27 de noviembre de 2026. Rama `codex/preparar-fases-1-2`.
 - El listado de incidentes puede demorar por la evaluación territorial de cada registro en el backend. Se recomienda paginación/consulta resumida como trabajo separado; no se modificó ese backend.
 - No se ejecutaron operaciones de alta, eliminación, despacho o cambio de contraseña en el navegador. La comprobación de accesibilidad cubre etiquetas, foco y teclado, sin certificar una auditoría WCAG completa.
 - No se modificaron Flutter, contratos, permisos ni datos productivos. No se realizó push ni despliegue.
+
+
+## Consolidación posterior
+
+### Matriz de cumplimiento del encargo original
+
+| Requerimiento | Estado | Evidencia o límite |
+|---|---|---|
+| React JSX, Vite, Tailwind y shadcn/Radix | Completado | Configuración existente conservada, sin reinstalación |
+| Diagnóstico del timeout anterior | Completado | No se reprodujo aislado; suite completa aprobada, sin aumentar tiempos |
+| Azul, fuentes y tokens semánticos | Parcialmente implementado | Tokens centrales activos; subsisten reglas tradicionales utilizadas |
+| Logo original | Completado | Restaurado logo.png en presentación, login y menú por solicitud expresa |
+| Componentes comunes | Completado | Card, Field, Button, Alert, Dialog, Empty, Table y Popover reutilizados |
+| Página pública y login | Completado | Contraste, formulario, contraseña visible y recurso original preservados |
+| Navegación plegable y breadcrumbs | Parcialmente implementado | Funcional; corregido ancho móvil, pendiente nueva captura móvil final |
+| Dashboard e indicadores | Parcialmente implementado | Métricas reales y enlaces; consulta reciente depende de endpoint limitado existente |
+| Incidentes y prioridad | Parcialmente implementado | Consulta y detalle revisados; envío protegido contra doble clic; no E2E mutante en esta sesión |
+| Mapa y filtros | Implementado con problemas | Mapa renderiza; faltan límites territoriales en entorno de pruebas y catálogo oficial utilizable |
+| Instituciones, sedes y cuentas | Parcialmente implementado | Listado/detalle y edición existentes; alta y eliminación no ejecutadas manualmente |
+| Contactos | Completado | Tabla, filtros y formulario modal; operaciones cubiertas por pruebas |
+| Historial y auditoría | Completado | Componente compartido y paginación del servidor conservada |
+| Perfil y configuración | Completado | Datos y seguridad existentes; configuración refleja alcance real, sin ajustes ficticios |
+| Recursos, despachos y derivaciones | Parcialmente implementado | Administrador y detalle revisados sin escribir; mutaciones cubiertas por pruebas simuladas |
+| Centro de avisos | Completado | Popover Radix, Escape, cierre externo, foco y bloqueo concurrente; lectura solo tras respuesta |
+| Estados de interfaz | Parcialmente implementado | Empty común, carga, error recuperable; otros mensajes específicos conservan implementación existente |
+| Eliminación completa de CSS antiguo | Pendiente | Solo se retiraron reglas demostrablemente obsoletas de Avisos; no se borraron estilos activos |
+| Revisión de todos los roles/resoluciones | Parcialmente implementado | Superadmin y administrador municipal reales; operador interrumpido por pérdida de navegador |
+| Accesibilidad | Parcialmente implementado | Etiquetas, foco y teclado probados; no certificación WCAG ni auditoría completa con lector |
+| Build, pruebas y auditoría de dependencias | Completado | Ver resultados de ejecución entregados en la respuesta |
+| Virtualización masiva | No aplicable | API actual no ofrece paginación general de incidentes; no se añadió descarga total |
+| Capturas comparativas históricas | Parcialmente implementado | Evidencia local de esta sesión; no existe captura previa equivalente de cada módulo |
+| Backend, DB, permisos y Flutter | No aplicable | Fuera de alcance; cambios previos ajenos preservados sin incluir en commits |
+
+### Mejoras y mediciones
+- Carga diferida de Incidentes, Instituciones, Recursos, Contactos, Historial y Perfil. Se retiró la reexportación de Organization desde Resources que acoplaba los módulos.
+- JS principal: 482,80 → 357,00 kB; gzip 146,49 → 114,23 kB. Nuevo chunk común UI: 54,05 kB (19,90 gzip). Principal + UI = 411,05 kB (134,13 gzip), reducción aproximada de 14,9% / 8,4%; no es una medición de latencia ni del total descargado en todas las rutas.
+- Actualizaciones simultáneas de un mismo useRemote comparten la promesa: prueba verifica 1 solicitud inicial + 1 actualización para dos llamadas concurrentes. Las actualizaciones periódicas de recursos e incidentes conservan la tabla y se suspenden con pestaña oculta.
+- Reporte telefónico: bloqueo síncrono de doble envío y misma clave de idempotencia al reintentar idéntico contenido; no cambia contrato ni reglas del servidor.
+- Contactos e instituciones vuelven a primera página al cambiar filtros; tablas de una sola página ya no muestran navegación inútil.
+- Reemplazado el panel flotante manual de avisos por Popover Radix. Eliminadas seis reglas antiguas exclusivas de su posición, ancho y errores; no se eliminan componentes públicos reutilizables ni estilos activos.
+- Navegación entre módulos reinicia posición de lectura; cambios de filtros conservan posición. Corregida la anchura del grupo de acciones móvil y los nombres largos de cuenta.
+
+### Pruebas y evidencia
+- Nuevas pruebas: cierre por Escape y foco, cierre externo sin lectura, lectura sin duplicación y fallo sin éxito ficticio, solicitudes concurrentes, error de conexión con reintento.
+- Una prueba nueva presentó timeout por devolver accidentalmente un mock thenable desde beforeEach. Se corrigió el hook de preparación y se reinició el mock entre casos; no se ampliaron tiempos ni se eliminaron aserciones.
+- Capturas fuera de Git: C:/Users/CompuCraft Hp i5/.codex/visualizations/2026/11/27/admin-consolidation/.
+- Revisados en navegador: login, Dashboard, Instituciones, Sedes, Cuentas, Contactos, Historial, Auditoría, Configuración, Mapa, Perfil; además Unidades, Personal, recepción y detalle como administrador municipal. El entorno usa API local de pruebas, puerto 3001.
+- Algunas capturas automáticas tempranas conservan transición/posición anterior; no se consideran prueba visual definitiva. Las capturas de recursos y detalle se tomaron después de comprobar encabezado específico. El navegador dejó de estar disponible antes del recorrido del operador y la comprobación del último ajuste móvil.
+- Errores Vite durante HMR al separar exportaciones fueron transitorios; build posterior correcto. No se afirma consola final limpia porque no pudo repetirse tras perder acceso al navegador.
+- Pendiente: confirmar operador en navegador, repetir tamaños finales, revisar todos los detalles de sedes y flujos mutantes E2E. No declarar plataforma lista para operación real por aprobar únicamente pruebas simuladas.

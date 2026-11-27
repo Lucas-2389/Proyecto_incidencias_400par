@@ -46,6 +46,9 @@ export function IncidentList() {
   const districtId = searchParams.get('districtId') || '';
   const setDistrictId = value => setSearchParams(current => { const next = new URLSearchParams(current); if (value) next.set('districtId', value); else next.delete('districtId'); return next; });
   const [showForm, setShowForm] = useState(false);
+  const [creating, setCreating] = useState(false);
+  const phoneRequest = useRef(null);
+  const phonePending = useRef(false);
   const [error, setError] = useState('');
   const [categoryId, setCategoryId] = useState('');
   const [institutionId, setInstitutionId] = useState('');
@@ -64,22 +67,28 @@ export function IncidentList() {
   if (districtId) params.set('districtId', districtId);
   const incidents = useRemote(`/ops/incidents?${params}`);
   useEffect(() => {
-    const timer = window.setInterval(() => { if (!document.hidden) incidents.reload(); }, 15000);
+    const timer = window.setInterval(() => { if (!document.hidden) incidents.reload({background:true}); }, 15000);
     return () => window.clearInterval(timer);
   }, [incidents.reload]);
   const matching=(incidents.data??[]).filter(item=>(!priorityFilter || item.priority===priorityFilter) && `${item.reference} ${item.categoryName??''} ${item.description??''}`.toLocaleLowerCase().includes(search.toLocaleLowerCase()));
   const pages=Math.max(1,Math.ceil(matching.length/20)); const currentPage=Math.min(page,pages);
   useEffect(()=>{setPage(1);},[status,districtId,exception]);
   async function createPhone(event) {
-    event.preventDefault(); setError('');
+    event.preventDefault();
+    if (phonePending.current) return;
+    phonePending.current = true;
+    setCreating(true); setError('');
+    const body = JSON.stringify({ institutionId, siteId, categoryId: Number(categoryId), description,
+      ...(callerContact.trim() ? { callerContact: callerContact.trim() } : {}),
+      ...(latitude && longitude ? { location: { latitude: Number(latitude), longitude: Number(longitude) } } : {}) });
+    if (phoneRequest.current?.body !== body) phoneRequest.current = { body, key: crypto.randomUUID() };
     try {
       const receipt = await api.request('/ops/incidents/phone', { method: 'POST',
-        headers: { 'Idempotency-Key': crypto.randomUUID() },
-        body: JSON.stringify({ institutionId, siteId, categoryId: Number(categoryId), description,
-          ...(callerContact.trim() ? { callerContact: callerContact.trim() } : {}),
-          ...(latitude && longitude ? { location: { latitude: Number(latitude), longitude: Number(longitude) } } : {}) }) });
+        headers: { 'Idempotency-Key': phoneRequest.current.key }, body });
+      phoneRequest.current = null;
       setShowForm(false); await incidents.reload(); navigate(`/incidentes/${receipt.id}`);
     } catch (issue) { setError(issue.message); }
+    finally { phonePending.current = false; setCreating(false); }
   }
   return <div className="page-stack">
     <div className="page-intro with-action"><div><span className="eyebrow">Operaciones</span><h1>Bandeja de incidentes</h1></div>
@@ -97,7 +106,7 @@ export function IncidentList() {
         <Field label="Teléfono de quien llamó (opcional)"><input type="tel" maxLength={20} placeholder="Para devolver la llamada" value={callerContact} onChange={(e) => setCallerContact(e.target.value)} /></Field>
         <Field label="Latitud (opcional)"><input type="number" step="any" value={latitude} onChange={(e) => setLatitude(e.target.value)} /></Field>
         <Field label="Longitud (opcional)"><input type="number" step="any" value={longitude} onChange={(e) => setLongitude(e.target.value)} /></Field>
-        <Notice kind="error">{error}</Notice><FormActions onCancel={()=>setShowForm(false)} cancelLabel="Cancelar registro"><Button className="button primary">Guardar reporte</Button></FormActions>
+        <Notice kind="error">{error}</Notice><FormActions busy={creating} onCancel={()=>setShowForm(false)} cancelLabel="Cancelar registro"><Button disabled={creating} className="button primary">{creating ? 'Enviando reporte…' : 'Guardar reporte'}</Button></FormActions>
       </form></Panel>}
     <Panel title="Reportes visibles" eyebrow="Bandeja" action={<Button className="button ghost" disabled={incidents.loading} onClick={incidents.reload}>{incidents.loading ? 'Actualizando…' : 'Actualizar'}</Button>}>
       <p>{session?.user?.roles?.includes('SuperAdministrador')
@@ -107,7 +116,7 @@ export function IncidentList() {
       <FilterBar label="Filtros de incidentes"><Field label="Buscar reporte"><input type="search" value={search} placeholder="Referencia, categoría o descripción" onChange={event=>{setSearch(event.target.value);setPage(1);}}/></Field><DistrictField value={districtId} onChange={setDistrictId} /><Field label="Estado"><select value={status} onChange={(e) => setStatus(e.target.value)}><option value="">Todos</option><option value="in_progress">En atención (asignados o en curso)</option>{statuses.map((item) => <option key={item} value={item}>{statusLabels[item]}</option>)}</select></Field>
         <Field label="Prioridad del listado"><select value={priorityFilter} onChange={event=>{setPriorityFilter(event.target.value);setPage(1);}}><option value="">Todas las prioridades</option>{Object.entries(priorityLabels).map(([code,label])=><option key={code} value={code}>{label}</option>)}</select></Field><label className="check"><input type="checkbox" checked={exception} onChange={(e) => setException(e.target.checked)} /> Sin receptor institucional</label></FilterBar>
       {incidents.data && incidents.error && <Notice kind="error">No se pudo actualizar. Se conserva la última información recibida. {incidents.error}</Notice>}
-      <ErrorBoundaryContent error={incidents.data ? null : incidents.error} loading={incidents.loading && !incidents.data}>
+      <ErrorBoundaryContent error={incidents.data ? null : incidents.error} loading={incidents.loading && !incidents.data} onRetry={incidents.reload}>
         {matching.length ? <div className="table-wrap"><Table><TableHeader><TableRow><TableHead>Incidente</TableHead><TableHead>Estado</TableHead><TableHead>Verificación</TableHead><TableHead>Prioridad</TableHead><TableHead>Fecha</TableHead></TableRow></TableHeader><TableBody>
           {matching.slice((currentPage-1)*20,currentPage*20).map((item) => <TableRow key={item.id} className="incident-list-row">
             <TableCell><Link className="incident-list-link" to={`/incidentes/${item.id}`}>

@@ -27,7 +27,7 @@ function ResourceTable({ kind, title }) {
   const [editing, setEditing] = useState(null);
   const [deleting, setDeleting] = useState(null);
   const actionPending = useRef(false);
-  useEffect(() => { const timer = setInterval(() => records.reload(), 15000); return () => clearInterval(timer); }, [records.reload]);
+  useEffect(() => { const timer = setInterval(() => { if (!document.hidden) records.reload({background:true}); }, 15000); return () => clearInterval(timer); }, [records.reload]);
   const site = (sites.data ?? []).find((item) => item.id === siteId);
   async function create(event) {
     event.preventDefault(); if (actionPending.current) return; setError(''); setNotice('');
@@ -77,5 +77,3 @@ function ResourceTable({ kind, title }) {
 }
 
 export function Resources({ kind }) { return <div className="page-stack"><div className="page-intro"><span className="eyebrow">Administración</span><h1>{kind === 'units' ? 'Unidades' : 'Personal'}</h1></div><ResourceTable key={kind} kind={kind} title={kind === 'units' ? 'Flota institucional' : 'Personal de atención'} /></div>; }
-
-export { default as Organization } from './Organization';

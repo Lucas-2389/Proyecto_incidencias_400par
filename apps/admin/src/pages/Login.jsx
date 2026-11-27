@@ -22,7 +22,7 @@ export default function Login() {
   }
   return <div className="login-page modern-login"><aside className="login-context"><ShieldCheck/><span>AYACUCHO</span><h2>Información para decidir.<br/>Coordinación para responder.</h2><p>Centro de operaciones institucional</p><div className="login-institutions">Municipalidad · PNP · SAMU · Bomberos</div></aside><div className="login-card">
     <Link className="text-link login-back" to="/"><ArrowLeft aria-hidden="true"/> Volver al inicio</Link>
-    <div className="brand-mark"><img src={`${import.meta.env.BASE_URL}brand-mark.svg`} alt="Logo de la plataforma" /></div><span className="eyebrow">Plataforma de gestión de incidencias</span>
+    <div className="brand-mark"><img src={`${import.meta.env.BASE_URL}logo.png`} alt="Logo de la plataforma" /></div><span className="eyebrow">Plataforma de gestión de incidencias</span>
     <h1>Centro de operaciones</h1><p>Ingresa con tu cuenta institucional para coordinar la atención</p>
     <Notice kind="success">{sessionNotice === 'password-changed' ? 'Contraseña actualizada. Inicia sesión con tu nueva contraseña.' : ''}</Notice>
     <form onSubmit={submit} className="stack">

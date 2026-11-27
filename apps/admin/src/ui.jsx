@@ -1,3 +1,5 @@
+import { Empty as EmptyState, EmptyHeader, EmptyMedia, EmptyDescription } from '@/components/ui/empty';
+import { Button } from '@/components/ui/button';
 import { Input } from '@/components/ui/input';
 import { Textarea } from '@/components/ui/textarea';
 import { NativeSelect } from '@/components/ui/native-select';
@@ -18,13 +20,16 @@ export function useRemote(path, dependencies = []) {
   const [loading, setLoading] = useState(true);
   const [meta, setMeta] = useState({});
   const generation = useRef(0);
+  const inFlight = useRef(null);
   const currentPath = useRef(path);
   currentPath.current = path;
-  const reload = useCallback(async () => {
+  const reload = useCallback((options = {}) => {
     if (currentPath.current !== path) return;
     if (!path) { setLoading(false); return; }
+    if (inFlight.current?.path === path) return inFlight.current.promise;
     const requestId = ++generation.current;
-    setLoading(true);
+    if (!options.background) setLoading(true);
+    const promise = (async () => {
     try {
       let responseMeta = {};
       const result = await api.request(path, { onResponse(response) {
@@ -37,8 +42,11 @@ export function useRemote(path, dependencies = []) {
     } finally {
       if (requestId === generation.current && currentPath.current === path) setLoading(false);
     }
+    })().finally(() => { if(inFlight.current?.promise === promise) inFlight.current = null; });
+    inFlight.current = {path,promise};
+    return promise;
   }, [api, path]);
-  useEffect(() => { reload(); return () => { generation.current += 1; }; }, [reload, ...dependencies]);
+  useEffect(() => { reload(); return () => { generation.current += 1; inFlight.current = null; }; }, [reload, ...dependencies]);
   return { data, error, loading, reload, meta };
 }
 
@@ -50,7 +58,7 @@ export function Notice({ children, kind = 'info' }) {
   const Icon=kind==='error'||kind==='warn'?TriangleAlert:kind==='success'?CircleCheck:Info;
   return <Alert role={kind==='error'?'alert':'status'} variant={kind==='error'?'destructive':'default'} className={`ops-notice notice ${kind}`}><Icon aria-hidden="true"/><AlertDescription>{children}</AlertDescription></Alert>;
 }
-export function Empty({ children = 'No hay registros para estos filtros.' }) { return <div className="empty ops-empty"><Inbox aria-hidden="true"/><p>{children}</p></div>; }
+export function Empty({ children = 'No hay registros para estos filtros.' }) { return <EmptyState className="ops-empty"><EmptyHeader><EmptyMedia variant="icon"><Inbox aria-hidden="true"/></EmptyMedia><EmptyDescription>{children}</EmptyDescription></EmptyHeader></EmptyState>; }
 export function Field({ label, hint, children }) {
   const generated=useId();const id=children?.props?.id??generated;
   const native=isValidElement(children)&&(!['div','span'].includes(children.type));
@@ -64,9 +72,9 @@ export function Pill({ children, tone = 'neutral' }) { return <Badge variant="se
 
 export function friendlyDate(value) { return value ? new Date(value).toLocaleString('es-PE', { dateStyle: 'short', timeStyle: 'short', timeZone: 'America/Lima' }) : '—'; }
 
-export function ErrorBoundaryContent({ error, loading, children }) {
+export function ErrorBoundaryContent({ error, loading, children, onRetry }) {
   if (loading) return <div className="ops-loading" role="status"><span>Cargando datos…</span><Skeleton className="h-10 w-full"/><Skeleton className="h-10 w-full"/></div>;
-  if (error) return <Notice kind="error">{error}</Notice>;
+  if (error) return <Notice kind="error"><span>{friendlyError(error)}</span>{onRetry && <Button variant="outline" size="sm" onClick={onRetry}>Reintentar</Button>}</Notice>;
   return children;
 }
 
@@ -75,4 +83,12 @@ export function StateBadge({ status, children }) {
     : ['assigned','en_route','attending','verifying','pending'].includes(status) ? 'info'
     : ['out_of_service','inactive','false','rejected'].includes(status) ? 'warn' : 'neutral';
   return <Pill tone={tone}>{children}</Pill>;
+}
+
+export function friendlyError(message) {
+ const text=String(message);
+ if (/failed to fetch|networkerror|network request|load failed|socketexception/i.test(text)) return "No se pudo conectar con el servidor. Revisa tu conexión e inténtalo de nuevo.";
+ if (/HTTP 403/i.test(text)) return "Tu cuenta no tiene permiso para realizar esta acción.";
+ if (/HTTP 5\d\d/i.test(text)) return "El servidor no pudo completar la solicitud. Inténtalo nuevamente.";
+ return text;
 }

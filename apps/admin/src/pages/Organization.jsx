@@ -283,7 +283,7 @@ export default function Organization({ mode = 'all' }) {
     </FilterBar>
     {selected && <Button type="button" className="button secondary" onClick={()=>setSelectedId('')}>Volver al listado de sedes</Button>}
     <ErrorBoundaryContent loading={(institutions.loading && !institutions.data) || (sites.loading && !sites.data)} error={institutions.error || sites.error}>
-      {mode==='institutions' ? <><DataTable label="Instituciones registradas" rows={(institutions.data??[]).filter(item=>(!typeFilter||item.type===typeFilter)&&item.name.toLocaleLowerCase().includes(search.toLocaleLowerCase()))} columns={[
+      {mode==='institutions' ? <><DataTable key={JSON.stringify([search,typeFilter])} label="Instituciones registradas" rows={(institutions.data??[]).filter(item=>(!typeFilter||item.type===typeFilter)&&item.name.toLocaleLowerCase().includes(search.toLocaleLowerCase()))} columns={[
         {key:'name',label:'Institución',render:item=><strong>{item.name}</strong>},
         {key:'type',label:'Tipo',render:item=>institutionLabels[item.type]??item.type},
         {key:'status',label:'Estado',render:item=><Pill tone={item.active?'success':'warn'}>{item.active?'Activa':'Inactiva'}</Pill>},

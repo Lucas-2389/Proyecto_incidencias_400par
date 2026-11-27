@@ -79,3 +79,23 @@
 
 @media(max-width:700px){.ops-shell[data-collapsed=true] .sidebar{width:240px;padding-inline:16px}.ops-shell[data-collapsed=true] .nav-label,.ops-shell[data-collapsed=true] .brand>span:last-child,.ops-shell[data-collapsed=true] .sidebar-label,.ops-shell[data-collapsed=true] .sidebar-footer{display:block}.ops-shell[data-collapsed=true] .nav-item{justify-content:flex-start}}
 .welcome-header .welcome-brand small{color:#53657c}.welcome-header nav>a:not(.button){color:#24405f}
+.ops-notification-content{width:min(400px,calc(100vw - 24px));padding:0;max-height:min(560px,calc(100dvh - 100px));overflow-y:auto;font-family:'DM Sans',sans-serif}
+.ops-notification-content .notification-heading{position:sticky;top:0;background:var(--card);border-bottom:1px solid var(--border);padding:12px 16px;gap:8px}
+.ops-notification-content .notification-entry{height:auto;min-height:72px;display:flex;flex-direction:column;align-items:flex-start;gap:5px;white-space:normal;padding:14px 16px;color:var(--foreground);border-radius:0;border-bottom:1px solid var(--border)}
+.ops-notification-content .notification-entry:hover{background:var(--secondary)}
+.ops-notification-content .notification-entry span{font-weight:400;font-size:13px;line-height:1.5}
+.ops-notification-content .notification-entry small{font-size:11px;color:var(--muted-foreground)}
+.ops-notification-content .ops-notice,.ops-notification-content .ops-loading{margin:12px;width:auto}
+.ops-notification-content .ops-empty{padding:24px 16px}
+.ops-shell .notification-button{background:var(--card);color:var(--foreground);border-color:var(--border)}
+.ops-shell .notification-button:hover,.ops-shell .notification-button[data-state=open]{background:var(--secondary);border-color:var(--primary)}
+.ops-shell .notification-button>svg{width:16px;height:16px}
+@media(max-width:700px){
+ .ops-shell .account-trigger{min-width:40px;width:40px;min-height:40px;padding:4px;flex-shrink:0;justify-content:center}
+ .ops-shell .account-trigger .account-identity,.ops-shell .account-trigger>span:last-child{display:none}
+ .ops-shell .topbar-actions{margin-left:auto;flex-shrink:0;width:auto;justify-content:flex-end}
+ .ops-shell .topbar{gap:8px}.ops-shell .section-navigation{flex:1;overflow:hidden}
+ .ops-shell .section-navigation nav{line-height:1.35}.ops-shell .section-navigation nav span:last-child{overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+ .ops-shell .map-workspace .map-filters{grid-template-columns:1fr}
+ .ops-shell .site-tabs{flex-wrap:wrap}
+}

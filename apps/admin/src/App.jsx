@@ -1,23 +1,27 @@
 import { Button } from '@/components/ui/button';
-import { Suspense, lazy, useState } from 'react';
-import { BrowserRouter, Link, Navigate, NavLink, Route, Routes } from 'react-router-dom';
+import { Suspense, lazy, useLayoutEffect, useState } from 'react';
+import { BrowserRouter, Link, Navigate, NavLink, Route, Routes, useLocation } from 'react-router-dom';
 import { SessionProvider, hasRole, useSession } from './session';
 import Dashboard from './pages/Dashboard';
 import Login from './pages/Login';
 import Welcome from './pages/Welcome';
-import { IncidentDetail, IncidentList } from './pages/Incidents';
-import { Organization, Resources } from './pages/Resources';
-import Directory from './pages/Directory';
-import History from './pages/History';
 import Notifications from './Notifications';
 import AccountMenu from './AccountMenu';
-import Profile from './pages/Profile';
 import NavigationIcon from './NavigationIcon';
 import './style.css';
 import './panel-theme.css';
 import './admin-patterns.css';
 import './modern-theme.css';
 import SectionHeader from './components/layout/SectionHeader';
+import { ErrorBoundaryContent } from './ui';
+
+const IncidentList = lazy(() => import('./pages/Incidents').then(module => ({default:module.IncidentList})));
+const IncidentDetail = lazy(() => import('./pages/Incidents').then(module => ({default:module.IncidentDetail})));
+const Organization = lazy(() => import('./pages/Organization'));
+const Resources = lazy(() => import('./pages/Resources').then(module => ({default:module.Resources})));
+const Directory = lazy(() => import('./pages/Directory'));
+const History = lazy(() => import('./pages/History'));
+const Profile = lazy(() => import('./pages/Profile'));
 
 const MapView = lazy(() => import('./pages/MapView'));
 const operational = ['SuperAdministrador', 'AdministradorInstitucional', 'Operador'];
@@ -32,6 +36,12 @@ function Restricted({ roles, children }) {
 }
 
 function Shell({ children }) {
+  const { pathname } = useLocation();
+  useLayoutEffect(() => {
+    // New modules start at the top; changing filters/search keeps the reading position.
+    if (document.scrollingElement) document.scrollingElement.scrollTop = 0;
+    document.querySelector('.main-area')?.scrollTo?.(0, 0);
+  }, [pathname]);
   const [collapsed,setCollapsed] = useState(false);
   const [navigationOpen,setNavigationOpen] = useState(false);
   const { session } = useSession();
@@ -51,7 +61,7 @@ function Shell({ children }) {
     ['/directorio', '☎', 'Contactos de emergencia', administrative],
     ['/historial', '↺', 'Historial', administrative],
   ];
-  return <div className="app-shell ops-shell" data-collapsed={collapsed} data-nav-open={navigationOpen} onKeyDown={event=>{if(event.key==='Escape'){setNavigationOpen(false);event.currentTarget.querySelector('.admin-nav-toggle')?.focus();}}}><a className="admin-skip-link" href="#admin-main">Ir al contenido</a><aside id="admin-navigation" className="sidebar" onClick={event=>{if(event.target.closest('a'))setNavigationOpen(false);}}><Link className="brand" to="/"><span className="brand-symbol"><img src={`${import.meta.env.BASE_URL}brand-mark.svg`} alt="" /></span><span><strong>Centro de<br />operaciones</strong><small>Gestión de incidencias</small></span></Link>
+  return <div className="app-shell ops-shell" data-collapsed={collapsed} data-nav-open={navigationOpen} onKeyDown={event=>{if(event.key==='Escape'){setNavigationOpen(false);event.currentTarget.querySelector('.admin-nav-toggle')?.focus();}}}><a className="admin-skip-link" href="#admin-main">Ir al contenido</a><aside id="admin-navigation" className="sidebar" onClick={event=>{if(event.target.closest('a'))setNavigationOpen(false);}}><Link className="brand" to="/"><span className="brand-symbol"><img src={`${import.meta.env.BASE_URL}logo.png`} alt="" /></span><span><strong>Centro de<br />operaciones</strong><small>Gestión de incidencias</small></span></Link>
     {superAdmin ? sections.map(([section, items]) => <div key={section}><div className="sidebar-label">{section}</div><nav aria-label={section}>{items.map(([path, label]) => <NavLink key={path} to={path} end={path === '/'} title={label} className={({ isActive }) => `nav-item ${isActive ? 'active' : ''}`}><span className="nav-icon"><NavigationIcon path={path} /></span><span className="nav-label">{label}</span></NavLink>)}</nav></div>) : <><div className="sidebar-label">PLATAFORMA</div><nav aria-label="Navegación principal">{links.filter(([, , , roles]) => hasRole(session, ...roles)).map(([path, icon, label]) => <NavLink key={path} to={path} end={path === '/'} title={label} className={({ isActive }) => `nav-item ${isActive ? 'active' : ''}`}><span className="nav-icon"><NavigationIcon path={path} /></span><span className="nav-label">{label}</span></NavLink>)}</nav></>}
     <div className="sidebar-footer"><div className="pilot">Gestión de incidencias</div><small>Ayacucho · Acceso institucional</small></div></aside>
     {navigationOpen && <Button type="button" className="admin-nav-backdrop" aria-label="Cerrar navegación" onClick={()=>setNavigationOpen(false)}/>}
@@ -61,7 +71,7 @@ function Shell({ children }) {
 
 function AppRoutes() {
   const { session } = useSession();
-  const secure = (roles, node) => <Restricted roles={roles}><Shell>{node}</Shell></Restricted>;
+  const secure = (roles, node) => <Restricted roles={roles}><Shell><Suspense fallback={<ErrorBoundaryContent loading />}>{node}</Suspense></Shell></Restricted>;
   return <Routes>
     <Route path="/login" element={<Login />} />
     <Route path="/" element={session ? secure(operational, <Dashboard />) : <Welcome />} />

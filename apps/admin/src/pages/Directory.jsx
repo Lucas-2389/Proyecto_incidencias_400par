@@ -95,7 +95,7 @@ export default function Directory() {
         <Button type="button" className="button secondary" onClick={()=>{setSearch('');setScopeFilter('');setInstitutionFilter('');setDistrictId('');setPublication('published');}}>Restablecer filtros</Button>
       </FilterBar>
       <ErrorBoundaryContent loading={entries.loading} error={entries.error}>
-        <DataTable label="Contactos publicados" rows={matching} empty="No hay contactos que coincidan con estos filtros." columns={[
+        <DataTable key={JSON.stringify([districtId,search,scopeFilter,institutionFilter,publication])} label="Contactos publicados" rows={matching} empty="No hay contactos que coincidan con estos filtros." columns={[
           {key:'name',label:'Contacto',render:entry=><strong>{entry.name}</strong>},
           {key:'phone',label:'Teléfono',render:entry=><a href={`tel:${entry.phone}`}>{entry.phone}</a>},
           {key:'institution',label:'Institución / Sede',render:entry=><><InstitutionName name={entry.institutionName||'Nacional'}/><small>{entry.siteName||'Contacto institucional'}</small></>},
