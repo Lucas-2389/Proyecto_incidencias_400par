@@ -1,3 +1,4 @@
+import { Button } from '@/components/ui/button';
 import { useState } from 'react';
 import { useSession } from './session';
 import { Field, Notice, Panel, useRemote } from './ui';
@@ -42,9 +43,9 @@ function ReviewLocation({ reference, onSaved }) {
     <details><summary>Editar nombre y dirección</summary><form onSubmit={edit} className="form-grid compact">
       <Field label="Nombre de referencia"><input required maxLength={200} value={name} onChange={e => setName(e.target.value)} /></Field>
       <Field label="Dirección de referencia"><input required maxLength={300} value={address} onChange={e => setAddress(e.target.value)} /></Field>
-      <button className="button primary" disabled={busy}>Guardar datos de referencia</button>
+      <Button className="button primary" disabled={busy}>Guardar datos de referencia</Button>
     </form></details>
-    <button type="button" className="button ghost" disabled={busy} onClick={remove}>Eliminar referencia</button>
+    <Button type="button" className="button ghost" disabled={busy} onClick={remove}>Eliminar referencia</Button>
     <form className="form-grid compact" onSubmit={save} aria-label={`Revisar ubicación de ${reference.name}`}>
       <Field label="Latitud verificada"><input required type="number" step="any" min="-16" max="-11" value={values.latitude} onChange={e => update('latitude', e.target.value)} /></Field>
       <Field label="Longitud verificada"><input required type="number" step="any" min="-76" max="-72" value={values.longitude} onChange={e => update('longitude', e.target.value)} /></Field>
@@ -52,9 +53,9 @@ function ReviewLocation({ reference, onSaved }) {
       <Field label="Enlace de la evidencia"><input required type="url" maxLength={1000} value={values.source} onChange={e => update('source', e.target.value)} /></Field>
       <Field label="Qué se verificó"><textarea required maxLength={2000} value={values.notes} onChange={e => update('notes', e.target.value)} /></Field>
       <label className="check"><input type="checkbox" required /> Revisé el punto del edificio y su evidencia.</label>
-      <button className="button primary" disabled={busy}>{busy ? 'Guardando…' : 'Guardar revisión de ubicación'}</button>
+      <Button className="button primary" disabled={busy}>{busy ? 'Guardando…' : 'Guardar revisión de ubicación'}</Button>
     </form><Notice kind="error">{error}</Notice>
-    {reference.status === 'location_reviewed' && <details><summary>Retirar punto del mapa</summary><p>La referencia quedará pendiente otra vez; no se borra el registro.</p><button type="button" className="button ghost" disabled={busy} onClick={clear}>Confirmar retiro de ubicación</button></details>}
+    {reference.status === 'location_reviewed' && <details><summary>Retirar punto del mapa</summary><p>La referencia quedará pendiente otra vez; no se borra el registro.</p><Button type="button" className="button ghost" disabled={busy} onClick={clear}>Confirmar retiro de ubicación</Button></details>}
   </details>;
 }
 
@@ -78,7 +79,7 @@ export default function SiteReferenceRegistry() {
     <Notice kind="success">{notice}</Notice>
     {references.loading && !references.data && <p>Cargando referencias…</p>}
     <Notice kind="error">{references.error}</Notice>
-    {references.error && <button className="button ghost" onClick={references.reload}>Reintentar referencias</button>}
+    {references.error && <Button className="button ghost" onClick={references.reload}>Reintentar referencias</Button>}
     <div className="reference-registry">{matching.slice(0, limit).map(reference => <article key={reference.id} className="reference-record">
       <header><strong>{reference.name}</strong><span className={`reference-status ${reference.status === 'location_reviewed' ? 'reviewed' : ''}`}>{reference.status === 'location_reviewed' ? 'Ubicación revisada' : 'Ubicación pendiente'}</span></header>
       <p>{institutionLabels[reference.institutionType]} · UBIGEO declarado {reference.districtCode}</p>
@@ -88,7 +89,7 @@ export default function SiteReferenceRegistry() {
       {reference.reviewedAt && <p>Revisión registrada: {new Date(reference.reviewedAt).toLocaleDateString('es-PE')} · No implica operación vigente.</p>}
       {session?.user?.roles?.includes('SuperAdministrador') && <ReviewLocation reference={reference} onSaved={async () => { await references.reload(); setNotice('Revisión guardada. El mapa tomará el cambio al actualizar o abrirlo de nuevo.'); }} />}
     </article>)}</div>
-    {matching.length > limit && <button className="button secondary" onClick={() => setLimit(current => current + 12)}>Ver más referencias ({matching.length - limit} restantes)</button>}
+    {matching.length > limit && <Button className="button secondary" onClick={() => setLimit(current => current + 12)}>Ver más referencias ({matching.length - limit} restantes)</Button>}
     {references.data?.length > 0 && matching.length === 0 && <p>No hay referencias que coincidan con esta búsqueda.</p>}
     {references.data?.length === 0 && <p>No hay referencias documentales registradas.</p>}
   </Panel>;

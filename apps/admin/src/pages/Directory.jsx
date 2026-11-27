@@ -1,3 +1,7 @@
+import InstitutionName from '@/components/shared/InstitutionName';
+import { DataTable } from '@/components/shared/DataTable';
+import { Dialog, DialogContent, DialogHeader, DialogTitle, DialogDescription } from '@/components/ui/dialog';
+import { Button } from '@/components/ui/button';
 import { useState } from 'react';
 import { useSession } from '../session';
 import { queryString } from '../api/client';
@@ -58,9 +62,10 @@ export default function Directory() {
     finally { setSaving(false); }
   }
   return <div className="page-stack">
-    <div className="page-intro"><span className="eyebrow">Servicios</span><h1>Contactos de emergencia</h1><p>Publica los teléfonos nacionales y locales que la ciudadanía consulta desde la app.</p></div>
+    <div className="page-intro"><span className="eyebrow">Servicios</span><h1>Contactos de emergencia</h1></div>
     <Notice kind="error">{error}</Notice><Notice kind="success">{notice}</Notice>
-    <ActionPanel title={editing ? 'Editar contacto' : 'Registro de contacto'} actionLabel="Registrar contacto" open={formOpen} onToggle={open=>{if(!saving){setFormOpen(open);if(!open){setEditing(null);setValues(emptyContact);}}}}>
+    <div className="directory-actions"><Button onClick={()=>{setEditing(null);setValues(emptyContact);setFormOpen(true);}}>Registrar contacto</Button></div>
+    <Dialog open={formOpen} onOpenChange={open=>{if(!saving)setFormOpen(open);}}><DialogContent className="ops-dialog ops-editor-dialog"><DialogHeader><DialogTitle>{editing?'Editar contacto':'Registrar contacto'}</DialogTitle><DialogDescription>Publica únicamente teléfonos institucionales verificados.</DialogDescription></DialogHeader>
       <form className="form-grid compact" onSubmit={submit}>
         <Field label="Nombre"><input required maxLength={150} value={values.name} onChange={(event) => update('name', event.target.value)} /></Field>
         <Field label="Teléfono"><input required type="tel" value={values.phone} onChange={(event) => update('phone', event.target.value)} /></Field>
@@ -76,9 +81,9 @@ export default function Directory() {
             {(sites.data ?? []).filter((site) => site.institutionId === values.institutionId).map((site) => <option key={site.id} value={site.id}>{site.name}</option>)}
           </select></Field>
         </>}
-        <FormActions busy={saving} onCancel={()=>{setEditing(null);setValues(emptyContact);setFormOpen(false);}}><button className="button primary" disabled={saving}>{saving ? 'Guardando…' : editing ? 'Guardar cambios' : 'Guardar contacto'}</button></FormActions>
+        <FormActions busy={saving} onCancel={()=>{setEditing(null);setValues(emptyContact);setFormOpen(false);}}><Button className="button primary" disabled={saving}>{saving ? 'Guardando…' : editing ? 'Guardar cambios' : 'Guardar contacto'}</Button></FormActions>
       </form>
-    </ActionPanel>
+    </DialogContent></Dialog>
     {deleting && <ConfirmationDialog title={`¿Desactivar ${deleting.name}?`} onClose={()=>setDeleting(null)} onConfirm={()=>deactivate(deleting)} confirmLabel="Desactivar contacto" busy={saving}><p>Dejará de aparecer en el directorio público.</p></ConfirmationDialog>}
     <Panel title="Contactos publicados">
       <FilterBar label="Filtros de contactos">
@@ -87,17 +92,17 @@ export default function Directory() {
         <Field label="Filtrar por institución"><select value={institutionFilter} onChange={event=>setInstitutionFilter(event.target.value)}><option value="">Todas las instituciones</option>{(institutions.data??[]).map(item=><option key={item.id} value={item.id}>{item.name}</option>)}</select></Field>
         <DistrictField label="Distrito del listado" value={districtId} onChange={setDistrictId}/>
         <Field label="Publicación"><select value={publication} onChange={event=>setPublication(event.target.value)}><option value="published">Publicados</option><option value="inactive">Desactivados</option><option value="">Todos los estados</option></select></Field>
-        <button type="button" className="button secondary" onClick={()=>{setSearch('');setScopeFilter('');setInstitutionFilter('');setDistrictId('');setPublication('published');}}>Restablecer filtros</button>
+        <Button type="button" className="button secondary" onClick={()=>{setSearch('');setScopeFilter('');setInstitutionFilter('');setDistrictId('');setPublication('published');}}>Restablecer filtros</Button>
       </FilterBar>
       <ErrorBoundaryContent loading={entries.loading} error={entries.error}>
-        {matching.length ? <div className="cards">{matching.map((entry) => <article className="mini-card" key={entry.id}>
-          <strong>{entry.name}</strong><a href={`tel:${entry.phone}`}>{entry.phone}</a>
-          <span>{entry.scope === 'national' ? 'Todo el país' : entry.districtName ?? 'Distrito no disponible'}</span>
-          <small>{[entry.institutionName, entry.siteName, entry.active ? 'Activo' : 'Inactivo'].filter(Boolean).join(' · ')}</small>
-          <div className="actions"><button className="text-button" onClick={() => { setFormOpen(true); setEditing(entry.id); setValues({ name: entry.name, phone: entry.phone, scope: entry.scope,
-            districtId: entry.districtId ?? '', institutionId: entry.institutionId ?? '', siteId: entry.siteId ?? '' }); }}>Editar contacto</button>
-            <button className="text-button danger" disabled={!entry.active} onClick={() => setDeleting(entry)}>Desactivar</button></div>
-        </article>)}</div> : <Empty>No hay contactos que coincidan con estos filtros.</Empty>}
+        <DataTable label="Contactos publicados" rows={matching} empty="No hay contactos que coincidan con estos filtros." columns={[
+          {key:'name',label:'Contacto',render:entry=><strong>{entry.name}</strong>},
+          {key:'phone',label:'Teléfono',render:entry=><a href={`tel:${entry.phone}`}>{entry.phone}</a>},
+          {key:'institution',label:'Institución / Sede',render:entry=><><InstitutionName name={entry.institutionName||'Nacional'}/><small>{entry.siteName||'Contacto institucional'}</small></>},
+          {key:'district',label:'Distrito',render:entry=>entry.scope==='national'?'Todo el país':entry.districtName??'Distrito no disponible'},
+          {key:'publication',label:'Publicación',render:entry=>entry.active?'Publicado':'Desactivado'},
+          {key:'actions',label:'Acciones',render:entry=><div className="table-actions"><Button variant="outline" size="sm" onClick={()=>{setFormOpen(true);setEditing(entry.id);setValues({name:entry.name,phone:entry.phone,scope:entry.scope,districtId:entry.districtId??'',institutionId:entry.institutionId??'',siteId:entry.siteId??''});}}>Editar contacto</Button><Button variant="ghost" size="sm" className="text-destructive" disabled={!entry.active} onClick={()=>setDeleting(entry)}>Desactivar</Button></div>}
+        ]}/>
       </ErrorBoundaryContent>
     </Panel>
   </div>;

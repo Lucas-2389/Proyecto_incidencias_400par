@@ -1,3 +1,4 @@
+import { Button } from '@/components/ui/button';
 import { METROPOLITAN_DISTRICTS } from './config';
 import { Field, Notice, useRemote } from './ui';
 
@@ -8,6 +9,6 @@ export default function DistrictField({ value, onChange, required = false, empty
       <option value="">{emptyLabel ?? (required ? 'Seleccionar distrito' : 'Todos los distritos')}</option>
       {(districts.data ?? []).map((district) => <option value={district.id} key={district.id}>{district.name}</option>)}
     </select></Field>
-    {districts.error && <Notice kind="error">No se pudieron cargar los distritos. <button type="button" className="text-button" onClick={districts.reload}>Reintentar distritos</button></Notice>}
+    {districts.error && <Notice kind="error">No se pudieron cargar los distritos. <Button type="button" className="text-button" onClick={districts.reload}>Reintentar distritos</Button></Notice>}
   </div>;
 }

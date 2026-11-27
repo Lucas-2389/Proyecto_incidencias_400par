@@ -1,3 +1,7 @@
+import { Table, TableHeader, TableBody, TableRow, TableHead, TableCell } from '@/components/ui/table';
+import { Dialog, DialogContent, DialogHeader, DialogTitle, DialogDescription } from '@/components/ui/dialog';
+import { DataTable } from '@/components/shared/DataTable';
+import { Button } from '@/components/ui/button';
 import { lazy, Suspense, useEffect, useState } from 'react';
 import { useSearchParams } from 'react-router-dom';
 import { useSession } from '../session';
@@ -67,7 +71,7 @@ export function SiteForm({ site, institutions, onSaved, hideMap = false, locatio
       <Field label="Longitud *" hint="Formato decimal. Ej: -74.224808"><input aria-label="Longitud" required disabled={saving} type="number" step="any" min="-180" max="180" placeholder="-74.224808" value={values.longitude} onChange={event=>update('longitude',event.target.value)}/></Field>
     </div></details>}
     <p className="site-required-note">{section === 'information' ? '* Campo obligatorio.' : '* Campo obligatorio. Puedes completar las coordenadas seleccionando un punto en el mapa.'}</p>
-    <div className="site-form-actions">{onCancel && <button type="button" className="button secondary" disabled={saving} onClick={onCancel}>Cancelar cambios</button>}<button className="button primary" disabled={saving || !valid || (Boolean(site) && !dirty)}>{saving ? 'Guardando…' : site ? 'Guardar cambios' : 'Agregar sede'}</button></div>
+    <div className="site-form-actions">{onCancel && <Button type="button" className="button secondary" disabled={saving} onClick={onCancel}>Cancelar cambios</Button>}<Button className="button primary" disabled={saving || !valid || (Boolean(site) && !dirty)}>{saving ? 'Guardando…' : site ? 'Guardar cambios' : 'Agregar sede'}</Button></div>
   </form>;
 }
 export function LockIcon() { return <svg className="field-lock" width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" aria-hidden="true"><rect x="5" y="10" width="14" height="11" rx="2"/><path d="M8 10V6a4 4 0 0 1 8 0v4"/></svg>; }
@@ -90,9 +94,9 @@ function UserRow({ user, onSaved }) {
   return <article className="mini-card">
     <strong>{user.name}</strong><span>{user.email}</span><small>{user.role === 'Operador' ? 'Operador' : 'Administrador institucional'} · {user.siteName}</small>
     <Pill>{user.status === 'active' ? 'Activo' : 'Inactivo'}</Pill>
-    {canEdit && <><button type="button" className="button secondary" onClick={()=>setEditingAccount(!editingAccount)} aria-expanded={editingAccount}>{editingAccount ? 'Cerrar edición' : 'Editar cuenta'}</button>{editingAccount && <form onSubmit={(event) => { event.preventDefault(); update({ name }); }}><Field label={`Nombre de ${user.name}`}><input required value={name} onChange={(event) => setName(event.target.value)} /></Field>
-      <button className="text-button" disabled={pending || name === user.name}>Guardar nombre</button></form>}
-      <button className="text-button" disabled={pending} onClick={() => setConfirmAccess(true)}>{user.status === 'active' ? 'Desactivar acceso' : 'Activar acceso'}</button></>}
+    {canEdit && <><Button type="button" className="button secondary" onClick={()=>setEditingAccount(!editingAccount)} aria-expanded={editingAccount}>{editingAccount ? 'Cerrar edición' : 'Editar cuenta'}</Button>{editingAccount && <form onSubmit={(event) => { event.preventDefault(); update({ name }); }}><Field label={`Nombre de ${user.name}`}><input required value={name} onChange={(event) => setName(event.target.value)} /></Field>
+      <Button className="text-button" disabled={pending || name === user.name}>Guardar nombre</Button></form>}
+      <Button className="text-button" disabled={pending} onClick={() => setConfirmAccess(true)}>{user.status === 'active' ? 'Desactivar acceso' : 'Activar acceso'}</Button></>}
     {confirmAccess && <ConfirmationDialog title={user.status==='active'?'¿Desactivar este acceso?':'¿Activar este acceso?'} onClose={()=>setConfirmAccess(false)} onConfirm={()=>update({status:user.status==='active'?'inactive':'active'})} confirmLabel={user.status==='active'?'Desactivar acceso':'Activar acceso'} busy={pending}><p>{user.name} · {user.email}</p><Notice kind="error">{error}</Notice></ConfirmationDialog>}
     <Notice kind="error">{error}</Notice>
   </article>;
@@ -105,6 +109,7 @@ function SiteUsers({ site, createdNow }) {
   const [saving, setSaving] = useState(false);
   const [error, setError] = useState('');
   const [notice, setNotice] = useState('');
+  const [selectedUser,setSelectedUser] = useState(null);
   const update = (key, value) => setValues((current) => ({ ...current, [key]: value }));
   async function create(event) {
     event.preventDefault();
@@ -130,7 +135,12 @@ function SiteUsers({ site, createdNow }) {
   }
   return <Panel title={`Usuarios con acceso · ${site.name}`}>
     <Notice kind="error">{error}</Notice><Notice kind="success">{notice}</Notice>
-    <ErrorBoundaryContent loading={users.loading} error={users.error}>{users.data?.length ? <div className="cards">{users.data.map((user) => <UserRow key={`${user.id}-${user.role}`} user={user} onSaved={users.reload} />)}</div> : <Empty>Esta sede todavía no tiene usuarios con acceso.</Empty>}</ErrorBoundaryContent>
+    <ErrorBoundaryContent loading={users.loading} error={users.error}><DataTable label="Usuarios con acceso" rows={users.data??[]} rowKey={row=>`${row.id}-${row.role}`} empty="Esta sede todavía no tiene usuarios con acceso." columns={[
+ {key:'name',label:'Usuario',render:user=><><strong>{user.name}</strong><small>{user.email}</small></>},
+ {key:'role',label:'Rol',render:user=>user.role==='Operador'?'Operador':'Administrador institucional'},
+ {key:'status',label:'Estado',render:user=><Pill tone={user.status==='active'?'success':'warn'}>{user.status==='active'?'Activo':'Inactivo'}</Pill>},
+ {key:'actions',label:'Acceso',render:user=><Button variant="outline" size="sm" onClick={()=>setSelectedUser(user)}>Gestionar acceso</Button>}
+ ]}/>{selectedUser && <div className="account-edit-detail"><Button variant="ghost" onClick={()=>setSelectedUser(null)}>Volver a usuarios</Button><UserRow user={selectedUser} onSaved={async()=>{await users.reload();setSelectedUser(null);}}/></div>}</ErrorBoundaryContent>
     <ActionPanel title="Registrar cuenta" actionLabel="Crear cuenta para esta sede" defaultOpen={createdNow}><form className="form-grid compact" onSubmit={create}>
       <Field label="Nombre del usuario"><input required maxLength={150} value={values.name} onChange={(event) => update('name', event.target.value)} /></Field>
       <Field label="Correo de acceso"><input required type="email" value={values.email} onChange={(event) => update('email', event.target.value)} /></Field>
@@ -138,7 +148,7 @@ function SiteUsers({ site, createdNow }) {
       <Field label="Rol"><select value={session.user.roles.includes('SuperAdministrador') ? 'AdministradorInstitucional' : values.role} onChange={(event) => update('role', event.target.value)}>{!session.user.roles.includes('SuperAdministrador') && <option value="Operador">Operador</option>}
         {session.user.roles.includes('SuperAdministrador') && <option value="AdministradorInstitucional">Administrador institucional</option>}
       </select></Field>
-      <button className="button primary" disabled={saving || site.active === false}>{saving ? 'Creando usuario…' : 'Crear usuario para esta sede'}</button>
+      <Button className="button primary" disabled={saving || site.active === false}>{saving ? 'Creando usuario…' : 'Crear usuario para esta sede'}</Button>
     </form></ActionPanel>
   </Panel>;
 }
@@ -188,15 +198,15 @@ export function ReferralCenterSettings({ site, centers, onSaved }) {
         <RegionalDistrictField value={editDistricts[center.id] ?? String(center.districtId)} onChange={(value) => setEditDistricts((currentValue) => ({ ...currentValue, [center.id]: value }))} label="Distrito autorizado" required emptyLabel="Seleccionar distrito" />
       </div>
       <div className="referral-center-actions">
-        {(editDistricts[center.id] ?? String(center.districtId)) !== String(center.districtId) && <button type="button" className="button secondary" disabled={saving} onClick={() => update(center, { districtId: Number(editDistricts[center.id]) })}>Guardar distrito</button>}
-        {!center.isPrimary && center.active && <button type="button" className="button secondary" disabled={saving} onClick={() => update(center, { isPrimary: true })}>Hacer principal</button>}
-        <button type="button" className="button ghost" disabled={saving} onClick={() => { if (window.confirm(center.active ? '¿Retirar este ámbito? Se conservará su historial y se bloqueará si tiene derivaciones pendientes.' : '¿Activar este ámbito de derivación?')) update(center, { active: !center.active }); }}>{center.active ? 'Retirar ámbito' : 'Activar ámbito'}</button>
+        {(editDistricts[center.id] ?? String(center.districtId)) !== String(center.districtId) && <Button type="button" className="button secondary" disabled={saving} onClick={() => update(center, { districtId: Number(editDistricts[center.id]) })}>Guardar distrito</Button>}
+        {!center.isPrimary && center.active && <Button type="button" className="button secondary" disabled={saving} onClick={() => update(center, { isPrimary: true })}>Hacer principal</Button>}
+        <Button type="button" className="button ghost" disabled={saving} onClick={() => { if (window.confirm(center.active ? '¿Retirar este ámbito? Se conservará su historial y se bloqueará si tiene derivaciones pendientes.' : '¿Activar este ámbito de derivación?')) update(center, { active: !center.active }); }}>{center.active ? 'Retirar ámbito' : 'Activar ámbito'}</Button>
       </div>
     </div>)}
     <form className="form-grid compact" onSubmit={create}>
       <RegionalDistrictField value={districtId} onChange={setDistrictId} label="Distrito autorizado" required emptyLabel="Seleccionar distrito" />
       <label className="resource-choice"><input type="checkbox" checked={isPrimary} onChange={(event) => setIsPrimary(event.target.checked)} /> Central principal en este distrito</label>
-      <button className="button secondary" disabled={saving || !districtId}>{saving ? 'Guardando…' : 'Agregar ámbito de derivación'}</button>
+      <Button className="button secondary" disabled={saving || !districtId}>{saving ? 'Guardando…' : 'Agregar ámbito de derivación'}</Button>
     </form>
   </details>;
 }
@@ -207,11 +217,11 @@ function AccountDirectory({ sites, institutions, selectedId, onSelect }) {
   const institutionName=id=>(institutions.data??[]).find(item=>item.id===id)?.name??'Institución no disponible';
   const matching=(sites.data??[]).filter(site=>(!institutionId || site.institutionId===institutionId) && `${site.name} ${site.districtName??''} ${institutionName(site.institutionId)}`.toLocaleLowerCase().includes(search.toLocaleLowerCase()));
   const pages=Math.max(1,Math.ceil(matching.length/10));const current=Math.min(page,pages);
-  return <div className="page-stack account-directory"><header className="page-intro"><span className="eyebrow">Administración</span><h1>Cuentas y accesos</h1><p>Selecciona una sede para consultar sus cuentas y registrar administradores institucionales.</p></header>
+  return <div className="page-stack account-directory"><header className="page-intro"><span className="eyebrow">Administración</span><h1>Cuentas y accesos</h1></header>
     <ErrorBoundaryContent loading={(sites.loading&&!sites.data)||(institutions.loading&&!institutions.data)} error={sites.error||institutions.error}>
-    {selected ? <><button type="button" className="button secondary account-back" onClick={()=>onSelect('')}><svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" aria-hidden="true"><path d="m12 5-7 7 7 7M5 12h15"/></svg>Volver a las sedes</button><div className="admin-selection"><strong>{institutionName(selected.institutionId)}</strong><p>{selected.name} · {selected.districtName||'Distrito pendiente'} · {selected.active?'Sede activa':'Sede inactiva'}</p></div><SiteUsers key={selected.id} site={selected}/></> : <Panel title="Accesos por sede">
+    {selected ? <><Button type="button" className="button secondary account-back" onClick={()=>onSelect('')}><svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" aria-hidden="true"><path d="m12 5-7 7 7 7M5 12h15"/></svg>Volver a las sedes</Button><div className="admin-selection"><strong>{institutionName(selected.institutionId)}</strong><p>{selected.name} · {selected.districtName||'Distrito pendiente'} · {selected.active?'Sede activa':'Sede inactiva'}</p></div><SiteUsers key={selected.id} site={selected}/></> : <Panel title="Accesos por sede">
       <FilterBar label="Buscar sedes para gestionar cuentas" onReset={()=>{setSearch('');setInstitutionId('');setPage(1);}}><Field label="Buscar sede o institución"><input type="search" placeholder="Nombre de sede, entidad o distrito" value={search} onChange={event=>{setSearch(event.target.value);setPage(1);}}/></Field><Field label="Institución del listado"><select value={institutionId} onChange={event=>{setInstitutionId(event.target.value);setPage(1);}}><option value="">Todas las instituciones</option>{(institutions.data??[]).map(item=><option key={item.id} value={item.id}>{item.name}</option>)}</select></Field></FilterBar>
-      {matching.length ? <div className="table-wrap"><table><thead><tr><th>Sede</th><th>Institución</th><th>Distrito</th><th>Estado</th><th>Accesos</th></tr></thead><tbody>{matching.slice((current-1)*10,current*10).map(site=><tr key={site.id}><td><strong>{site.name}</strong></td><td>{institutionName(site.institutionId)}</td><td>{site.districtName||'Pendiente'}</td><td><Pill>{site.active?'Activa':'Inactiva'}</Pill></td><td><button type="button" className="button secondary" aria-label={`Gestionar cuentas de ${site.name}`} onClick={()=>onSelect(site.id)}>Gestionar cuentas</button></td></tr>)}</tbody></table></div>:<Empty>No hay sedes que coincidan con estos filtros.</Empty>}
+      {matching.length ? <div className="table-wrap"><Table><TableHeader><TableRow><TableHead>Sede</TableHead><TableHead>Institución</TableHead><TableHead>Distrito</TableHead><TableHead>Estado</TableHead><TableHead>Accesos</TableHead></TableRow></TableHeader><TableBody>{matching.slice((current-1)*10,current*10).map(site=><TableRow key={site.id}><TableCell><strong>{site.name}</strong></TableCell><TableCell>{institutionName(site.institutionId)}</TableCell><TableCell>{site.districtName||'Pendiente'}</TableCell><TableCell><Pill>{site.active?'Activa':'Inactiva'}</Pill></TableCell><TableCell><Button type="button" className="button secondary" aria-label={`Gestionar cuentas de ${site.name}`} onClick={()=>onSelect(site.id)}>Gestionar cuentas</Button></TableCell></TableRow>)}</TableBody></Table></div>:<Empty>No hay sedes que coincidan con estos filtros.</Empty>}
       <Pagination page={current} pages={pages} count={matching.length} onChange={setPage} label="sedes"/>
     </Panel>}
     </ErrorBoundaryContent>
@@ -264,39 +274,48 @@ export default function Organization({ mode = 'all' }) {
   if (mode === 'accounts') return <AccountDirectory sites={sites} institutions={institutions} selectedId={selectedId} onSelect={setSelectedId}/>;
   if (mode === 'sites' && session.user.roles.includes('SuperAdministrador')) return <SiteManager institutions={institutions} sites={sites} centers={referralCenters} />;
   return <div className="page-stack">
-    <div className="page-intro"><span className="eyebrow">Organización</span><h1>{({ institutions: 'Instituciones', sites: 'Sedes', accounts: 'Cuentas y accesos' })[mode] ?? 'Instituciones y sedes'}</h1><p>{mode === 'accounts' ? 'Crea administradores institucionales para cada sede. Los operadores son gestionados por su administrador.' : 'Administra las instituciones y sus sedes territoriales.'}</p></div>
+    <div className="page-intro"><span className="eyebrow">Organización</span><h1>{({ institutions: 'Instituciones', sites: 'Sedes', accounts: 'Cuentas y accesos' })[mode] ?? 'Instituciones y sedes'}</h1></div>
     <Notice kind="error">{error}</Notice><Notice kind="success">{notice}</Notice>
     <FilterBar label="Buscar instituciones y sedes" onReset={()=>{setSearch('');setTypeFilter('');setDistrictId('');setSelectedId('');}}>
       <Field label="Buscar institución o sede"><input type="search" value={search} placeholder="Nombre de institución o sede" onChange={event=>{setSearch(event.target.value);setSelectedId('');}}/></Field>
       <Field label="Tipo de institución"><select value={typeFilter} onChange={event=>{setTypeFilter(event.target.value);setSelectedId('');}}><option value="">Todas las entidades</option>{Object.entries(institutionLabels).map(([code,label])=><option key={code} value={code}>{label}</option>)}</select></Field>
       <DistrictField value={districtId} onChange={value=>{setDistrictId(value);setSelectedId('');}}/>
     </FilterBar>
-    {selected && <button type="button" className="button secondary" onClick={()=>setSelectedId('')}>Volver al listado de sedes</button>}
+    {selected && <Button type="button" className="button secondary" onClick={()=>setSelectedId('')}>Volver al listado de sedes</Button>}
     <ErrorBoundaryContent loading={(institutions.loading && !institutions.data) || (sites.loading && !sites.data)} error={institutions.error || sites.error}>
-      {(institutions.data ?? []).filter(institution=>(!typeFilter || institution.type===typeFilter) && (!selected || selected.institutionId===institution.id) && (!search || institution.name.toLocaleLowerCase().includes(search.toLocaleLowerCase()) || (sites.data??[]).some(site=>site.institutionId===institution.id && site.name.toLocaleLowerCase().includes(search.toLocaleLowerCase())))).map((institution) => <Panel key={institution.id} title={institution.name} action={session.user.roles.includes('SuperAdministrador') && <button className="text-button" onClick={() => { setEditingInstitution(institution.id); setInstitutionName(institution.name); }}>Editar nombre</button>}>
+      {mode==='institutions' ? <><DataTable label="Instituciones registradas" rows={(institutions.data??[]).filter(item=>(!typeFilter||item.type===typeFilter)&&item.name.toLocaleLowerCase().includes(search.toLocaleLowerCase()))} columns={[
+        {key:'name',label:'Institución',render:item=><strong>{item.name}</strong>},
+        {key:'type',label:'Tipo',render:item=>institutionLabels[item.type]??item.type},
+        {key:'status',label:'Estado',render:item=><Pill tone={item.active?'success':'warn'}>{item.active?'Activa':'Inactiva'}</Pill>},
+        {key:'sites',label:'Sedes',render:item=>(sites.data??[]).filter(site=>site.institutionId===item.id).length},
+        {key:'actions',label:'Acciones',render:item=>session.user.roles.includes('SuperAdministrador')&&<Button variant="outline" size="sm" onClick={()=>{setEditingInstitution(item.id);setInstitutionName(item.name);}}>Editar nombre</Button>}
+      ]}/><Dialog open={Boolean(editingInstitution)} onOpenChange={open=>{if(!open&&!saving)setEditingInstitution(null);}}><DialogContent className="ops-dialog"><DialogHeader><DialogTitle>Editar institución</DialogTitle><DialogDescription>Actualiza el nombre sin modificar las sedes ni sus permisos.</DialogDescription></DialogHeader><form className="form-grid compact" onSubmit={rename} aria-label="Editar institución"><Field label="Nuevo nombre de institución"><input required maxLength={200} value={institutionName} onChange={event=>setInstitutionName(event.target.value)}/></Field><FormActions onCancel={()=>setEditingInstitution(null)} busy={saving}><Button disabled={saving}>{saving?'Guardando…':'Guardar nombre de institución'}</Button></FormActions></form></DialogContent></Dialog></> : <>
+
+      {(institutions.data ?? []).filter(institution=>(!typeFilter || institution.type===typeFilter) && (!selected || selected.institutionId===institution.id) && (!search || institution.name.toLocaleLowerCase().includes(search.toLocaleLowerCase()) || (sites.data??[]).some(site=>site.institutionId===institution.id && site.name.toLocaleLowerCase().includes(search.toLocaleLowerCase())))).map((institution) => <Panel key={institution.id} title={institution.name} action={session.user.roles.includes('SuperAdministrador') && <Button className="text-button" onClick={() => { setEditingInstitution(institution.id); setInstitutionName(institution.name); }}>Editar nombre</Button>}>
         {editingInstitution === institution.id && <form className="form-grid compact" onSubmit={rename} aria-label="Editar institución">
           <Field label="Nuevo nombre de institución"><input required maxLength={200} value={institutionName} onChange={event => setInstitutionName(event.target.value)} /></Field>
-          <button className="button primary" disabled={saving}>{saving ? 'Guardando…' : 'Guardar nombre de institución'}</button>
-          <button type="button" className="button ghost" disabled={saving} onClick={() => setEditingInstitution(null)}>Cancelar edición de institución</button>
+          <Button className="button primary" disabled={saving}>{saving ? 'Guardando…' : 'Guardar nombre de institución'}</Button>
+          <Button type="button" className="button ghost" disabled={saving} onClick={() => setEditingInstitution(null)}>Cancelar edición de institución</Button>
         </form>}
         <p>{institutionLabels[institution.type] ?? institution.type} · {institution.active ? 'Activa' : 'Inactiva'}</p>
         {mode !== 'institutions' && <div className="cards">{(sites.data ?? []).filter((site) => site.institutionId === institution.id && (!selected || site.id===selected.id)).map((site) => <article className="mini-card" key={site.id}>
           <strong>{site.name}</strong><span>{site.districtName || 'Distrito pendiente'}</span>
           <small>{territorialLabels[site.territoryStatus] ?? 'Distrito pendiente'} · {site.active ? 'Activa' : 'Inactiva'}</small>
-          {mode !== 'sites' && <button className="button secondary" aria-expanded={selectedId === site.id} onClick={() => setSelectedId(selectedId === site.id ? '' : site.id)}>{selectedId === site.id ? 'Cerrar cuentas de esta sede' : 'Ver y crear cuentas de esta sede'}</button>}
+          {mode !== 'sites' && <Button className="button secondary" aria-expanded={selectedId === site.id} onClick={() => setSelectedId(selectedId === site.id ? '' : site.id)}>{selectedId === site.id ? 'Cerrar cuentas de esta sede' : 'Ver y crear cuentas de esta sede'}</Button>}
           {mode === 'sites' && session.user.roles.includes('SuperAdministrador') && <ReferralCenterSettings site={site} centers={referralCenters.data ?? []} onSaved={referralCenters.reload} />}
           {selectedId === site.id && <SiteUsers key={site.id} site={site} createdNow={createdId === site.id} />}
           {mode !== 'accounts' && <details><summary>Editar sede</summary><SiteForm site={site} institutions={institutions.data ?? []} onSaved={async () => { setNotice('Sede actualizada.'); await sites.reload(); }} /></details>}
         </article>)}</div>}
       </Panel>)}
+    </>}
     </ErrorBoundaryContent>
-    {referralCenters.error && <Notice kind="error">No se pudieron cargar las centrales. {referralCenters.error} <button type="button" className="text-button" onClick={referralCenters.reload}>Reintentar</button></Notice>}
+    {referralCenters.error && <Notice kind="error">No se pudieron cargar las centrales. {referralCenters.error} <Button type="button" className="text-button" onClick={referralCenters.reload}>Reintentar</Button></Notice>}
     {selected && !(sites.data ?? []).some(site => site.id === selected.id) && <SiteUsers key={selected.id} site={selected} createdNow={createdId === selected.id} />}
     {['all', 'sites'].includes(mode) && <><ActionPanel title="Registro de sede" actionLabel="Registrar sede" open={siteFormOpen} onToggle={setSiteFormOpen}><SiteForm institutions={institutions.data ?? []} onSaved={siteSaved} onCancel={()=>setSiteFormOpen(false)}/></ActionPanel><details><summary>Validación de referencias de sedes</summary><SiteReferenceRegistry /></details></>}
     {['all', 'institutions'].includes(mode) && session.user.roles.includes('SuperAdministrador') && <ActionPanel title="Registro de institución" actionLabel="Registrar institución" open={institutionFormOpen} onToggle={setInstitutionFormOpen}><form className="form-grid compact" onSubmit={createInstitution}>
       <Field label="Nombre de institución"><input required value={name} onChange={(event) => setName(event.target.value)} /></Field>
       <Field label="Tipo de institución"><select value={type} onChange={(event) => setType(event.target.value)}>{Object.entries(institutionLabels).map(([value, label]) => <option key={value} value={value}>{label}</option>)}</select></Field>
-      <FormActions onCancel={()=>setInstitutionFormOpen(false)} busy={saving}><button className="button primary" disabled={saving}>{saving?'Guardando…':'Agregar institución'}</button></FormActions>
+      <FormActions onCancel={()=>setInstitutionFormOpen(false)} busy={saving}><Button className="button primary" disabled={saving}>{saving?'Guardando…':'Agregar institución'}</Button></FormActions>
     </form></ActionPanel>}
   </div>;
 }
