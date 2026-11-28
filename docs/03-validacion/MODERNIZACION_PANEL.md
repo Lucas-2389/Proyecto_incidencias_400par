@@ -115,3 +115,86 @@ Una primera ejecución completa quedó sin resultado final durante varios minuto
 Las altas, desactivaciones, despacho, avance de estado, derivación y cambios de contraseña se cubren por pruebas con API simulada; no se afirma E2E completo de escritura real. Pendientes posteriores: diagnóstico de consulta global, catálogos territoriales del entorno y una prueba operativa E2E controlada antes de uso real.
 
 Resultado final: npm test -- --reporter=verbose: 16 archivos, 96 pruebas aprobadas, 155,67 s. Build final aprobado; npm audit: 0 vulnerabilidades; git diff --check: aprobado. No push ni migraciones.
+
+
+## Validación operativa con MySQL real
+
+### Decisiones de aislamiento y alcance
+
+Se retomó edc6c06 sin rediseñar. MySQL confirmado mediante SELECT DATABASE(), CURRENT_USER() y VERSION(): incidencias_test, incidencias_app@localhost, 9.7.0 (el binario ejecutado difiere del 9.7.2 mencionado históricamente). Las conexiones de integración se protegieron además mediante un preload que rechaza cualquier esquema/host/puerto distinto de incidencias_test en 127.0.0.1:3306. Sin producción, migraciones ni importación territorial masiva.
+
+Se conservaron fuera de los commits los cambios previos de admin-patterns.css, dispatch/operations.js y operational-list-performance.test.js. No se ejecutó pilot-http-flow.js porque todavía intenta acciones operativas como superadmin; tampoco pruebas de migración que contienen DROP. Las pruebas seleccionadas crean fixtures TEST identificables en el esquema aislado; sus cambios de membresías/recursos son propios de esos fixtures. No se borraron datos reales.
+
+### Evaluación visual
+
+Calificación técnica orientativa: **17/20**, no auditoría certificada ni ensayo con operadores reales. Jerarquía 18, consistencia 18, navegación 17, espacio 17, legibilidad 18, accesibilidad 16, adaptabilidad 17, eficiencia 15; media 17. Conserva identidad, controles comunes, foco y responsive. Penalizan formularios largos, dependencias de catálogos y demora global. La nota previa 12,5/20 fue suministrada por el usuario: no existen capturas/criterios suficientes para reproducir una comparación cuantitativa equivalente.
+
+Capturas nuevas: C:/Users/CompuCraft Hp i5/.codex/visualizations/2026/11/27/pilot-validation/, subcarpetas operator, admin y superadmin. Se revisaron portada/login, creación y detalle operativo y supervisión del cierre; se reutiliza evidencia anterior de formularios y módulos que no cambiaron. No se afirma repetir exhaustivamente cada pantalla de todos los roles en esta fase.
+
+### Recursos gráficos
+
+PNG original conservado: 2787758 bytes. WebP 1200×800: 214338 bytes (-92,3%); WebP 640×427: 81662 bytes (-97,1%). Picture con srcset y sizes selecciona variante adaptada; PNG como fallback. Misma composición/ilustración y logo original sin cambios. Inspección visual del WebP y currentSrc en navegador confirman carga. La portada puede ahorrar aproximadamente 2,57 MB en escritorio; no se atribuye ese ahorro a la API.
+
+### Fallos encontrados y corregidos
+
+1. Reporte nuevo unverified: el select mostraba Verificado pero conservaba un valor sin opción y enviaba unverified; API devolvía 422 Verificación inválida. Se normaliza solo la selección inicial del frontend a verified, igual que pending, y se agrega regresión. El usuario aún debe guardar con motivo; no se verifica automáticamente.
+2. Fechas: sesión MySQL en UTC pero mysql2 interpretaba DATETIME con zona local; reproducción: raw 2026-11-28 02:37:46 se decodificaba 07:37:46Z. timezone Z devuelve 02:37:46Z. Se configuró timezone Z en opciones del driver y se probó con MySQL real mediante SELECT de DATETIME conocido. No se reescriben fechas existentes; fixtures históricos generados con la interpretación anterior pueden conservar inconsistencias y requieren tratamiento separado.
+
+### Diagnóstico de consulta global
+
+GET /ops/incidents?status=reported: 200 registros, 80496 bytes, 12203,7 ms y **417 execute SQL**. Una consulta inicial tarda 8,5 ms; 200 consultas geoespaciales consumen 45364 ms acumulados (ejecutadas concurrentemente), más consultas repetidas de centros/derivaciones. Es N+1 de evaluación territorial, no el bundle React. Ya existen índices espaciales de cobertura, índices de reglas por categoría y membresías por institución/estado. La cantidad de consultas indica que solo agregar un índice no soluciona la multiplicación.
+
+Se comparó prefiltro MBRIntersects + ST_Intersects frente a ST_Intersects en 10 registros: resultados iguales, 4398 ms contra 2337 ms acumulados. Se descartó por empeorar. La prueba EXPLAIN local no produjo un plan tabular útil en el parser de medición; no se presentan conclusiones de índice sin ese respaldo.
+
+No se modificó el listado ni se incorporó el cambio previo ajeno de concurrencia. Propuesta posterior: evaluación por lote sobre los mismos IDs y reglas, sin filtrar antes de autorización; caché de centros solo dentro de la petición, comparación diferencial de orden/200-resultados/excepciones, y después paginación del contrato en cambio separado. Mantener permisos y respuesta exactos es requisito de aceptación. Rendimiento global sigue siendo bloqueo de piloto, no se declara corregido.
+
+### Evidencia de integración y E2E
+
+- Frontend: 97 pruebas aprobadas, 16 archivos; API simulada, no confundir con E2E.
+- Backend inicial/final previo a actualización de dependencias: 80 aprobadas, 32 omitidas por integración opt-in. No se eliminan omisiones del resultado.
+- Selección MySQL: 13/13 aprobadas (incluye pruebas puras de routing y pruebas HTTP/MySQL); adicional timezone MySQL 1/1. Cobertura fronteriza, autorización, concurrencia de asignaciones, rollback, ciclo multiinstitución y central configurable, aceptación/rechazo.
+- OpenAPI: válido, 74 rutas y 4 roles.
+- E2E manual real React → Express → MySQL: referencia **INC-2026-267D76D4A785**, ID 96c1faac-b9c4-4062-8a0d-b694c33cbabd, descripción E2E-PILOTO-20261127-1795833465975. Operador crea llamada de Inundación en coordenadas DEMO; distrito detectado, sugerencia municipal, verificación guardada, asignación con operador/unidad/personal, en_route → attending → resolved → closed.
+- SELECT posterior confirma closed, verified, asignación cerrada, **12 eventos de historial**, **5 auditorías** y DEMO-MUN-01 available. Administrador consulta el reporte; superadmin consulta sin botón de despacho. Evidencias por rol guardadas sin contraseñas.
+- Derivaciones aceptación/rechazo y recursos concurrentes: verificados mediante HTTP real + MySQL en integración; no recorrido completo equivalente con navegador. Parcialidad de destino cubierta por pruebas puras de routing; pendiente E2E completo de derivación parcial con navegador.
+- Incidente sin cobertura y límites: verificados por integración/predicados y fixtures, no todos recreados manualmente en la interfaz. No se declara cubierto cada uno de los 15 escenarios a los tres niveles.
+
+### Concurrencia y carga
+
+Asignaciones concurrentes: HTTP/MySQL demuestra 201/409 para dos reservas incompatibles y una sola reserva activa de unidad/persona; dos instituciones compatibles pueden asignarse. Se verifican rollback y rechazo de transiciones/derivaciones repetidas. No se realizó un stress de escritura con 100 operadores.
+
+Carga corta de /api/health/database con pool de 6 y 3 peticiones por usuario, sin pausas; datos locales, no sostenidos:
+
+| Usuarios | Peticiones | Media ms | p95 ms | p99 ms | RPS | Errores | RSS MB |
+| 1 | 3 | 3.9 | 5.7 | 5.7 | 251.2 | 0 | 82.0 |
+| 10 | 30 | 14.3 | 19.3 | 19.7 | 633.9 | 0 | 82.6 |
+| 30 | 90 | 30.2 | 42.6 | 48.9 | 918.6 | 0 | 91.0 |
+| 50 | 150 | 37.6 | 56.4 | 61.1 | 1184.5 | 0 | 99.2 |
+| 100 | 300 | 67.1 | 97.9 | 100.8 | 1340.4 | 0 | 116.1 |
+
+La carga del endpoint operativo se detuvo con 1 usuario: 11640 ms, 0,086 RPS, sin error HTTP, por superar p95 de seguridad de 3000 ms. No se ejecutaron 10–100 sobre ese endpoint para evitar saturar el equipo. CPU del proceso de medición se registró en microsegundos/tiempo acumulado; no representa CPU total de MySQL ni porcentaje del equipo. No se midió CPU/memoria independiente de mysqld; pendiente para campaña sostenida. Resultado de health no demuestra capacidad de atención operativa ni nacional.
+
+### Territorio
+
+GeoJSON existente: 124 códigos únicos con formato 05xxxx y 11 provincias, descarga 2026-11-19; referenciaOnly true y geometría simplificada. Capa INDECI consultada confirma UBI_DIST/UBI_PROV, polígonos y formato GeoJSON: https://geosinpad.indeci.gob.pe/indeci/rest/services/LimitesAdministrativos/limitesAdministrativos/MapServer/0 . La fuente INEI consultada no estuvo accesible en esta sesión; no se da por contrastada la vigencia legal de cada distrito.
+
+El esquema de pruebas mezcla fixtures y simulaciones; is_demo=FALSE por sí solo no acredita una sede real. Conteo no-DEMO encontrado: 7 departamentos, 7 provincias, 6 distritos y 130 sedes; muchos son fixtures de pruebas previas. No se consideran catálogo oficial. Pendiente: contrastar UBIGEO contra padrón INEI vigente, versionar fuente/fecha, validar topología y SRID, revisar cambios distritales y validar cada sede con institución antes de importación. Separar límite administrativo, cobertura operativa y ámbito de central. No se importó ni reemplazó ningún dato territorial.
+
+### Dictamen
+
+**Aún no listo para piloto operativo institucional.** Flujo municipal real cerrado y controles principales verificables; faltan resolver consulta global, catálogo/coberturas institucionales validados, E2E de derivación parcial y otros recorridos completos, campaña sostenida de carga y revisión de tiempos históricos. Requiere además revisar auditoría de dependencias final antes de despliegue. Sin despliegue ni push, sin cambios de permisos, esquema o reglas de negocio.
+
+
+### Resultado final y registro de decisiones
+
+- Frontend final: 97/97 pruebas, build aprobado.
+- Backend con dependencias actualizadas: 80 aprobadas, 33 omitidas (113 totales). Una omisión adicional es la prueba UTC MySQL opt-in; su ejecución real separada aprueba.
+- Integración final tras actualizar dependencias: **6/6 aprobadas**, 0 omitidas, 24,55 s (cobertura, UTC, asignación concurrente, ciclo, rollback y centrales). La selección anterior de 13 incluía ocho pruebas puras de routing: no sumar como casos MySQL distintos.
+- npm audit frontend: 0. Backend: de 10 vulnerabilidades (2 altas) a **6 moderadas transitivas** tras actualizar 8 paquetes compatibles. Segundo audit fix sin force no redujo más; no se fuerzan versiones mayores. Debe revisarse la cadena Firebase/Google (glob/minimatch/rimraf/gaxios/google-gax) antes de producción.
+- Cambios funcionales deliberados: solo selección inicial válida de verificación y decodificación UTC. Sin permisos nuevos, migraciones, cambios de polígonos ni despacho automático.
+- Original de la ilustración y logo intactos. Datos TEST/E2E conservados e identificables para inspección; no limpieza destructiva.
+- La prueba de rendimiento con filtro stats sin fechas devolvió 422; se corrigió el generador de medición agregando intervalo y devolvió 200 en 20,9 ms. No era un fallo de la API.
+- No se ejecutó carga operativa 10–100 tras superar umbral con 1 usuario. Los 100 usuarios de health son una ráfaga de diagnóstico, no capacidad operativa demostrada.
+- Corrección UTC verificada por SELECT real con valor fijo y prueba automatizada; no se afirma reparación retroactiva de fechas históricas.
+- El diagnóstico no resuelve el N+1 global: propuesta por lotes documentada, sin implantar una reescritura no demostrada. Se descarta prefiltro espacial más lento.
+- Producción queda sin tocar; no deploy ni push. Antes de piloto: resolver N+1, validar cobertura institucional y vigencia territorial, completar matriz E2E de derivación parcial y campaña de carga representativa, y aceptar/remediar avisos transitivos.
