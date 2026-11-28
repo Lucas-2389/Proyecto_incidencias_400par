@@ -4,6 +4,8 @@ const { requireObject, requireText } = require('../http/validation');
 const { requireAuthentication, requireRoles, requireIncidentScope, hasIncidentScope, hasInstitutionScope } = require('../auth/authorization');
 const { verifyIncident, advanceIncident } = require('./lifecycle');
 const { assessIncidentRouting } = require('./suggestions');
+const { incidentScopes } = require('../auth/authorization');
+const { assessRoutingBatch } = require('./routing-batch');
 const { canonicalDistrictId } = require('../territory/router');
 const { parseFilters } = require('../geospatial/router');
 
@@ -66,9 +68,11 @@ async function listOperational(pool, auth, query) {
      ORDER BY i.created_at DESC, i.id DESC LIMIT 200 OFFSET ?`,
       [status ?? null, status ?? null, status ?? null, districtId, districtId, from, from, to, to, offset],
     );
-    for (const row of rows) {
-      if (!await hasIncidentScope(pool, auth, row.id)) continue;
-      const routing = await assessIncidentRouting(pool, row.id);
+    const allowedIds = await incidentScopes(pool, auth, rows.map(row => row.id));
+    const authorizedRows = rows.filter(row => allowedIds.has(row.id));
+    const assessments = await assessRoutingBatch(pool, authorizedRows.map(row => row.id));
+    for (const row of authorizedRows) {
+      const routing = assessments.get(row.id);
       if (exceptionOnly && !routing.exception) continue;
       const item = { ...row, createdAt: new Date(row.createdAt).toISOString(), exception: routing.exception };
       if (auth.roles.has('SuperAdministrador')) {

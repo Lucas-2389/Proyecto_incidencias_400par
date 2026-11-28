@@ -198,3 +198,38 @@ El esquema de pruebas mezcla fixtures y simulaciones; is_demo=FALSE por sí solo
 - Corrección UTC verificada por SELECT real con valor fijo y prueba automatizada; no se afirma reparación retroactiva de fechas históricas.
 - El diagnóstico no resuelve el N+1 global: propuesta por lotes documentada, sin implantar una reescritura no demostrada. Se descarta prefiltro espacial más lento.
 - Producción queda sin tocar; no deploy ni push. Antes de piloto: resolver N+1, validar cobertura institucional y vigencia territorial, completar matriz E2E de derivación parcial y campaña de carga representativa, y aceptar/remediar avisos transitivos.
+
+
+## Optimización territorial por lotes (2026-11-28)
+
+### Implementación y límites
+
+- GET /api/v1/ops/incidents conserva consulta, filtros, orden created_at/id y máximo de 200 resultados visibles. Se autoriza el lote antes de evaluar/enviar su routing.
+- incidentScopes reutiliza literalmente las condiciones de hasIncidentScope en SQL correlacionado por conjunto: membresías por rol/sede, asignaciones existentes, ST_Intersects, reglas activas y centrales/derivaciones. Una consulta de metadatos y otra por membresía elegible, no por incidente. El control individual se conserva para otros endpoints.
+- assessRoutingBatch recupera reglas, intersecciones/estado de sedes y personal, derivaciones y centrales en hasta cuatro consultas por página. Conserva especificidad/prioridad/ID de regla, estados activos y clasificación compartida routingAssessment.
+- Los puntos con igual WKB **y SRID** se evalúan una vez dentro de la petición; se mantienen distrito, categoría, subcategoría y derivaciones de cada incidente por separado. El representante es una ubicación exactamente idéntica, no un centroide ni una aproximación. Sin caché global ni cambio de geometrías.
+- Primera alternativa (unión espacial sobre cada incidente) excedió 20 s y fue sustituida. ONLY_FULL_GROUP_BY detectó una expresión agrupada incompleta al añadir SRID; se corrigió la expresión, sin relajar sql_mode.
+- El bloque local previo de concurrencia por seis en operations.js se reemplazó por el lote como parte de este cambio; copia íntegra previa conservada en .local/batch-routing/operations-before.js. admin-patterns.css y el test local no versionado se conservan fuera del commit.
+
+### Equivalencia y rendimiento
+
+Comparación anterior/nueva intercalada, misma conexión local incidencias_test, mismo usuario/roles/membresías y filtros, sin escrituras durante la comparación. La referencia es el archivo local anterior (incluye concurrencia por seis), no una simulación del resultado.
+
+- Superadmin, reported, tres repeticiones: anterior mediana 11496.8 ms (rango 11372.9–11612.0); lote mediana 2191.6 ms (rango 2076.7–2246.8). Son tiempos de servicio, sin login/transporte HTTP.
+- Consultas internas: 417 → 5; 200 incidentes y 80993 bytes idénticos entre las dos versiones en la comparación final.
+- HTTP medido antes: 423 consultas / 11577,4 ms. Primera medición HTTP del lote: 11 consultas / 1807,4 ms (incluye consultas de autenticación). La muestra inicial y la comparación final difieren por fixtures añadidos por integración; por eso la equivalencia estricta se fundamenta en los pares finales sobre los mismos datos, no en tamaños históricos.
+- La evaluación territorial deja de hacer consultas por incidente: pruebas de 1, 10 y 200 IDs mantienen cuatro consultas. Las páginas adicionales y membresías sí pueden aumentar consultas. El coste geométrico sigue creciendo con el número de puntos distintos; no se promete tiempo constante ni inferior a 1 s.
+- Objetivo inferior a 1 s **no alcanzado**. No se ejecutó carga de decenas de usuarios.
+- Comparación exacta (deepEqual) de respuestas para SuperAdministrador, AdministradorInstitucional y Operador: reported, closed y reported+exception. Preserva IDs, campos, prioridades, orden, destinos y excepciones; incluye recorrido de páginas para completar los resultados autorizados.
+- Comparación MySQL adicional de 40 incidentes: routing individual vs lote y acceso individual vs lote para administrador y operador. Aprobada, solo lecturas.
+- Pruebas específicas: compartido PNP/SAMU, sede inactiva, falta de cobertura/ubicación, usuario sin membresía y consultas constantes. ST_Intersects se conserva; prueba MySQL de límites y pruebas reales de centrales/reserva/ciclo existentes aprobadas. No se importaron polígonos ni se ejecutaron migraciones.
+
+### Validación y resultado pendiente
+
+- Nuevas pruebas puras: 3/3 aprobadas. Nueva equivalencia MySQL: 1/1 aprobada.
+- Integración existente seleccionada: 5/5 aprobadas (cobertura, reservas concurrentes, ciclo, rollback y centrales).
+- Backend versionado + archivos nuevos: 116 pruebas, 82 aprobadas, 34 omitidas por opt-in/configuración, 0 fallidas. La prueba nueva MySQL omitida en esa ejecución se ejecutó separadamente con RUN_MYSQL_INTEGRATION=1.
+- npm test sobre TODO el directorio local, antes de agregar los tests nuevos: 79 aprobadas, 33 omitidas y 1 fallida en operational-list-performance.test.js (archivo ajeno no versionado). Su mock solo reconoce la consulta individual anterior y lanza Unexpected query ante el lote. Se conserva sin sobrescribirlo ni retirar aserciones; hay que adaptar su fixture al nuevo protocolo de consultas antes de afirmar que npm test completo local está verde.
+- Frontend 97/97 aprobadas, sin cambios de diseño. OpenAPI válido: 74 rutas, 4 roles. git diff --check aprobado.
+- No se elimina autorización ni se cambia el contrato o la paginación. Ninguna operación en producción, migración o push. Pendientes: adaptar la prueba local ajena con su propietario y seguir reduciendo el coste geométrico para lograr <1 s.
+- Evidencia local: .local/batch-routing/equivalence.json, compare-final.log, batch-mysql-final.log, backend-tracked.log, integration.log, frontend.log. Las credenciales no forman parte de estos artefactos versionados.
