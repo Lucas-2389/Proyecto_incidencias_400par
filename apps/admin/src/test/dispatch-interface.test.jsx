@@ -484,3 +484,15 @@ it('el historial describe creación y duplicado con sus datos pertinentes', asyn
   expect(within(timeline).queryByText(/Dato actualizado|→/)).not.toBeInTheDocument();
   expect(within(timeline).getByText('Evento no reconocido')).toBeInTheDocument();
 });
+it('un reporte sin verificar muestra y envía un resultado admitido por la API', async () => {
+  incident.verificationStatus = 'unverified';
+  renderDetail();
+  await screen.findByRole('heading', { name: 'Reporte' });
+  await openControl();
+  expect(screen.getByLabelText('Resultado')).toHaveValue('verified');
+  fireEvent.change(screen.getByLabelText('Motivo'), { target: { value: 'Validación E2E de reporte nuevo' } });
+  fireEvent.click(screen.getByRole('button', { name: 'Guardar verificación' }));
+  await waitFor(() => expect(api.request.mock.calls.some(([path,options]) => path.endsWith('/verification') && options?.method === 'PATCH')).toBe(true));
+  const request = api.request.mock.calls.find(([path,options]) => path.endsWith('/verification') && options?.method === 'PATCH');
+  expect(JSON.parse(request[1].body).verificationStatus).toBe('verified');
+});

@@ -249,7 +249,7 @@ function IncidentWorkspace({ id }) {
     || new Date(a.assignedAt) - new Date(b.assignedAt) || a.id.localeCompare(b.id));
   const canDispatch = !session?.user?.roles?.includes('SuperAdministrador') && incident && !['resolved', 'closed'].includes(incident.status);
   const controlPending = pending.verification || pending.startVerification;
-  const selectedVerification = verification ?? (incident?.verificationStatus === 'pending' ? 'verified' : incident?.verificationStatus) ?? 'verified';
+  const selectedVerification = verification ?? (['pending', 'unverified'].includes(incident?.verificationStatus) ? 'verified' : incident?.verificationStatus) ?? 'verified';
   return <div className="page-stack">
     <Link className="text-link" to="/incidentes">← Volver a bandeja</Link>
     <div className="page-intro with-action"><div><span className="eyebrow">Detalle operativo</span><h1>{incident?.reference ?? 'Incidente'}</h1></div>
