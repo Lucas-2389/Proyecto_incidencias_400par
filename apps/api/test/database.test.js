@@ -29,6 +29,7 @@ test('crea un solo pool y lo reutiliza para comprobaciones consecutivas', async 
     assert.equal(options.waitForConnections, true);
     assert.equal(options.connectionLimit, 10);
     assert.equal(options.queueLimit, 50);
+    assert.equal(options.timezone, 'Z');
     assert.equal(options.ssl, undefined);
     return fakePool;
   };

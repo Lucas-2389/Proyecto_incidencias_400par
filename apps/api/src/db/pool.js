@@ -19,6 +19,8 @@ function createConnectionOptions(databaseConfig) {
     database: databaseConfig.database,
     user: databaseConfig.user,
     password: databaseConfig.password,
+    // Sessions use UTC; mysql2 must also decode/encode temporal values as UTC.
+    timezone: 'Z',
     connectTimeout: databaseConfig.ssl ? 15000 : 3000,
     ...(ssl ? { ssl } : {}),
   };
