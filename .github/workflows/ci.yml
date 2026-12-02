@@ -127,7 +127,8 @@ jobs:
   e2e-and-load:
     # Sistema completo en un MySQL efímero: navegador → panel → API → MySQL, y carga corta con k6.
     needs: [backend-and-web]
-    runs-on: ubuntu-latest
+    # Versión fija: Playwright instala dependencias del sistema solo en distribuciones que soporta.
+    runs-on: ubuntu-24.04
     timeout-minutes: 25
     services:
       mysql:
@@ -186,7 +187,8 @@ jobs:
           npm run territory:load:app --prefix apps/api
           npm run db:seed:demo:app --prefix apps/api
       - name: Install Chromium for Playwright
-        run: npx --prefix tests/e2e playwright install --with-deps chromium
+        working-directory: tests/e2e
+        run: npx playwright install --with-deps chromium
       - name: End to End tests (Playwright)
         run: npm test --prefix tests/e2e
       - name: Start API for load tests
