@@ -33,6 +33,9 @@ jobs:
       - name: Install mobile dependencies
         working-directory: apps/mobile
         run: flutter pub get
+      - name: Mobile tests
+        working-directory: apps/mobile
+        run: flutter test
       - name: Compile Android production APK
         working-directory: apps/mobile
         run: flutter build apk --release --dart-define=APP_ENV=production
