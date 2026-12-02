@@ -10,7 +10,7 @@ function PasswordField({ id, label, value, onChange, error, autoComplete }) {
   return <div className="password-field">
     <Field label={label}><input id={id} type={visible ? 'text' : 'password'} autoComplete={autoComplete} required value={value}
       onChange={onChange} aria-invalid={Boolean(error)} aria-describedby={error ? `${id}-error` : undefined} /></Field>
-    <Button type="button" className="text-button" aria-label={`${visible ? 'Ocultar' : 'Mostrar'} ${label.toLocaleLowerCase('es')}`} aria-pressed={visible} onClick={() => setVisible(!visible)}>{visible ? 'Ocultar' : 'Mostrar'}</Button>
+    <Button type="button" variant="ghost" size="sm" aria-label={`${visible ? 'Ocultar' : 'Mostrar'} ${label.toLocaleLowerCase('es')}`} aria-pressed={visible} onClick={() => setVisible(!visible)}>{visible ? 'Ocultar' : 'Mostrar'}</Button>
     {error && <span id={`${id}-error`} className="field-error">{error}</span>}
   </div>;
 }
@@ -138,7 +138,7 @@ export default function Profile() {
               <Field label="Teléfono (opcional)"><input type="tel" autoComplete="tel" maxLength={20} value={phone} onChange={(event) => { setPhone(event.target.value); setSaved(false); }} disabled={saving} aria-describedby={saveError ? 'profile-save-error' : undefined} /></Field>
               <div id="profile-save-error"><Notice kind="error">{saveError}</Notice></div>
               <Notice kind="success">{saved ? 'Datos personales guardados.' : ''}</Notice>
-              <Button className="button primary" disabled={saving}>{saving ? 'Guardando…' : 'Guardar datos'}</Button>
+              <Button size="lg" disabled={saving}>{saving ? 'Guardando…' : 'Guardar datos'}</Button>
             </form>
           </Panel>
           <Panel title="Información institucional">
@@ -158,13 +158,13 @@ export default function Profile() {
                 <PasswordField id="confirm-password" label="Confirmar nueva contraseña" autoComplete="new-password" value={confirmation} onChange={(event) => setConfirmation(event.target.value)} error={passwordErrors.confirmation} />
               </fieldset>
               <Notice kind="error">{passwordError}</Notice>
-              <div className="profile-actions"><Button className="button primary" disabled={changing || uncertain}>{changing ? 'Actualizando…' : 'Cambiar contraseña'}</Button>{uncertain && <Button className="button ghost" type="button" onClick={signOut}>Volver al ingreso</Button>}</div>
+              <div className="profile-actions"><Button size="lg" disabled={changing || uncertain}>{changing ? 'Actualizando…' : 'Cambiar contraseña'}</Button>{uncertain && <Button variant="secondary" size="lg" type="button" onClick={signOut}>Volver al ingreso</Button>}</div>
             </form>
           </Panel>
         </section>
-        <div className="profile-actions"><Button className="button ghost" onClick={signOut}>Cerrar sesión</Button></div>
+        <div className="profile-actions"><Button variant="secondary" size="lg" onClick={signOut}>Cerrar sesión</Button></div>
       </>}
     </ErrorBoundaryContent>
-    {readError && <Button className="button ghost" onClick={load}>Reintentar lectura</Button>}
+    {readError && <Button variant="secondary" size="lg" onClick={load}>Reintentar lectura</Button>}
   </div>;
 }

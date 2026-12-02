@@ -184,22 +184,22 @@ export default function MapView() {
       <div className="map-reference-controls" role="group" aria-label="Capas de referencia">
         <strong>Elige qué mostrar</strong>
         <div className="map-reference-buttons">
-          <Button type="button" className={`button ${showReports ? 'primary' : 'ghost'}`} aria-pressed={showReports} onClick={() => setShowReports(!showReports)}>Reportes</Button>
-          <Button type="button" className={`button ${showBoundaries ? 'primary' : 'ghost'}`} aria-pressed={showBoundaries} onClick={() => setShowBoundaries(!showBoundaries)}>Límites distritales</Button>
+          <Button type="button" variant={showReports ? 'default' : 'secondary'} size="lg" aria-pressed={showReports} onClick={() => setShowReports(!showReports)}>Reportes</Button>
+          <Button type="button" variant={showBoundaries ? 'default' : 'secondary'} size="lg" aria-pressed={showBoundaries} onClick={() => setShowBoundaries(!showBoundaries)}>Límites distritales</Button>
           {entityOptions.map(entity => <Button type="button" key={entity.type}
-          className={`button ${enabledEntities.includes(entity.type) ? 'primary' : 'ghost'}`} aria-pressed={enabledEntities.includes(entity.type)}
+          variant={enabledEntities.includes(entity.type) ? 'default' : 'secondary'} size="lg" aria-pressed={enabledEntities.includes(entity.type)}
           onClick={() => setEnabledEntities(current => current.includes(entity.type) ? current.filter(type => type !== entity.type) : [...current, entity.type])}>
           {entity.label} · {referenceSites.filter(site => site.institutionType === entity.type && (!provinceCode || site.districtCode?.startsWith(provinceCode))).length}
-        </Button>)}{enabledEntities.length > 0 && <Button type="button" className="button ghost" onClick={() => setEnabledEntities([])}>Ocultar sedes</Button>}
-          <Button type="button" className="button ghost" onClick={() => { setEnabledEntities([]); setShowReports(false); setShowBoundaries(false); }}>Limpiar capas</Button>
+        </Button>)}{enabledEntities.length > 0 && <Button type="button" variant="secondary" size="lg" onClick={() => setEnabledEntities([])}>Ocultar sedes</Button>}
+          <Button type="button" variant="secondary" size="lg" onClick={() => { setEnabledEntities([]); setShowReports(false); setShowBoundaries(false); }}>Limpiar capas</Button>
         </div>
         {enabledEntities.some(type => !visibleSites.some(site => site.institutionType === type)) && <p className="map-note" role="status">Alguna entidad seleccionada no tiene ubicaciones disponibles en esta zona. Activa «Incluir sedes de simulación» para ver los ejemplos; las referencias reales pendientes requieren verificar sus coordenadas.</p>}
         <div className="map-position-controls"><Field label="Provincia de referencia"><select value={provinceCode} onChange={event => { setProvinceCode(event.target.value); setReferenceSiteId(''); }}>
           <option value="">Toda la región Ayacucho</option>{provinces.map(([code, name]) => <option key={code} value={code}>{name}</option>)}
-        </select></Field><Button type="button" className="button secondary" disabled={!regional.data && !boundaries.data} onClick={centerZone}>Centrar zona</Button>
+        </select></Field><Button type="button" variant="outline" size="lg" disabled={!regional.data && !boundaries.data} onClick={centerZone}>Centrar zona</Button>
           {visibleSites.length > 0 && <><Field label="Sede para centrar"><select value={referenceSiteId} onChange={event => setReferenceSiteId(event.target.value)}><option value="">Elegir una sede registrada</option>
             {referenceSites.filter(site => !provinceCode || site.districtCode?.startsWith(provinceCode)).map(site => <option key={site.id} value={site.id}>{site.name}{site.isDemo ? ' · Simulación' : ''}</option>)}
-          </select></Field><Button type="button" className="button secondary" disabled={!referenceSite} onClick={centerSite}>Ver sede</Button></>}
+          </select></Field><Button type="button" variant="outline" size="lg" disabled={!referenceSite} onClick={centerSite}>Ver sede</Button></>}
         </div>
         <p className="map-note">Activa solo lo que necesites. Acerca el mapa con el cursor sobre el lugar que quieres explorar; cambiar una capa no mueve la vista.</p>
         {(documented.data ?? []).some(site => site.status === 'pending_location') && <p className="map-note">{documented.data.filter(site => site.status === 'pending_location').length} referencias con ubicación pendiente. <Link to="/instituciones">Revisar referencias institucionales →</Link></p>}
@@ -216,10 +216,10 @@ export default function MapView() {
       </div>
       <div className="map-filter-footer">
         {period.range && <p className="map-note">{!from && !to ? 'Últimos 7 días' : 'Periodo personalizado'} · {friendlyDate(period.range.from)} — {friendlyDate(new Date(new Date(period.range.to).getTime() - 1))} · Hora de Perú</p>}
-        <Button className="button ghost" onClick={update} disabled={Boolean(period.error)}>Actualizar</Button>
+        <Button variant="secondary" size="lg" onClick={update} disabled={Boolean(period.error)}>Actualizar</Button>
       </div>
-      {boundaries.error && <Notice kind="error">No se pudieron cargar los límites. <Button className="text-button" onClick={boundaries.reload}>Reintentar límites</Button></Notice>}
-      {categories.error && <Notice kind="error">{categories.error} <Button className="text-button" onClick={categories.reload}>Reintentar tipos</Button></Notice>}
+      {boundaries.error && <Notice kind="error">No se pudieron cargar los límites. <Button variant="ghost" size="sm" onClick={boundaries.reload}>Reintentar límites</Button></Notice>}
+      {categories.error && <Notice kind="error">{categories.error} <Button variant="ghost" size="sm" onClick={categories.reload}>Reintentar tipos</Button></Notice>}
       <Notice kind="error">{period.error}</Notice>
       {period.range && <>
         <OperationalMap filters={filters} revision={revision} categories={categories.data ?? []} categoryId={categoryId} setCategoryId={chooseCategory} boundaries={visibleBoundaries} districtId={districtId}

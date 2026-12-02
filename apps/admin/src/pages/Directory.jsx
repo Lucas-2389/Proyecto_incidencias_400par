@@ -81,7 +81,7 @@ export default function Directory() {
             {(sites.data ?? []).filter((site) => site.institutionId === values.institutionId).map((site) => <option key={site.id} value={site.id}>{site.name}</option>)}
           </select></Field>
         </>}
-        <FormActions busy={saving} onCancel={()=>{setEditing(null);setValues(emptyContact);setFormOpen(false);}}><Button className="button primary" disabled={saving}>{saving ? 'Guardando…' : editing ? 'Guardar cambios' : 'Guardar contacto'}</Button></FormActions>
+        <FormActions busy={saving} onCancel={()=>{setEditing(null);setValues(emptyContact);setFormOpen(false);}}><Button size="lg" disabled={saving}>{saving ? 'Guardando…' : editing ? 'Guardar cambios' : 'Guardar contacto'}</Button></FormActions>
       </form>
     </DialogContent></Dialog>
     {deleting && <ConfirmationDialog title={`¿Desactivar ${deleting.name}?`} onClose={()=>setDeleting(null)} onConfirm={()=>deactivate(deleting)} confirmLabel="Desactivar contacto" busy={saving}><p>Dejará de aparecer en el directorio público.</p></ConfirmationDialog>}
@@ -92,7 +92,7 @@ export default function Directory() {
         <Field label="Filtrar por institución"><select value={institutionFilter} onChange={event=>setInstitutionFilter(event.target.value)}><option value="">Todas las instituciones</option>{(institutions.data??[]).map(item=><option key={item.id} value={item.id}>{item.name}</option>)}</select></Field>
         <DistrictField label="Distrito del listado" value={districtId} onChange={setDistrictId}/>
         <Field label="Publicación"><select value={publication} onChange={event=>setPublication(event.target.value)}><option value="published">Publicados</option><option value="inactive">Desactivados</option><option value="">Todos los estados</option></select></Field>
-        <Button type="button" className="button secondary" onClick={()=>{setSearch('');setScopeFilter('');setInstitutionFilter('');setDistrictId('');setPublication('published');}}>Restablecer filtros</Button>
+        <Button type="button" variant="outline" size="lg" onClick={()=>{setSearch('');setScopeFilter('');setInstitutionFilter('');setDistrictId('');setPublication('published');}}>Restablecer filtros</Button>
       </FilterBar>
       <ErrorBoundaryContent loading={entries.loading} error={entries.error}>
         <DataTable key={JSON.stringify([districtId,search,scopeFilter,institutionFilter,publication])} label="Contactos publicados" rows={matching} empty="No hay contactos que coincidan con estos filtros." columns={[

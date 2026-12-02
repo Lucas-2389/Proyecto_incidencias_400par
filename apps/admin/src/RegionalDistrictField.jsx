@@ -21,8 +21,8 @@ export default function RegionalDistrictField({ value, onChange, label = 'Distri
       {province === 'demo' && <optgroup label="Datos DEMO · pruebas, sin UBIGEO oficial">{(registered.data ?? []).filter(district => district.code?.startsWith('DEMO-')).map(district => <option key={district.id} value={district.id}>{district.name}</option>)}</optgroup>}
       {selected && !selectedReference && !selected.code?.startsWith('DEMO-') && <option value={selected.id}>{selected.name}</option>}
     </select></Field>
-    {catalog.error && <Notice kind="error">No se pudo cargar la referencia regional. <Button type="button" className="text-button" onClick={catalog.reload}>Reintentar catálogo</Button></Notice>}
-    {registered.error && <Notice kind="error">No se pudieron cargar los distritos registrados. <Button type="button" className="text-button" onClick={registered.reload}>Reintentar distritos</Button></Notice>}
+    {catalog.error && <Notice kind="error">No se pudo cargar la referencia regional. <Button type="button" variant="ghost" size="sm" onClick={catalog.reload}>Reintentar catálogo</Button></Notice>}
+    {registered.error && <Notice kind="error">No se pudieron cargar los distritos registrados. <Button type="button" variant="ghost" size="sm" onClick={registered.reload}>Reintentar distritos</Button></Notice>}
     {!catalog.loading && !catalog.error && <aside className="territory-callout"><svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" aria-hidden="true"><circle cx="12" cy="12" r="9"/><path d="M12 11v6m0-10v2"/></svg><div>Los distritos pendientes requieren importación validada para poder seleccionarlos.<small>Fuente: INDECI · referencia regional del proyecto.</small></div></aside>}
   </div>;
 }

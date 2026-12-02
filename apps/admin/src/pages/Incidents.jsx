@@ -93,7 +93,7 @@ export function IncidentList() {
   return <div className="page-stack">
     <div className="page-intro with-action"><div><span className="eyebrow">Operaciones</span><h1>Bandeja de incidentes</h1></div>
       {!session?.user?.roles?.includes('SuperAdministrador') && session?.user?.roles?.includes('Operador') &&
-        <Button className="button primary" onClick={() => setShowForm((value) => !value)}>+ Registrar llamada</Button>}</div>
+        <Button size="lg" onClick={() => setShowForm((value) => !value)}>+ Registrar llamada</Button>}</div>
     {showForm && <Panel title="Nuevo reporte por llamada" eyebrow="Registro telefónico">
       <form className="form-grid" onSubmit={createPhone}>
         <Field label="Institución"><select required value={institutionId} onChange={(e) => { setInstitutionId(e.target.value); setSiteId(''); }}><option value="">Seleccionar</option>
@@ -106,13 +106,13 @@ export function IncidentList() {
         <Field label="Teléfono de quien llamó (opcional)"><input type="tel" maxLength={20} placeholder="Para devolver la llamada" value={callerContact} onChange={(e) => setCallerContact(e.target.value)} /></Field>
         <Field label="Latitud (opcional)"><input type="number" step="any" value={latitude} onChange={(e) => setLatitude(e.target.value)} /></Field>
         <Field label="Longitud (opcional)"><input type="number" step="any" value={longitude} onChange={(e) => setLongitude(e.target.value)} /></Field>
-        <Notice kind="error">{error}</Notice><FormActions busy={creating} onCancel={()=>setShowForm(false)} cancelLabel="Cancelar registro"><Button disabled={creating} className="button primary">{creating ? 'Enviando reporte…' : 'Guardar reporte'}</Button></FormActions>
+        <Notice kind="error">{error}</Notice><FormActions busy={creating} onCancel={()=>setShowForm(false)} cancelLabel="Cancelar registro"><Button disabled={creating} size="lg">{creating ? 'Enviando reporte…' : 'Guardar reporte'}</Button></FormActions>
       </form></Panel>}
-    <Panel title="Reportes visibles" eyebrow="Bandeja" action={<Button className="button ghost" disabled={incidents.loading} onClick={incidents.reload}>{incidents.loading ? 'Actualizando…' : 'Actualizar'}</Button>}>
+    <Panel title="Reportes visibles" eyebrow="Bandeja" action={<Button variant="secondary" size="lg" disabled={incidents.loading} onClick={incidents.reload}>{incidents.loading ? 'Actualizando…' : 'Actualizar'}</Button>}>
       <p>{session?.user?.roles?.includes('SuperAdministrador')
         ? 'Vista de supervisión: solo consulta.'
         : 'Se actualiza cada 15 segundos.'}</p>
-      {(status || districtId || searchParams.get('from') || searchParams.get('to') || exception) && <Button className="button secondary" onClick={() => { setSearchParams({}); setException(false); }}>Quitar filtros y ver reportes recientes</Button>}
+      {(status || districtId || searchParams.get('from') || searchParams.get('to') || exception) && <Button variant="outline" size="lg" onClick={() => { setSearchParams({}); setException(false); }}>Quitar filtros y ver reportes recientes</Button>}
       <FilterBar label="Filtros de incidentes"><Field label="Buscar reporte"><input type="search" value={search} placeholder="Referencia, categoría o descripción" onChange={event=>{setSearch(event.target.value);setPage(1);}}/></Field><DistrictField value={districtId} onChange={setDistrictId} /><Field label="Estado"><select value={status} onChange={(e) => setStatus(e.target.value)}><option value="">Todos</option><option value="in_progress">En atención (asignados o en curso)</option>{statuses.map((item) => <option key={item} value={item}>{statusLabels[item]}</option>)}</select></Field>
         <Field label="Prioridad del listado"><select value={priorityFilter} onChange={event=>{setPriorityFilter(event.target.value);setPage(1);}}><option value="">Todas las prioridades</option>{Object.entries(priorityLabels).map(([code,label])=><option key={code} value={code}>{label}</option>)}</select></Field><label className="check"><input type="checkbox" checked={exception} onChange={(e) => setException(e.target.checked)} /> Sin receptor institucional</label></FilterBar>
       {incidents.data && incidents.error && <Notice kind="error">No se pudo actualizar. Se conserva la última información recibida. {incidents.error}</Notice>}
@@ -253,7 +253,7 @@ function IncidentWorkspace({ id }) {
   return <div className="page-stack">
     <Link className="text-link" to="/incidentes">← Volver a bandeja</Link>
     <div className="page-intro with-action"><div><span className="eyebrow">Detalle operativo</span><h1>{incident?.reference ?? 'Incidente'}</h1></div>
-      <Button className="button ghost" disabled={operations.refreshing} onClick={() => operations.reload()}>Actualizar</Button>
+      <Button variant="secondary" size="lg" disabled={operations.refreshing} onClick={() => operations.reload()}>Actualizar</Button>
     </div>
     {operations.lastUpdated && <small>Última actualización · {friendlyDate(operations.lastUpdated)}{operations.refreshing && ' · Actualizando…'}</small>}
     {Object.entries(operations.errors).map(([key, message]) => <Notice kind="error" key={key}>No se pudo actualizar {({ detail: 'el reporte', assignments: 'las asignaciones', history: 'el historial' })[key]}. {message}</Notice>)}
@@ -286,7 +286,7 @@ function IncidentWorkspace({ id }) {
         <div className="panel-heading">
           <h2 id="incident-control-title">Control · Verificar y priorizar</h2>
           {lastSaved === 'verification' && <span className="saved-badge" role="status">✓ Verificación guardada</span>}
-          <Button className="button ghost" aria-expanded={controlOpen} aria-controls="incident-control" onClick={() => setControlOpen((value) => !value)}>{controlOpen ? 'Replegar control' : 'Abrir control'}</Button>
+          <Button variant="secondary" size="lg" aria-expanded={controlOpen} aria-controls="incident-control" onClick={() => setControlOpen((value) => !value)}>{controlOpen ? 'Replegar control' : 'Abrir control'}</Button>
         </div>
         <div id="incident-control" hidden={!controlOpen}>
           <p>Registra qué comprobaste y define la prioridad. La verificación no envía recursos.</p>
@@ -303,23 +303,23 @@ function IncidentWorkspace({ id }) {
               <option value="" disabled>Sin prioridad informada</option>{Object.entries(priorityLabels).map(([value, label]) => <option key={value} value={value}>{label}</option>)}
             </select></Field>
             <Field label="Motivo"><input placeholder="Describe qué comprobaste y por qué elegiste este resultado" required maxLength={1000} value={note} onChange={(event) => setNote(event.target.value)} /></Field>
-            <div className="incident-control-actions"><Button type="button" className="button ghost" disabled={controlPending} onClick={()=>{setVerification(null);setPriority(null);setNote('');setControlOpen(false);}}>Cancelar verificación</Button>
-              <Button className={`button ${lastSaved === 'verification' ? 'saved' : 'secondary'}`} disabled={controlPending}>Guardar verificación</Button>
-              {incident.status === 'reported' && <Button type="button" className="button ghost" disabled={controlPending} onClick={() => perform('startVerification', `/ops/incidents/${id}/status`, { status: 'verifying', note }, { method: 'PATCH', collapse: true })}>Iniciar verificación</Button>}
+            <div className="incident-control-actions"><Button type="button" variant="secondary" size="lg" disabled={controlPending} onClick={()=>{setVerification(null);setPriority(null);setNote('');setControlOpen(false);}}>Cancelar verificación</Button>
+              <Button variant={lastSaved === 'verification' ? 'outline' : 'outline'} size="lg" className={lastSaved === 'verification' ? 'saved' : undefined} disabled={controlPending}>Guardar verificación</Button>
+              {incident.status === 'reported' && <Button type="button" variant="secondary" size="lg" disabled={controlPending} onClick={() => perform('startVerification', `/ops/incidents/${id}/status`, { status: 'verifying', note }, { method: 'PATCH', collapse: true })}>Iniciar verificación</Button>}
             </div>
           </form>
         </div>
       </section>
       <Panel title="Derivación sugerida" eyebrow="Cobertura y reglas">
         <Notice kind="error">{suggestions.error}</Notice>
-        {suggestions.error && <Button className="button ghost" onClick={suggestions.reload}>Reintentar sugerencias</Button>}
+        {suggestions.error && <Button variant="secondary" size="lg" onClick={suggestions.reload}>Reintentar sugerencias</Button>}
         {suggestions.data?.routing?.exception && <Notice kind="warn">{routingReasonLabels[suggestions.data.routing.reason] ?? 'No se identificó una sede con personal receptor.'} El reporte conserva su estado; no se creó una asignación automática.</Notice>}
         {suggestions.data?.routing?.status === 'partial' && <Notice kind="warn">Hay receptor para parte de las instituciones indicadas, pero falta cobertura o personal en otra. El reporte conserva su estado y no se creó una asignación automática.
           <ul>{suggestions.data.routing.targets.filter((target) => target.status === 'unavailable').map((target) => <li key={target.institutionType}>{institutionTypeLabels[target.institutionType] ?? target.institutionType}: {routingReasonLabels[target.reason] ?? 'Sin receptor elegible.'}</li>)}</ul>
         </Notice>}
         {!session?.user?.roles?.includes('SuperAdministrador') && suggestions.data?.exception && <Notice kind="warn">No hay una sede candidata para tu institución en la ubicación del reporte.</Notice>}
         <Notice kind="error">{sites.error || institutions.error}</Notice>
-        {(sites.error || institutions.error) && <Button className="button ghost" onClick={() => Promise.all([sites.reload(), institutions.reload()])}>Reintentar sedes</Button>}
+        {(sites.error || institutions.error) && <Button variant="secondary" size="lg" onClick={() => Promise.all([sites.reload(), institutions.reload()])}>Reintentar sedes</Button>}
         {canDispatch ? <div className="dispatch-layout">
           <div className="dispatch-suggestions">
             <div className="suggestions">{(suggestions.data?.suggestions ?? []).map((item) => <Button key={item.siteId} className="suggestion" aria-pressed={siteId === item.siteId} onClick={() => chooseSite(item.siteId)}>
@@ -337,16 +337,16 @@ function IncidentWorkspace({ id }) {
                 <option value="">{siteId && !selectedOperators ? 'Cargando operadores…' : 'Operador pendiente'}</option>{(selectedOperators?.data ?? []).map((user) => <option key={user.id} value={user.id}>{user.name}</option>)}
               </select></Field>
             </div>
-            {selectedOperators?.error && <Notice kind="error">{selectedOperators.error} <Button type="button" className="text-button" onClick={() => operators.retry(siteId)}>Reintentar operadores</Button></Notice>}
+            {selectedOperators?.error && <Notice kind="error">{selectedOperators.error} <Button type="button" variant="ghost" size="sm" onClick={() => operators.retry(siteId)}>Reintentar operadores</Button></Notice>}
             {selectedOperators && !selectedOperators.error && selectedOperators.data.length === 0 && <p>Esta sede no tiene operadores activos. Puedes confirmar con operador pendiente.</p>}
             {!recommended && <Field label="Motivo de corrección"><textarea required maxLength={1000} value={reason} onChange={(event) => setReason(event.target.value)} /></Field>}
             {siteId && <div className="dispatch-resource-picker">
-              <Button type="button" className="button ghost" aria-expanded={resourcesOpen} onClick={() => setResourcesOpen(!resourcesOpen)}>{resourcesOpen ? 'Replegar recursos' : 'Elegir unidades y personal'}</Button>
+              <Button type="button" variant="secondary" size="lg" aria-expanded={resourcesOpen} onClick={() => setResourcesOpen(!resourcesOpen)}>{resourcesOpen ? 'Replegar recursos' : 'Elegir unidades y personal'}</Button>
               {resourcesOpen && <>
               <strong>Recursos de la sede (opcionales)</strong><p>Los recursos ocupados no pueden seleccionarse. El servidor comprueba su disponibilidad otra vez al confirmar.</p>
               {(units.loading || people.loading) && <p role="status">Actualizando disponibilidad…</p>}
               <Notice kind="error">{units.error || people.error}</Notice>
-              <Button type="button" className="text-button" onClick={() => Promise.all([units.reload(), people.reload()])}>Actualizar disponibilidad</Button>
+              <Button type="button" variant="ghost" size="sm" onClick={() => Promise.all([units.reload(), people.reload()])}>Actualizar disponibilidad</Button>
               <fieldset disabled={pending.dispatch || units.loading || people.loading}><legend>Unidades</legend>
                 {(units.data ?? []).filter(unit => unit.siteId === siteId).map(unit => <label className="resource-choice" key={unit.id}>
                   <input type="checkbox" checked={unitIds.includes(unit.id)} disabled={unit.status !== 'available'} onChange={event => setUnitIds(current => event.target.checked ? [...current, unit.id] : current.filter(id => id !== unit.id))} />
@@ -363,7 +363,7 @@ function IncidentWorkspace({ id }) {
               </fieldset>
               </>}
             </div>}
-            <div className="dispatch-actions"><Button type="button" className="button secondary" disabled={pending.dispatch || !siteId} onClick={()=>chooseSite('')}>Limpiar selección</Button><Button className={`button ${lastSaved === 'dispatch' ? 'saved' : 'primary'}`} disabled={pending.dispatch || !siteId || assignments.some((item) => item.siteId === siteId) || ((unitIds.length > 0 || personnelIds.length > 0) && (units.loading || people.loading || Boolean(units.error || people.error)))}>Confirmar asignación</Button></div>
+            <div className="dispatch-actions"><Button type="button" variant="outline" size="lg" disabled={pending.dispatch || !siteId} onClick={()=>chooseSite('')}>Limpiar selección</Button><Button variant={lastSaved === 'dispatch' ? 'outline' : 'default'} size="lg" className={lastSaved === 'dispatch' ? 'saved' : undefined} disabled={pending.dispatch || !siteId || assignments.some((item) => item.siteId === siteId) || ((unitIds.length > 0 || personnelIds.length > 0) && (units.loading || people.loading || Boolean(units.error || people.error)))}>Confirmar asignación</Button></div>
           </form>
         </div> : <p>{session?.user?.roles?.includes('SuperAdministrador') ? 'Vista de supervisión. La atención y el despacho corresponden a las instituciones autorizadas.' : 'El incidente está finalizado.'}</p>}
       </Panel>
@@ -378,7 +378,7 @@ function IncidentWorkspace({ id }) {
           <p>{assignment.operatorUserId ? operator?.data.find((person) => person.id === assignment.operatorUserId)?.name ?? (operator ? 'Operador no disponible' : 'Cargando operador…') : 'Operador pendiente'}</p>
           <small>Asignada · {friendlyDate(assignment.assignedAt)}</small>
           {assignment.closedAt && <small>Cerrada · {friendlyDate(assignment.closedAt)}</small>}
-          {!session?.user?.roles?.includes('SuperAdministrador') && nextStatus[assignment.status] && <Button className="button secondary" disabled={pending[assignment.id]} onClick={() => perform(assignment.id, `/ops/incidents/${id}/status`, { assignmentId: assignment.id, status: nextStatus[assignment.status], note: note || `Paso a ${statusLabels[nextStatus[assignment.status]]}` }, { method: 'PATCH' })}>Pasar a {statusLabels[nextStatus[assignment.status]]}</Button>}
+          {!session?.user?.roles?.includes('SuperAdministrador') && nextStatus[assignment.status] && <Button variant="outline" size="lg" disabled={pending[assignment.id]} onClick={() => perform(assignment.id, `/ops/incidents/${id}/status`, { assignmentId: assignment.id, status: nextStatus[assignment.status], note: note || `Paso a ${statusLabels[nextStatus[assignment.status]]}` }, { method: 'PATCH' })}>Pasar a {statusLabels[nextStatus[assignment.status]]}</Button>}
         </article>;
       })}</div> : <Empty>Este incidente todavía no tiene asignaciones visibles.</Empty>}
     </Panel>

@@ -9,9 +9,6 @@ import Notifications from './Notifications';
 import AccountMenu from './AccountMenu';
 import NavigationIcon from './NavigationIcon';
 import './style.css';
-import './panel-theme.css';
-import './admin-patterns.css';
-import './modern-theme.css';
 import SectionHeader from './components/layout/SectionHeader';
 import { ErrorBoundaryContent } from './ui';
 
@@ -65,7 +62,7 @@ function Shell({ children }) {
     {superAdmin ? sections.map(([section, items]) => <div key={section}><div className="sidebar-label">{section}</div><nav aria-label={section}>{items.map(([path, label]) => <NavLink key={path} to={path} end={path === '/'} title={label} className={({ isActive }) => `nav-item ${isActive ? 'active' : ''}`}><span className="nav-icon"><NavigationIcon path={path} /></span><span className="nav-label">{label}</span></NavLink>)}</nav></div>) : <><div className="sidebar-label">PLATAFORMA</div><nav aria-label="Navegación principal">{links.filter(([, , , roles]) => hasRole(session, ...roles)).map(([path, icon, label]) => <NavLink key={path} to={path} end={path === '/'} title={label} className={({ isActive }) => `nav-item ${isActive ? 'active' : ''}`}><span className="nav-icon"><NavigationIcon path={path} /></span><span className="nav-label">{label}</span></NavLink>)}</nav></>}
     <div className="sidebar-footer"><div className="pilot">Gestión de incidencias</div><small>Ayacucho · Acceso institucional</small></div></aside>
     {navigationOpen && <Button type="button" className="admin-nav-backdrop" aria-label="Cerrar navegación" onClick={()=>setNavigationOpen(false)}/>}
-    <div className="main-area"><header className="topbar"><Button type="button" className="button secondary admin-nav-toggle" aria-label={navigationOpen ? 'Cerrar menú' : 'Abrir menú'} aria-expanded={navigationOpen} aria-controls="admin-navigation" onClick={()=>setNavigationOpen(!navigationOpen)}><svg width="20" height="20" viewBox="0 0 24 24" stroke="currentColor" strokeWidth="2" fill="none" aria-hidden="true"><path d="M4 6h16M4 12h16M4 18h16"/></svg>Menú</Button><SectionHeader collapsed={collapsed} onToggle={()=>setCollapsed(!collapsed)}/><div className="topbar-actions"><Notifications /><AccountMenu /></div></header><main id="admin-main" tabIndex={-1}>{children}</main></div>
+    <div className="main-area"><header className="topbar"><Button type="button" variant="outline" size="lg" className="admin-nav-toggle" aria-label={navigationOpen ? 'Cerrar menú' : 'Abrir menú'} aria-expanded={navigationOpen} aria-controls="admin-navigation" onClick={()=>setNavigationOpen(!navigationOpen)}><svg width="20" height="20" viewBox="0 0 24 24" stroke="currentColor" strokeWidth="2" fill="none" aria-hidden="true"><path d="M4 6h16M4 12h16M4 18h16"/></svg>Menú</Button><SectionHeader collapsed={collapsed} onToggle={()=>setCollapsed(!collapsed)}/><div className="topbar-actions"><Notifications /><AccountMenu /></div></header><main id="admin-main" tabIndex={-1}>{children}</main></div>
   </div>;
 }
 
@@ -83,7 +80,7 @@ function AppRoutes() {
     <Route path="/sedes" element={secure(['SuperAdministrador'], <Organization mode="sites" />)} />
     <Route path="/cuentas" element={secure(['SuperAdministrador'], <Organization mode="accounts" />)} />
     <Route path="/auditoria" element={secure(['SuperAdministrador'], <History key="audit" audit />)} />
-    <Route path="/configuracion" element={secure(['SuperAdministrador'], <div className="page-stack"><header className="page-intro"><h1>Configuración</h1><p>Administración del sistema</p></header><section className="configuration-summary"><h2>Configuración técnica</h2><p>Los parámetros de conexión, almacenamiento y seguridad se administran en el servidor. Este panel no permite editarlos.</p><Link className="button secondary" to="/perfil">Ir a Mi cuenta y seguridad</Link></section></div>)} />
+    <Route path="/configuracion" element={secure(['SuperAdministrador'], <div className="page-stack"><header className="page-intro"><h1>Configuración</h1><p>Administración del sistema</p></header><section className="configuration-summary"><h2>Configuración técnica</h2><p>Los parámetros de conexión, almacenamiento y seguridad se administran en el servidor. Este panel no permite editarlos.</p><Button asChild variant="outline" size="lg"><Link to="/perfil">Ir a Mi cuenta y seguridad</Link></Button></section></div>)} />
     <Route path="/unidades" element={secure(administrative, <Resources kind="units" />)} />
     <Route path="/personal" element={secure(administrative, <Resources kind="personnel" />)} />
     <Route path="/directorio" element={secure(administrative, <Directory />)} />

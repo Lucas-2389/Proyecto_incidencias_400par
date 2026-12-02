@@ -100,8 +100,8 @@ export default function History({ audit = false }) {
         </select></Field>
       </FilterBar>
       <details><summary>Referencia técnica opcional</summary><Field label="Identificador del registro"><input value={filters.entityId} onChange={(event) => update('entityId', event.target.value)} /></Field></details>
-      <div className="actions"><Button className="button ghost" onClick={() => { setFilters({...emptyFilters,entityType:audit?'':'incident'}); setDates({ from: '', to: '' }); setPage({ offset: 0, snapshotId: null }); }}>Limpiar filtros</Button>
-        <Button className="button ghost" disabled={history.loading} onClick={() => {
+      <div className="actions"><Button variant="secondary" size="lg" onClick={() => { setFilters({...emptyFilters,entityType:audit?'':'incident'}); setDates({ from: '', to: '' }); setPage({ offset: 0, snapshotId: null }); }}>Limpiar filtros</Button>
+        <Button variant="secondary" size="lg" disabled={history.loading} onClick={() => {
           if (!dates.from && !dates.to) setDefaultRange(currentRange(7));
           setPage({ offset: 0, snapshotId: null }); history.reload();
         }}>Actualizar historial</Button></div>
@@ -113,9 +113,9 @@ export default function History({ audit = false }) {
           {key:'scope',label:'Ámbito',render:event=>[event.institutionName,event.siteName,event.districtName].filter(Boolean).join(' · ')||'Ámbito del evento no disponible'},
           {key:'details',label:'Detalle',render:event=><details><summary>Ver cambio</summary><Changes event={event} institutions={institutions.data??[]} sites={sites.data??[]} districts={districts.data??[]}/>{event.districtSource==='current_record'&&<p>El distrito se obtuvo del registro actual.</p>}<details><summary>Referencia técnica</summary><code>{event.action} · {event.entityId} · {event.actorUserId||'Sistema'}</code></details></details>}
         ]}/>
-        <div className="actions"><Button className="button ghost" disabled={page.offset === 0} onClick={() => setPage({ offset: Math.max(0, page.offset - 25), snapshotId: page.snapshotId ?? history.meta.snapshotId })}>Anterior</Button>
+        <div className="actions"><Button variant="secondary" size="lg" disabled={page.offset === 0} onClick={() => setPage({ offset: Math.max(0, page.offset - 25), snapshotId: page.snapshotId ?? history.meta.snapshotId })}>Anterior</Button>
           <span>Página {Math.floor(page.offset / 25) + 1} · {history.data?.length ?? 0} eventos</span>
-          <Button className="button ghost" disabled={!history.meta.hasMore || page.offset >= 10000} onClick={() => setPage({ offset: page.offset + 25, snapshotId: page.snapshotId ?? history.meta.snapshotId })}>Siguiente</Button></div>
+          <Button variant="secondary" size="lg" disabled={!history.meta.hasMore || page.offset >= 10000} onClick={() => setPage({ offset: page.offset + 25, snapshotId: page.snapshotId ?? history.meta.snapshotId })}>Siguiente</Button></div>
       </ErrorBoundaryContent>
     </Panel>
   </div>;

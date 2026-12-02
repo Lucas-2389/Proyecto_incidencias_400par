@@ -31,8 +31,8 @@ export default function ReferralFlow({ incidentId }) {
   return <Panel title="Centrales de derivación" eyebrow="Coordinación institucional">
     <p>Las centrales reciben una solicitud separada cuando falta una sede local elegible. Aceptar una derivación asigna el incidente a la sede receptora, sin despachar unidades automáticamente.</p>
     <Notice kind="error">{error || referrals.error}</Notice><Notice kind="success">{notice}</Notice>
-    {referrals.error && <Button type="button" className="button ghost" onClick={referrals.reload}>Reintentar</Button>}
-    {!superAdmin && <Button type="button" className="button secondary" disabled={busy} onClick={prepare}>Buscar derivaciones pendientes</Button>}
+    {referrals.error && <Button type="button" variant="secondary" size="lg" onClick={referrals.reload}>Reintentar</Button>}
+    {!superAdmin && <Button type="button" variant="outline" size="lg" disabled={busy} onClick={prepare}>Buscar derivaciones pendientes</Button>}
     {referrals.loading && !referrals.data ? <p role="status">Cargando derivaciones…</p>
       : referrals.data?.length ? <div className="referral-list">{referrals.data.map((item) => <article className="referral-card" key={item.id}>
         <div className="row-between"><strong>{institutions[item.institutionType] ?? item.institutionType} · {item.districtName}</strong><Pill tone={item.status === 'rejected' ? 'warn' : item.status === 'accepted' ? 'success' : 'neutral'}>{statuses[item.status] ?? item.status}</Pill></div>
@@ -50,13 +50,13 @@ export default function ReferralFlow({ incidentId }) {
             {item.destinationOptions.map((site) => <option key={site.siteId} value={site.siteId}>{site.siteName}</option>)}
           </select></Field>
           <Field label="Motivo de derivación"><textarea required maxLength={1000} value={reason[item.id] || ''} onChange={(event) => setReason((value) => ({ ...value, [item.id]: event.target.value }))} /></Field>
-          <Button className="button primary" disabled={busy}>Enviar derivación</Button>
+          <Button size="lg" disabled={busy}>Enviar derivación</Button>
         </form>}
         {!superAdmin && item.status === 'pending_center' && !item.destinationOptions?.length && <Notice kind="warn">No hay una sede activa con personal autorizado en este distrito.</Notice>}
         {!superAdmin && item.status === 'sent' && <div className="referral-decision">
           <Field label="Motivo si se rechaza"><input maxLength={1000} value={reason[item.id] || ''} onChange={(event) => setReason((value) => ({ ...value, [item.id]: event.target.value }))} /></Field>
-          <Button type="button" className="button primary" disabled={busy} onClick={() => act(`/ops/incidents/${incidentId}/referrals/${item.id}/decision`, 'PATCH', { decision: 'accept' }, 'Derivación aceptada. La sede puede continuar con una asignación operativa explícita.')}>Aceptar derivación</Button>
-          <Button type="button" className="button ghost" disabled={busy || !reason[item.id]?.trim()} onClick={() => act(`/ops/incidents/${incidentId}/referrals/${item.id}/decision`, 'PATCH', { decision: 'reject', reason: reason[item.id] }, 'Derivación rechazada con motivo registrado.')}>Rechazar con motivo</Button>
+          <Button type="button" size="lg" disabled={busy} onClick={() => act(`/ops/incidents/${incidentId}/referrals/${item.id}/decision`, 'PATCH', { decision: 'accept' }, 'Derivación aceptada. La sede puede continuar con una asignación operativa explícita.')}>Aceptar derivación</Button>
+          <Button type="button" variant="secondary" size="lg" disabled={busy || !reason[item.id]?.trim()} onClick={() => act(`/ops/incidents/${incidentId}/referrals/${item.id}/decision`, 'PATCH', { decision: 'reject', reason: reason[item.id] }, 'Derivación rechazada con motivo registrado.')}>Rechazar con motivo</Button>
         </div>}
         {item.history?.length > 0 && <details><summary>Historial de derivación</summary><ol>{item.history.map((entry, index) => <li key={`${entry.eventType}-${index}`}>{statuses[entry.newStatus] ?? entry.newStatus} · {friendlyDate(entry.createdAt)}{entry.actorName ? ` · ${entry.actorName}` : ''}{entry.reason ? ` · ${entry.reason}` : ''}</li>)}</ol></details>}
       </article>)}</div> : <Empty>Aún no hay derivaciones para este reporte. Solo se crean si falta un receptor local y hay una central configurada en el distrito.</Empty>}
