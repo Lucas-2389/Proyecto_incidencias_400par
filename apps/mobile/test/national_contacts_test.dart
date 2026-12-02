@@ -135,4 +135,11 @@ void main() {
     expect(find.text('Aviso general'), findsOneWidget);
     expect(find.text('Aviso Carmen Alto'), findsOneWidget);
   });
+
+  test('el respaldo sin conexión incluye los seis números nacionales oficiales', () {
+    final phones = nationalContactsFallback.map((item) => item['phone']).toList();
+    expect(phones, containsAll(['105', '116', '106', '100', '110', '115']));
+    expect(phones.toSet().length, phones.length);
+    expect(nationalContactsFallback.every((item) => item['scope'] == 'national'), isTrue);
+  });
 }

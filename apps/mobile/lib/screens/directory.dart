@@ -15,13 +15,7 @@ class DirectoryScreen extends StatefulWidget {
 class _DirectoryScreenState extends State<DirectoryScreen> {
   final search = TextEditingController();
   final cache = NationalContactsCache();
-  static const fallback = <Map<String, dynamic>>[
-    {'name': 'Policía Nacional', 'phone': '105', 'scope': 'national'},
-    {'name': 'Bomberos', 'phone': '116', 'scope': 'national'},
-    {'name': 'SAMU', 'phone': '106', 'scope': 'national'},
-    {'name': 'Línea 100', 'phone': '100', 'scope': 'national'},
-  ];
-  List<Map<String, dynamic>> nationals = fallback;
+  List<Map<String, dynamic>> nationals = nationalContactsFallback;
   List<Map<String, dynamic>> locals = [];
   int? districtId;
   bool loading = true;

@@ -1,6 +1,18 @@
 import 'dart:convert';
 import 'package:shared_preferences/shared_preferences.dart';
 
+/// Números nacionales de respaldo para la primera apertura sin Internet.
+/// Fuente: páginas oficiales de gob.pe (PNP, Municipalidad de Huamanga y MIMP),
+/// consultadas el 02/12/2026; ver docs/03-validacion/FUENTES_OFICIALES.md.
+const nationalContactsFallback = <Map<String, dynamic>>[
+  {'name': 'Policía Nacional', 'phone': '105', 'scope': 'national'},
+  {'name': 'Bomberos', 'phone': '116', 'scope': 'national'},
+  {'name': 'SAMU', 'phone': '106', 'scope': 'national'},
+  {'name': 'Línea 100', 'phone': '100', 'scope': 'national'},
+  {'name': 'Policía de Carreteras', 'phone': '110', 'scope': 'national'},
+  {'name': 'Defensa Civil', 'phone': '115', 'scope': 'national'},
+];
+
 class NationalContactsCache {
   NationalContactsCache({Future<SharedPreferences> Function()? loadPreferences})
     : _loadPreferences = loadPreferences ?? SharedPreferences.getInstance;
