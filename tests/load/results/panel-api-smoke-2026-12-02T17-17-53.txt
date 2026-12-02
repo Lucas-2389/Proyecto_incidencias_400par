@@ -1,0 +1,24 @@
+Prueba: panel-api · perfil: smoke
+Solicitudes: 146 (4.8/s)
+Errores HTTP: 0.00 %
+Checks correctos: 100.00 %
+Latencia: media 8.8 ms · p(90) 24.5 ms · p(95) 27.7 ms · máx 244.8 ms
+Usuarios virtuales máximos: 2
+
+Latencia p(95) por endpoint:
+  ops_incidents: 32.0 ms
+  ops_stats: 8.8 ms
+  notifications: 4.4 ms
+  ops_map_sites: 5.1 ms
+  ops_map: 5.1 ms
+
+Umbrales:
+  OK    http_req_duration{endpoint:ops_map_sites} p(95)<800
+  OK    checks rate>0.99
+  OK    http_req_duration{endpoint:ops_map} p(95)<800
+  OK    http_req_failed rate<0.01
+  OK    http_req_duration p(95)<800
+  OK    http_req_duration p(99)<1500
+  OK    http_req_duration{endpoint:ops_incidents} p(95)<1200
+  OK    http_req_duration{endpoint:ops_stats} p(95)<800
+  OK    http_req_duration{endpoint:notifications} p(95)<800
