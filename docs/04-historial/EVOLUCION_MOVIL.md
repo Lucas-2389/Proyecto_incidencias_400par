@@ -37,7 +37,7 @@ El panel conserva login, validación de cuenta activa, contraseña con hash, JWT
 - GET privado como invitado responde 401; el permiso de evidencia no permite lectura ni cruce de reportes.
 - Flutter analyze/test, prueba remota invitado, backend test, React test/build y git diff --check. Registrar resultados reales al cerrar.
 
-Guías vigentes: apps/mobile/README.md y docs/USER_GUIDE.md. Los registros de pruebas anteriores conservan su valor histórico y no describen necesariamente la interfaz actual.
+Guías vigentes: apps/mobile/README.md y docs/02-guias/USUARIOS.md. Los registros de pruebas anteriores conservan su valor histórico y no describen necesariamente la interfaz actual.
 
 ### Validación ejecutada — 2026-10-09
 

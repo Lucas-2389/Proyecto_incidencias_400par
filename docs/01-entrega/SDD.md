@@ -3,7 +3,7 @@
 ## Plataforma de gestión de incidencias
 
 Universidad Nacional de San Cristóbal de Huamanga · Ingeniería de Sistemas · Arquitectura de Software
-Versión documental: 1.2 · Actualización: 21 de noviembre de 2026 · Organización inicial: 20 de octubre de 2026
+Versión documental: 1.3 · Actualización: 2 de diciembre de 2026 · Organización inicial: 20 de octubre de 2026
 Estado: preparado para revisión académica; diseño contrastado con el código versionado, sin nueva certificación del servicio remoto.
 
 ## Contenido
@@ -15,7 +15,8 @@ Estado: preparado para revisión académica; diseño contrastado con el código 
 5. Diseño de interfaz de usuario
 6. Seguridad y decisiones de diseño
 7. Despliegue y límites de evolución
-8. Referencias y trazabilidad
+8. Desarrollo guiado por especificaciones (OpenSpec)
+9. Referencias y trazabilidad
 
 ## 1. Introducción y alcance técnico
 
@@ -294,11 +295,13 @@ Se recuperan rutas administrativas de Unidades y Personal, edición en formulari
 
 La asignación sigue admitiendo únicamente sede y operador; opcionalmente permite seleccionar recursos. El listado de personal añade `available`, calculado a partir de actividad y ausencia de reservas no liberadas. Las unidades y personas ocupadas se deshabilitan en la interfaz; la reserva real sigue validándose mediante los bloqueos y transacciones existentes. Esta propiedad no constituye una reserva ni elimina posibles conflictos concurrentes.
 
-## 8. Referencias y trazabilidad
+### 7.6 Sistema visual del panel
 
 Preparación visual para publicación: se retiran las leyendas globales fijas de demostración del pie y se conserva la identificación individual de los ejemplos. La capa de sedes excluye `isDemo=true` por defecto; su inclusión exige una opción explícita de consulta. No hay borrado de registros ni conversión de ejemplos a datos reales. Los colores de selección y navegación se unifican en azul; éxito, advertencia, prioridad y tipo de entidad conservan significado semántico independiente.
 
 Sistema visual compartido (19 de noviembre de 2026): `apps/admin/src/panel-theme.css` centraliza tipografía Helvetica/Arial, acento #002FA7, superficies #FFFFFF/#F7F7F8, reglas #C4CEDE y contraste de formularios/tablas. Se importa después de los estilos funcionales y conserva las prioridades, avisos y métricas semánticas existentes. El alcance incluye presentación, acceso, navegación, dashboard, incidentes, mapa, instituciones, recursos, directorio, historial y perfil. No modifica API, permisos ni modelos de datos. Foco visible, estados de interacción y diseño adaptable se aplican a componentes comunes. Se conserva la navegación sticky y el mapa con capas bajo demanda.
+
+Consolidación visual (2 de diciembre de 2026): las hojas `panel-theme.css`, `admin-patterns.css`, `modern-theme.css` y `site-editor.css` se fusionaron en `apps/admin/src/style.css`, en el mismo orden de cascada y separadas por secciones; se retiraron 130 reglas sin uso. Los tokens de shadcn/ui (`--primary`, `--border`, `--muted`, `--sidebar`, etc.) definen la paleta única: acento #002FA7, texto #14213D y lienzo #F3F5F9. Los botones usan las variantes de shadcn (`default`, `outline`, `secondary`, `ghost`, `destructive`) en lugar de clases `.button` propias, que solo permanecen en la portada pública. Tipografía: DM Sans y Manrope.
 
 ### 7.7 Registro documental y evaluación de referencias
 
@@ -322,6 +325,92 @@ Diseño visual del historial: se aplica la guía local `frontend-design` instala
 
 Mejora del dashboard (19 de noviembre de 2026): las métricas son enlaces accesibles con estados hover, foco y pulsación. Conservan periodo y distrito al abrir la bandeja. El filtro `status=in_progress` de la API agrupa assigned, en_route y attending antes de paginar y mantiene el control de ámbito; no constituye un nuevo estado persistido. Cerrados usa closed y la tarjeta de tiempo abre las atenciones del periodo, sin prometer un informe estadístico adicional. La bandeja lee sus filtros desde la URL. Las tarjetas usan fondos suaves diferenciados y bordes visibles sin depender solo del color para comunicar su propósito.
 
+### 7.8 Actualización visual ciudadana Android 1.0.5+6
+
+`apps/mobile/lib/core/app_theme.dart` centraliza el tema Material 3, acento #002FA7, superficies #FFFFFF/#F7F7F8, bordes #C4CEDE, controles de al menos 48 px y foco visible. Inicio prioriza Crear reporte y contactos; el formulario incorpora una guía de cuatro pasos sin añadir requisitos de sesión. `ScreenIntro` y `MessageCard` comparten jerarquía visual en las pantallas. El mapa público mantiene sus permisos y posiciones aproximadas; grupos coincidentes muestran capas y contador, y la acción Centrar zona recupera el encuadre territorial. Esta actualización no publica las referencias institucionales autenticadas ni amplía acceso a fotos o reportes privados. La API de producción permanece centralizada en `core/config.dart` y se conserva la configuración local por ambiente.
+
+## 8. Desarrollo guiado por especificaciones (OpenSpec)
+
+### 8.1 Enfoque
+
+El sistema se construye con desarrollo guiado por especificaciones (*spec-driven development*) mediante OpenSpec 1.14 (`openspec/config.yaml`, `schema: spec-driven`). Ningún cambio funcional se implementa sin una especificación previa que defina el comportamiento esperado con requisitos normativos (DEBE) y escenarios verificables *Dado / Cuando / Entonces*. Este SDD resume el diseño resultante; las especificaciones de OpenSpec son la fuente verificable de cada comportamiento.
+
+### 8.2 Estructura de artefactos
+
+```text
+openspec/
+  specs/<capacidad>/spec.md       Comportamiento vigente del sistema (fuente de verdad)
+  changes/<cambio>/
+    proposal.md                   Problema, motivación y alcance
+    design.md                     Decisiones técnicas y alternativas descartadas
+    tasks.md                      Tareas de implementación y verificación [ ] / [x]
+    specs/<capacidad>/spec.md     Requisitos añadidos, modificados o retirados (delta)
+  changes/archive/AAAA-MM-DD-<cambio>/   Cambios terminados, conservados para trazabilidad
+```
+
+### 8.3 Ciclo de un cambio
+
+| Paso | Artefacto o comando | Resultado |
+| --- | --- | --- |
+| 1. Proponer | `proposal.md` | Problema y alcance acordados antes de programar. |
+| 2. Especificar | `specs/<capacidad>/spec.md` del cambio | Requisitos y escenarios que luego se convierten en pruebas. |
+| 3. Diseñar | `design.md` | Decisiones de arquitectura, datos e interfaz. |
+| 4. Implementar | `tasks.md` | Código, migraciones y pruebas; cada tarea se marca al completarse. |
+| 5. Validar | `openspec validate --all` | Formato y consistencia de specs y cambios. |
+| 6. Archivar | `openspec archive <cambio>` | El delta se fusiona en `openspec/specs/` y el cambio pasa a `archive/`. |
+
+Al archivar un cambio se actualiza la sección correspondiente de este SDD; así el documento académico y las especificaciones permanecen alineados.
+
+### 8.4 Capacidades especificadas
+
+Estado al 2 de diciembre de 2026: 17 capacidades y 108 requisitos vigentes; `openspec validate --all` aprueba 18 de 18 elementos.
+
+| Capacidad | Alcance | Requisitos | Secciones del SDD |
+| --- | --- | --- | --- |
+| [`admin-dashboard`](../../openspec/specs/admin-dashboard/spec.md) | Indicadores y bandeja reciente del panel | 7 | 5 |
+| [`admin-incident-detail`](../../openspec/specs/admin-incident-detail/spec.md) | Detalle, verificación y atención del incidente | 7 | 4, 5 |
+| [`admin-navigation`](../../openspec/specs/admin-navigation/spec.md) | Menú por rol y rutas del panel | 4 | 5 |
+| [`audit-trail`](../../openspec/specs/audit-trail/spec.md) | Historial de cambios y auditoría | 5 | 3, 6 |
+| [`citizen-mobile`](../../openspec/specs/citizen-mobile/spec.md) | App Android: reporte, perfil, Mis reportes | 17 | 4, 5 |
+| [`database-connectivity`](../../openspec/specs/database-connectivity/spec.md) | Conexión MySQL, TLS y diagnóstico | 7 | 2, 7 |
+| [`emergency-directory`](../../openspec/specs/emergency-directory/spec.md) | Contactos de emergencia públicos | 4 | 4 |
+| [`incident-dispatch`](../../openspec/specs/incident-dispatch/spec.md) | Enrutamiento y asignación a sedes | 11 | 4 |
+| [`incident-reporting`](../../openspec/specs/incident-reporting/spec.md) | Registro del reporte ciudadano | 3 | 3, 4 |
+| [`institutional-organization`](../../openspec/specs/institutional-organization/spec.md) | Instituciones, sedes y cuentas | 7 | 3, 4 |
+| [`institutional-profile`](../../openspec/specs/institutional-profile/spec.md) | Perfil y contraseña institucional | 5 | 5, 6 |
+| [`local-development-environment`](../../openspec/specs/local-development-environment/spec.md) | Entorno local reproducible | 5 | 7 |
+| [`medical-triage`](../../openspec/specs/medical-triage/spec.md) | Triage rápido del reporte | 8 | 3, 4 |
+| [`operational-incident-map`](../../openspec/specs/operational-incident-map/spec.md) | Mapa operativo del panel | 6 | 4, 5 |
+| [`production-api-runtime`](../../openspec/specs/production-api-runtime/spec.md) | API en producción (HTTPS, CORS, caché) | 3 | 6, 7 |
+| [`public-incident-map`](../../openspec/specs/public-incident-map/spec.md) | Mapa público con posiciones aproximadas | 4 | 4, 6 |
+| [`territorial-coverage`](../../openspec/specs/territorial-coverage/spec.md) | Distritos y zonas de cobertura | 5 | 3, 4 |
+
+### 8.5 Historial de cambios archivados
+
+| Archivado | Cambio | Contenido |
+| --- | --- | --- |
+| 2026-10-05 | `close-iteration-0` | Entorno local y conectividad MySQL |
+| 2026-11-15 | `domain-institutions-catalogs-and-triage` | Instituciones, catálogos, triage y despacho |
+| 2026-11-16 | `citizen-mobile-identity-and-tracking` | Identidad ciudadana y seguimiento |
+| 2026-11-16 | `citizen-profile-and-session` | Perfil y sesión ciudadana |
+| 2026-11-17 | `admin-dashboard-and-profile` | Dashboard, detalle, navegación y perfil |
+| 2026-11-17 | `admin-dispatch-operations-and-cleanup` | Operación de despacho y mapa operativo |
+| 2026-11-18 | `metropolitan-territory-and-admin-clarity` | Territorio metropolitano, auditoría y directorio |
+| 2026-12-02 | `mobile-report-triage-and-map` | Reporte móvil con triage y mapa público |
+| 2026-12-02 | `prepare-v1-deployment` | Configuración de la API para producción |
+
+### 8.6 Cambios activos
+
+| Cambio | Estado | Pendiente |
+| --- | --- | --- |
+| `operational-mvp` | 104 de 105 tareas | 12.3: recorrido E2E Android → API → MySQL → panel → Android con GPS, foto, despacho, mapa y auditoría, con evidencia registrada. Sus deltas (identidad y acceso, ciclo de vida, evidencias, recursos, alertas, consola institucional) se fusionarán en `openspec/specs/` al archivarlo. |
+
+### 8.7 De la especificación a la prueba
+
+Cada escenario de una spec se verifica con pruebas automatizadas: `node --test` en la API (unitarias y de integración con MySQL aislado), Vitest y Testing Library en el panel, y `flutter test` en la app. GitHub Actions (`.github/workflows/ci.yml`) ejecuta estas suites, el contrato OpenAPI y la compilación Android en cada push y pull request a `main`.
+
+## 9. Referencias y trazabilidad
+
 - [SRS: requisitos y reglas](SRS.md), con identificadores RF/RNF/RN conservados.
 - [Plan y verificación](PLAN_Y_VERIFICACION.md): gestión del trabajo y evidencia, fuera del SDD.
 - [Contrato OpenAPI](../../packages/contracts/openapi.yaml), [migraciones](../../apps/api/migrations/README.md) y [backend](../../apps/api/README.md): fuentes contrastadas con este diseño.
@@ -329,7 +418,3 @@ Mejora del dashboard (19 de noviembre de 2026): las métricas son enlaces accesi
 - [Antecedente SDD v0.1](../04-historial/SDD_ORIGINAL_v0.1.md) y [evolución móvil](../04-historial/EVOLUCION_MOVIL.md): antecedentes históricos, no instrucciones vigentes.
 
 Este documento no declara conformidad certificada con un estándar externo ni aprobación académica; se organiza como descripción técnica separada de requisitos y tareas.
-
-### Actualización visual ciudadana Android 1.0.5+6
-
-`apps/mobile/lib/core/app_theme.dart` centraliza el tema Material 3, acento #002FA7, superficies #FFFFFF/#F7F7F8, bordes #C4CEDE, controles de al menos 48 px y foco visible. Inicio prioriza Crear reporte y contactos; el formulario incorpora una guía de cuatro pasos sin añadir requisitos de sesión. `ScreenIntro` y `MessageCard` comparten jerarquía visual en las pantallas. El mapa público mantiene sus permisos y posiciones aproximadas; grupos coincidentes muestran capas y contador, y la acción Centrar zona recupera el encuadre territorial. Esta actualización no publica las referencias institucionales autenticadas ni amplía acceso a fotos o reportes privados. La API de producción permanece centralizada en `core/config.dart` y se conserva la configuración local por ambiente.

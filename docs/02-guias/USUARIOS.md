@@ -4,6 +4,8 @@
 
 Panel institucional: https://gestionincidencias.cfd/login
 
+Para desarrollar en otra computadora, usar el panel local `http://127.0.0.1:5173/login` después de [preparar el entorno](COLABORACION.md). Sus cuentas y datos pertenecen a la base local y son independientes del servicio publicado.
+
 Las cuentas siguientes son DEMO. La contraseña es la definida al ejecutar el seed correspondiente; solicitarla al responsable por un canal privado. No está en Git, no se incluye en esta guía y no se debe volver a sembrar la base para intentar corregir un login.
 
 | Perfil | Cuenta de ejemplo | Uso |
@@ -14,7 +16,7 @@ Las cuentas siguientes son DEMO. La contraseña es la definida al ejecutar el se
 | Administración SAMU | `admin-samu@demo.invalid` | Gestión institucional de SAMU. |
 | Administración Bomberos | `admin-bomberos@demo.invalid` | Gestión institucional de Bomberos. |
 | Operación institucional | `operator-municipalidad@demo.invalid`, `operator-pnp@demo.invalid`, `operator-samu@demo.invalid`, `operator-bomberos@demo.invalid` | Atención operativa limitada por institución y sede. |
-| Ciudadano (Android) | Sin cuenta | Reporte preliminar, foto opcional, referencia de recepción y contactos. La cuenta ciudadana anterior se conserva en la API, fuera de la navegación actual. |
+| Ciudadano (Android) | Invitado o cuenta ciudadana propia | Puede reportar sin cuenta. Perfil permite registrarse, ingresar y consultar Mis reportes con sesión activa. |
 
 Los permisos se comprueban en la API. La visibilidad de un menú no concede acceso a información de otra institución. Las cuentas disponibles dependen del seed aplicado a la base del ambiente elegido.
 
@@ -22,12 +24,12 @@ Los permisos se comprueban en la API. La visibilidad de un menú no concede acce
 
 | Módulo | Qué permite revisar o hacer |
 | --- | --- |
-| Dashboard | Resumen de actividad y acceso a incidentes recientes. |
+| Dashboard | Indicadores e incidentes recientes del distrito seleccionado y del ámbito autorizado. |
 | Incidentes | Bandeja, detalle, evidencias, atención, asignaciones y cambios de estado autorizados. |
-| Mapa | Ubicación operativa de reportes con pictogramas, filtros por tipo y distrito y fechas opcionales. |
-| Instituciones | Organización y sedes; SuperAdministrador gestiona el ámbito global. |
-| Directorio | Contactos de emergencia administrados por el ámbito autorizado. |
-| Historial | Eventos de auditoría según institución y sede. |
+| Mapa | Ubicación operativa de reportes y sedes, con filtros y límites distritales referenciales del INEI. |
+| Instituciones | Sedes agrupadas por institución, distrito y cuentas individuales con acceso por sede. |
+| Contactos de emergencia | Teléfonos nacionales y locales publicados para la app ciudadana. Conserva la ruta `/directorio`. |
+| Historial | Quién cambió qué, valores anteriores y nuevos disponibles, búsqueda, filtros y páginas de eventos autorizados. |
 | Campana | Avisos internos y acceso al incidente relacionado. |
 
 Operadores acceden a Dashboard, Incidentes y Mapa. Administradores acceden también a los módulos administrativos según su ámbito. El ciudadano utiliza la app Android.
@@ -54,6 +56,16 @@ Cada tarjeta de **Asignaciones visibles** identifica institución, sede, operado
 
 La vista se actualiza cada 15 segundos mientras la pestaña está visible y permite actualizar manualmente. Ante un conflicto con otra sesión, revisar los datos recargados antes de confirmar de nuevo. Una confirmación guardada seguida de un error de lectura permite reintentar **Actualizar**. El historial identifica las sedes de las asignaciones visibles para la cuenta.
 
+### Territorio, cuentas, contactos e historial
+
+Los selectores territoriales utilizan Ayacucho, Carmen Alto, San Juan Bautista, Jesús Nazareno y Andrés Avelino Cáceres Dorregaray. El distrito del incidente se calcula mediante su ubicación. En los mapas se destaca y encuadra el distrito seleccionado, incluso cuando carece de reportes. La app publica ubicaciones aproximadas, por lo que un marcador cercano a una frontera puede aparecer visualmente al otro lado del contorno.
+
+En **Instituciones**, guardar una sede ofrece **Crear usuario para esta sede**. Completar nombre, correo, contraseña inicial de 12 a 128 caracteres y rol autorizado. Si falla el alta del usuario, el mensaje **Sede creada. Usuario pendiente** permite reintentar sobre la sede guardada. Cada persona utiliza su cuenta individual. El superadministrador crea operadores y administradores institucionales y cada administrador institucional gestiona operadores de las sedes autorizadas. Las cuentas con varios ámbitos requieren permiso sobre todos los ámbitos afectados por una edición global.
+
+En **Contactos de emergencia**, elegir ámbito, distrito, institución y sede opcional. Editar o desactivar un teléfono actualiza su siguiente consulta pública. La app permite seleccionar distrito por nombre y mantiene la última lista nacional confirmada para uso sin conexión, con fecha de actualización. La primera apertura sin Internet utiliza los números nacionales de respaldo.
+
+En **Historial**, periodo, distrito e institución también delimitan los indicadores operativos. Acción, sede, tipo y búsqueda se aplican al listado de eventos. **Ver cambio** muestra los campos disponibles y **Referencia técnica** conserva los identificadores para soporte. Un evento antiguo puede carecer de datos anteriores o de nombres recuperables. El promedio de asignación mide los minutos desde el registro hasta cada asignación visible de los incidentes del periodo.
+
 ## Recorrido de demostración
 
 1. Instalar el APK descrito en [la guía móvil](../../apps/mobile/README.md). Producción conecta a Render sin depender del PC.
@@ -62,7 +74,7 @@ La vista se actualiza cada 15 segundos mientras la pestaña está visible y perm
 4. Enviar y conservar la referencia. Adjuntar una foto de prueba sin datos personales. Si falta conexión, distinguir el envío pendiente de la confirmación del servidor.
 5. Entrar al panel con la institución que corresponda al reporte y su cobertura. Revisar **Incidentes**, detalle, foto y ubicación. Un incidente fuera de cobertura puede no aparecer para esa cuenta.
 6. Asignar directamente una sede y, si corresponde, su operador. Agregar otras sedes autorizadas y avanzar cada atención mediante sus tarjetas. Revisar los avisos y el historial autorizado.
-7. Conservar la referencia de recepción en Android. Revisar Alertas y Contactos sin cuenta. El estado privado se consulta desde el panel institucional autorizado; el mapa público entrega datos agregados.
+7. Conservar la referencia de recepción en Android. Revisar Alertas y Contactos sin cuenta. Con sesión ciudadana, abrir Mis reportes para consultar el seguimiento propio. El mapa público muestra posiciones aproximadas y excluye información sensible; el panel aplica los permisos institucionales.
 
 La subida de foto y el flujo HTTP se probaron contra Render. La comprobación física de cámara, galería, GPS y recorrido completo Android → panel → Android debe registrarse por separado; no equivale a la suite automatizada.
 
@@ -78,9 +90,9 @@ La subida de foto y el flujo HTTP se probaron contra Render. La comprobación f�
 
 No publicar capturas con datos personales, tokens o contraseñas. Todos los casos DEMO son ficticios y no deben provocar un despacho real.
 
-## Interacción recuperada sobre la versión colaborativa
+## Uso del panel por módulo
 
-El panel comparte ahora bordes definidos, tipografía consistente y azul para acciones. Las prioridades y avisos mantienen sus colores y etiquetas. Puedes recorrer botones y enlaces con Tab; el foco muestra un contorno visible. Las tablas anchas permiten desplazamiento horizontal dentro de su bloque en celular, conservando la página y el menú dentro de la pantalla.
+El panel usa componentes shadcn/ui con una paleta única: azul para acciones, bordes definidos y tipografía consistente. Las prioridades y avisos mantienen sus colores y etiquetas. Puedes recorrer botones y enlaces con Tab; el foco muestra un contorno visible. Las tablas anchas permiten desplazamiento horizontal dentro de su bloque en celular, conservando la página y el menú dentro de la pantalla.
 
 En el dashboard, pulsa Incidentes para abrir los reportes del periodo, En atención para consultar asignados/en camino/en atención, o Cerrados para ver sus cierres. Se conserva el distrito seleccionado y los últimos siete días consultados. La tarjeta de tiempo muestra el promedio y enlaza a las atenciones del periodo. Los bordes se resaltan con mouse o foco de teclado.
 
@@ -91,3 +103,24 @@ En el dashboard, pulsa Incidentes para abrir los reportes del periodo, En atenci
 - **Atención:** elegir sede y operador como antes. Elegir unidades y personal despliega una selección opcional; los ocupados aparecen deshabilitados. Si otro usuario los reserva antes, la API rechaza la operación e informa el conflicto.
 - **Verificación:** iniciar indica revisión en curso; guardar registra la conclusión y prioridad. Motivo explica qué se comprobó. Estas acciones no envían unidades. Se muestra una confirmación al guardar.
 - **Cerrar sesión:** abrir el menú de cuenta, pulsar Cerrar sesión y confirmar; Continuar trabajando cancela. Se mantienen Mi perfil y Cambiar contraseña.
+
+## Iniciar los servidores locales
+
+Para preparar otra computadora por primera vez, seguir [la guía de colaboración](COLABORACION.md): configuración privada, dependencias, migraciones, carga territorial y cuentas DEMO. La tabla siguiente corresponde al arranque diario después de esa preparación. Ejecutar desde la raíz del repositorio y mantener API y panel en terminales distintas.
+
+| Servicio | Comando | Comprobación |
+| --- | --- | --- |
+| MySQL | `docker compose up -d mysql` | Esperar `healthy` en `docker compose ps`. |
+| Backend | `npm.cmd start --prefix apps/api` | `Invoke-RestMethod 'http://127.0.0.1:3000/api/health/database'`. |
+| Panel web | `npm.cmd run dev --prefix apps/admin -- --strictPort` | Abrir `http://127.0.0.1:5173/login`. |
+| App móvil USB | `powershell -ExecutionPolicy Bypass -File .\scripts\run-mobile-local.ps1` | Teléfono con depuración autorizada y API activa. El script prepara el túnel e inicia Flutter. |
+
+Las cuentas y contraseñas locales son las de la propia base, no las del servicio publicado. Ctrl+C detiene API, Vite o Flutter. `docker compose stop mysql` detiene MySQL conservando los datos.
+
+| Conexión | URL en Flutter | Requisito |
+|---|---|---|
+| Por USB | `http://127.0.0.1:3000/api/v1` | Ejecutar `adb reverse tcp:3000 tcp:3000` |
+| Emulador Android estándar | `http://10.0.2.2:3000/api/v1` | API activa en el host; ejecutar Flutter con `APP_ENV=development`. |
+| Por Wi-Fi | Por ejemplo, `http://192.168.1.25:3000/api/v1` | Usar la IP real del equipo, compartir red y permitir acceso al backend mediante el firewall |
+
+Las conexiones móviles locales requieren `APP_ENV=development` y la URL correspondiente. Sin túnel, `127.0.0.1` se refiere al teléfono. Cambiar los argumentos `--dart-define` requiere detener y volver a ejecutar Flutter; el script USB ya configura ambos valores.
