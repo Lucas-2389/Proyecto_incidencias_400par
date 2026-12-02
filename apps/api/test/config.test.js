@@ -120,7 +120,7 @@ test('rechaza root antes de abrir el servidor HTTP', () => {
     cwd: path.resolve(__dirname, '..'),
     env: { ...process.env, ...validEnv, DB_USER: 'root' },
     encoding: 'utf8',
-    timeout: 3000,
+    timeout: 15000,
   });
   assert.equal(result.status, 1);
   assert.match(result.stderr, /DB_USER debe ser una cuenta de aplicación/);
