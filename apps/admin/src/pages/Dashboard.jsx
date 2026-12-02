@@ -1,14 +1,20 @@
 import { DataTable } from '@/components/shared/DataTable';
-import { useState } from 'react';
+import { useMemo, useState } from 'react';
 import { Link } from 'react-router-dom';
+import { Clock3, Siren } from 'lucide-react';
 import { currentRange } from '../config';
 import { queryString } from '../api/client';
-import { Empty, ErrorBoundaryContent, Panel, Pill, StateBadge, useRemote } from '../ui';
-import { statusLabels } from '../incidentLabels';
+import { ErrorBoundaryContent, Panel, StateBadge, useRemote } from '../ui';
+import { priorityLabels, statusLabels } from '../incidentLabels';
 import PriorityBadge from '../PriorityBadge';
 import DistrictField from '../DistrictField';
 import { FilterBar } from '../AdminUI';
 import { useSession } from '../session';
+
+// Etapas reales del ciclo de vida, en orden: la franja muestra dónde está cada incidente.
+const STAGES = ['reported', 'verifying', 'assigned', 'en_route', 'attending', 'resolved', 'closed'];
+const PRIORITIES = ['critical', 'high', 'normal', 'low'];
+const limaDay = value => new Date(value).toLocaleDateString('en-CA', { timeZone: 'America/Lima' });
 
 export default function Dashboard() {
   const { session } = useSession();
@@ -18,29 +24,104 @@ export default function Dashboard() {
   const filters = queryString({ ...range, districtId });
   const stats = useRemote(`/ops/stats${filters}`);
   const incidents = useRemote(`/ops/incidents${filters}`);
+  const byStatus = stats.data?.byStatus ?? {};
   const total = stats.data?.total ?? 0;
-  return <div className="page-stack">
-    <div className="page-intro"><span className="eyebrow">Vista general</span><h1>{supervision ? 'Supervisión global' : 'Centro de operaciones'}</h1></div>
-    <FilterBar label="Territorio del dashboard"><DistrictField value={districtId} onChange={setDistrictId}/><p className="admin-period-note">Últimos siete días · Hora de Perú</p></FilterBar>
+  const inProgress = (byStatus.assigned ?? 0) + (byStatus.en_route ?? 0) + (byStatus.attending ?? 0);
+  const urgentOpen = (incidents.data ?? []).filter(item => ['critical', 'high'].includes(item.priority) && !['resolved', 'closed'].includes(item.status)).length;
+
+  return <div className="page-stack dashboard-page">
+    <header className="page-intro dashboard-intro">
+      <h1>{supervision ? 'Supervisión global' : 'Centro de operaciones'}</h1>
+      <p>Situación de los últimos siete días, en hora de Perú.</p>
+    </header>
+    <FilterBar label="Territorio del dashboard"><DistrictField value={districtId} onChange={setDistrictId}/></FilterBar>
+
     <ErrorBoundaryContent error={stats.error} loading={stats.loading}>
-      <div className="metric-grid">
-        <Link className="metric metric-link" to={`/incidentes${filters}`}><span>Incidentes</span><strong>{total}</strong><small>Ver reportes del periodo →</small></Link>
-        <Link className="metric metric-link" to={`/incidentes${filters}&status=in_progress`}><span>En atención</span><strong>{(stats.data?.byStatus?.assigned ?? 0) + (stats.data?.byStatus?.en_route ?? 0) + (stats.data?.byStatus?.attending ?? 0)}</strong><small>Ver asignados o en curso →</small></Link>
-        <Link className="metric metric-link" to={`/incidentes${filters}&status=closed`}><span>Cerrados</span><strong>{stats.data?.byStatus?.closed ?? 0}</strong><small>Ver cierres del periodo →</small></Link>
-        <Link className="metric metric-link" to={`/incidentes${filters}&status=in_progress`}><span>Tiempo de asignación</span><strong>{stats.data?.averageAssignmentMinutes == null ? '—' : durationLabel(stats.data.averageAssignmentMinutes)}</strong><small>Promedio · Ver atenciones →</small></Link>
-      </div>
+      <section className="care-route" aria-labelledby="care-route-title">
+        <div className="care-route-head">
+          <h2 id="care-route-title">Ruta de atención</h2>
+          <p>Cada tramo es una etapa; su ancho muestra cuántos incidentes hay en ella.</p>
+        </div>
+        <ol className="care-route-track">
+          {STAGES.map(stage => {
+            const count = byStatus[stage] ?? 0;
+            return <li key={stage} data-stage={stage} data-empty={count === 0 || undefined} style={{ flexGrow: count || 0.35 }}>
+              <Link to={`/incidentes${filters}&status=${stage}`} aria-label={`${count} ${statusLabels[stage]}`}>
+                <strong>{count}</strong><span>{statusLabels[stage]}</span>
+              </Link>
+            </li>;
+          })}
+        </ol>
+        <div className="care-route-summary">
+          <Link className="summary-link" to={`/incidentes${filters}`}>Incidentes <strong>{total}</strong></Link>
+          <Link className="summary-link" to={`/incidentes${filters}&status=in_progress`}>En atención <strong>{inProgress}</strong></Link>
+          <Link className="summary-link" to={`/incidentes${filters}&status=closed`}>Cerrados <strong>{byStatus.closed ?? 0}</strong></Link>
+          <span className="summary-note"><Clock3 aria-hidden="true"/>Asignación promedio <strong>{durationLabel(stats.data?.averageAssignmentMinutes)}</strong></span>
+          {urgentOpen > 0 && <span className="summary-alert"><Siren aria-hidden="true"/>{urgentOpen} {urgentOpen === 1 ? 'urgente sin cerrar' : 'urgentes sin cerrar'}</span>}
+        </div>
+      </section>
     </ErrorBoundaryContent>
-    <Panel title="Incidentes recientes" eyebrow="Bandeja" action={<Link className="text-link" to="/incidentes">Ver todos →</Link>}>
-      <ErrorBoundaryContent error={incidents.error} loading={incidents.loading}>
-        <DataTable label="Incidentes recientes" rows={(incidents.data??[]).slice(0,6)} pageSize={6} empty="No hay incidentes recientes." columns={[
- {key:'reference',label:'Incidente',render:item=><Link className="incident-list-link" to={`/incidentes/${item.id}`}><strong>{item.categoryName?.trim()||'Categoría no disponible'}</strong><small>{item.reference}</small></Link>},
- {key:'status',label:'Estado',render:item=><StateBadge status={item.status}>{statusLabels[item.status]??'Estado por confirmar'}</StateBadge>},
- {key:'priority',label:'Prioridad',render:item=><PriorityBadge priority={item.priority} unknownLabel="Por confirmar"/>},
- {key:'action',label:'Seguimiento',render:item=><Link className="text-link" to={`/incidentes/${item.id}`}>Abrir detalle</Link>}
- ]}/>
-      </ErrorBoundaryContent>
-    </Panel>
+
+    <div className="dashboard-columns">
+      <Panel title="Reportes por día">
+        {incidents.error
+          ? <p className="chart-empty">El gráfico aparecerá cuando la bandeja vuelva a cargar.</p>
+          : <ErrorBoundaryContent loading={incidents.loading}><DailyChart incidents={incidents.data ?? []} range={range}/></ErrorBoundaryContent>}
+      </Panel>
+      <Panel title="Incidentes recientes" action={<Link className="text-link" to="/incidentes">Ver todos</Link>}>
+        <ErrorBoundaryContent error={incidents.error} loading={incidents.loading}>
+          <DataTable label="Incidentes recientes" rows={(incidents.data ?? []).slice(0, 6)} pageSize={6} empty="No hay incidentes recientes." columns={[
+            { key: 'reference', label: 'Incidente', render: item => <Link className="incident-list-link" to={`/incidentes/${item.id}`}><strong>{item.categoryName?.trim() || 'Categoría no disponible'}</strong><small>{item.reference}</small></Link> },
+            { key: 'status', label: 'Estado', render: item => <StateBadge status={item.status}>{statusLabels[item.status] ?? 'Estado por confirmar'}</StateBadge> },
+            { key: 'priority', label: 'Prioridad', render: item => <PriorityBadge priority={item.priority} unknownLabel="Por confirmar"/> },
+          ]}/>
+        </ErrorBoundaryContent>
+      </Panel>
+    </div>
   </div>;
 }
 
-function durationLabel(minutes){if(minutes==null)return '—';const seconds=Math.round(Number(minutes)*60);return seconds<60?`${seconds} s`:seconds<3600?`${Math.floor(seconds/60)} min ${seconds%60?`${seconds%60} s`:''}`.trim():`${Math.floor(seconds/3600)} h ${Math.round((seconds%3600)/60)} min`;}
+function DailyChart({ incidents, range }) {
+  const days = useMemo(() => {
+    const end = new Date(range.to);
+    const list = Array.from({ length: 7 }, (_, index) => {
+      const date = new Date(end.getTime() - (6 - index) * 86400000);
+      return { key: limaDay(date), label: date.toLocaleDateString('es-PE', { weekday: 'short', day: 'numeric', timeZone: 'America/Lima' }), counts: {}, total: 0 };
+    });
+    const byKey = new Map(list.map(day => [day.key, day]));
+    for (const item of incidents) {
+      const day = item.createdAt && byKey.get(limaDay(item.createdAt));
+      if (!day) continue;
+      const priority = PRIORITIES.includes(item.priority) ? item.priority : 'unknown';
+      day.counts[priority] = (day.counts[priority] ?? 0) + 1;
+      day.total += 1;
+    }
+    return list;
+  }, [incidents, range.to]);
+  const max = Math.max(1, ...days.map(day => day.total));
+  if (!days.some(day => day.total)) return <p className="chart-empty">Sin reportes en los últimos siete días.</p>;
+  return <figure className="daily-chart">
+    <ol className="daily-bars">
+      {days.map(day => <li key={day.key} aria-label={`${day.label}: ${day.total} ${day.total === 1 ? 'reporte' : 'reportes'}`}>
+        <span className="daily-total">{day.total || ''}</span>
+        <span className="daily-stack" style={{ height: `${(day.total / max) * 100}%` }}>
+          {[...PRIORITIES, 'unknown'].map(priority => day.counts[priority]
+            ? <span key={priority} data-priority={priority} style={{ flexGrow: day.counts[priority] }} title={`${priorityLabels[priority] ?? 'Sin prioridad'}: ${day.counts[priority]}`}/>
+            : null)}
+        </span>
+        <span className="daily-label">{day.label}</span>
+      </li>)}
+    </ol>
+    <figcaption className="daily-legend">
+      {PRIORITIES.map(priority => <span key={priority} data-priority={priority}>{priorityLabels[priority]}</span>)}
+    </figcaption>
+  </figure>;
+}
+
+function durationLabel(minutes) {
+  if (minutes == null) return '—';
+  const seconds = Math.round(Number(minutes) * 60);
+  if (seconds < 60) return `${seconds} s`;
+  if (seconds < 3600) return `${Math.floor(seconds / 60)} min ${seconds % 60 ? `${seconds % 60} s` : ''}`.trim();
+  return `${Math.floor(seconds / 3600)} h ${Math.round((seconds % 3600) / 60)} min`;
+}

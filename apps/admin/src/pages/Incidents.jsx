@@ -2,6 +2,7 @@ import { Table, TableHeader, TableBody, TableRow, TableHead, TableCell } from '@
 import { Button } from '@/components/ui/button';
 import { lazy, Suspense, useEffect, useRef, useState } from 'react';
 import { Link, useNavigate, useParams, useSearchParams } from 'react-router-dom';
+import { toast } from 'sonner';
 import { useSession } from '../session';
 import { priorityLabels, readableEvent, readableValue, sourceLabels, statusLabels, verificationLabels, unitLabels } from '../incidentLabels';
 import { queryString } from '../api/client';
@@ -215,6 +216,7 @@ function IncidentWorkspace({ id }) {
       if (!mounted.current) return;
       setSuccess('Cambio guardado.');
       setLastSaved(key);
+      toast.success(key === 'verification' ? 'Verificación guardada' : key === 'dispatch' ? 'Asignación confirmada' : 'Estado de la atención actualizado');
       if (collapse) setControlOpen(false);
       await operations.reload({ force: true });
       if (mounted.current) await suggestions.reload();

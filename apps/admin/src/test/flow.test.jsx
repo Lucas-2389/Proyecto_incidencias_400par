@@ -83,7 +83,7 @@ it('dashboard conserva el intervalo de consulta tras recibir estadísticas', asy
   fireEvent.change(screen.getByLabelText('Correo institucional'), { target: { value: 'operator@demo.invalid' } });
   fireEvent.change(screen.getByLabelText('Contraseña'), { target: { value: 'test-password' } });
   fireEvent.click(screen.getByRole('button', { name: 'Ingresar' }));
-  await screen.findByText('Promedio · Ver atenciones →');
+  await screen.findByRole('heading', { name: 'Ruta de atención' });
   await new Promise((resolve) => setTimeout(resolve, 100));
   const statsCalls = fetch.mock.calls.filter(([url]) => new URL(url, 'http://test.invalid').pathname.endsWith('/ops/stats'));
   expect(statsCalls.length).toBeLessThanOrEqual(2);

@@ -11,6 +11,7 @@ import NavigationIcon from './NavigationIcon';
 import './style.css';
 import SectionHeader from './components/layout/SectionHeader';
 import { ErrorBoundaryContent } from './ui';
+import { Toaster } from 'sonner';
 
 const IncidentList = lazy(() => import('./pages/Incidents').then(module => ({default:module.IncidentList})));
 const IncidentDetail = lazy(() => import('./pages/Incidents').then(module => ({default:module.IncidentDetail})));
@@ -63,6 +64,7 @@ function Shell({ children }) {
     <div className="sidebar-footer"><div className="pilot">Gestión de incidencias</div><small>Ayacucho · Acceso institucional</small></div></aside>
     {navigationOpen && <Button type="button" className="admin-nav-backdrop" aria-label="Cerrar navegación" onClick={()=>setNavigationOpen(false)}/>}
     <div className="main-area"><header className="topbar"><Button type="button" variant="outline" size="lg" className="admin-nav-toggle" aria-label={navigationOpen ? 'Cerrar menú' : 'Abrir menú'} aria-expanded={navigationOpen} aria-controls="admin-navigation" onClick={()=>setNavigationOpen(!navigationOpen)}><svg width="20" height="20" viewBox="0 0 24 24" stroke="currentColor" strokeWidth="2" fill="none" aria-hidden="true"><path d="M4 6h16M4 12h16M4 18h16"/></svg>Menú</Button><SectionHeader collapsed={collapsed} onToggle={()=>setCollapsed(!collapsed)}/><div className="topbar-actions"><Notifications /><AccountMenu /></div></header><main id="admin-main" tabIndex={-1}>{children}</main></div>
+    <Toaster position="top-right" richColors closeButton duration={3500} />
   </div>;
 }
 

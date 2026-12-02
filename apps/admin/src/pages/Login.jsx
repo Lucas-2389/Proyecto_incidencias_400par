@@ -20,7 +20,15 @@ export default function Login() {
     catch (issue) { setError(issue.message); }
     finally { setBusy(false); }
   }
-  return <div className="login-page modern-login"><aside className="login-context"><ShieldCheck/><span>AYACUCHO</span><h2>Información para decidir.<br/>Coordinación para responder.</h2><p>Centro de operaciones institucional</p><div className="login-institutions">Municipalidad · PNP · SAMU · Bomberos</div></aside><div className="login-card">
+  return <div className="login-page modern-login"><aside className="login-context">
+    <img className="login-art" src={`${import.meta.env.BASE_URL}community-hero-1200.webp`} alt="" />
+    <div className="login-context-copy">
+      <ShieldCheck aria-hidden="true"/>
+      <h2>Información para decidir.<br/>Coordinación para responder.</h2>
+      <p>Municipalidades, PNP, SAMU y Bomberos de Ayacucho siguen cada reporte desde que llega hasta que se cierra.</p>
+      <ol className="login-route" aria-hidden="true">{['reported','verifying','assigned','en_route','attending','resolved','closed'].map(stage => <li key={stage} data-stage={stage}/>)}</ol>
+    </div>
+  </aside><div className="login-card">
     <Link className="text-link login-back" to="/"><ArrowLeft aria-hidden="true"/> Volver al inicio</Link>
     <div className="brand-mark"><img src={`${import.meta.env.BASE_URL}logo.png`} alt="Logo de la plataforma" /></div><span className="eyebrow">Plataforma de gestión de incidencias</span>
     <h1>Centro de operaciones</h1><p>Ingresa con tu cuenta institucional para coordinar la atención</p>

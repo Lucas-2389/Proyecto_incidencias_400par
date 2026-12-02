@@ -78,7 +78,11 @@ export function ErrorBoundaryContent({ error, loading, children, onRetry }) {
   return children;
 }
 
+const INCIDENT_STAGES = ['reported', 'verifying', 'assigned', 'en_route', 'attending', 'resolved', 'closed'];
+
 export function StateBadge({ status, children }) {
+  // Las etapas del incidente usan el mismo color que la ruta de atención del dashboard.
+  if (INCIDENT_STAGES.includes(status)) return <Badge variant="outline" className="pill state-badge" data-stage={status}>{children}</Badge>;
   const tone = ['closed','resolved','available','active','verified'].includes(status) ? 'success'
     : ['assigned','en_route','attending','verifying','pending'].includes(status) ? 'info'
     : ['out_of_service','inactive','false','rejected'].includes(status) ? 'warn' : 'neutral';

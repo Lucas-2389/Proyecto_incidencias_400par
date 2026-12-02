@@ -6510,3 +6510,435 @@ html:has(.site-manager) {
 .site-coordinate-fields[open] .coordinate-chevron {
   transform: rotate(90deg);
 }
+
+/*  ==== Dashboard vivo: ruta de atención, gráfico diario e insignias por estado ====  */
+
+:root {
+  --stage-reported: #64748b;
+  --stage-verifying: #b7791f;
+  --stage-assigned: #5b86d6;
+  --stage-en_route: #2859b7;
+  --stage-attending: #1d3f8f;
+  --stage-resolved: #0f7a8a;
+  --stage-closed: #2f7a52;
+  --priority-critical: #b42318;
+  --priority-high: #c2410c;
+  --priority-normal: #2859b7;
+  --priority-low: #94a3b8;
+  --priority-unknown: #cbd5e1;
+}
+
+.app-shell .dashboard-intro p {
+  margin: 6px 0 0;
+  color: var(--muted-foreground);
+}
+
+.app-shell .care-route {
+  background: var(--card);
+  border: 1px solid var(--border);
+  border-radius: 14px;
+  padding: 22px 24px 18px;
+}
+
+.app-shell .care-route-head {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: baseline;
+  justify-content: space-between;
+  gap: 4px 16px;
+  margin-bottom: 16px;
+}
+
+.app-shell .care-route-head h2 {
+  margin: 0;
+  font-size: 17px;
+}
+
+.app-shell .care-route-head p {
+  margin: 0;
+  font-size: 13px;
+  color: var(--muted-foreground);
+}
+
+.app-shell .care-route-track {
+  display: flex;
+  gap: 4px;
+  margin: 0;
+  padding: 0;
+  list-style: none;
+  min-height: 92px;
+}
+
+.app-shell .care-route-track li {
+  flex-basis: 0;
+  min-width: 78px;
+  transition: flex-grow .5s cubic-bezier(.2, .7, .2, 1);
+}
+
+.app-shell .care-route-track a {
+  display: flex;
+  flex-direction: column;
+  justify-content: space-between;
+  height: 100%;
+  padding: 12px 12px 10px;
+  border-radius: 8px;
+  color: #fff;
+  text-decoration: none;
+  background: var(--stage-color);
+  outline-offset: 3px;
+}
+
+.app-shell .care-route-track li:first-child a {
+  border-radius: 12px 8px 8px 12px;
+}
+
+.app-shell .care-route-track li:last-child a {
+  border-radius: 8px 12px 12px 8px;
+}
+
+.app-shell .care-route-track a:hover {
+  filter: brightness(1.08);
+}
+
+.app-shell .care-route-track strong {
+  font-family: var(--font-heading);
+  font-size: 28px;
+  line-height: 1;
+  font-variant-numeric: tabular-nums;
+}
+
+.app-shell .care-route-track span {
+  font-size: 12px;
+  font-weight: 600;
+  line-height: 1.25;
+}
+
+.app-shell .care-route-track li[data-empty] a {
+  background: color-mix(in oklch, var(--stage-color) 12%, white);
+  color: color-mix(in oklch, var(--stage-color) 75%, black);
+}
+
+.app-shell [data-stage="reported"] { --stage-color: var(--stage-reported); }
+.app-shell [data-stage="verifying"] { --stage-color: var(--stage-verifying); }
+.app-shell [data-stage="assigned"] { --stage-color: var(--stage-assigned); }
+.app-shell [data-stage="en_route"] { --stage-color: var(--stage-en_route); }
+.app-shell [data-stage="attending"] { --stage-color: var(--stage-attending); }
+.app-shell [data-stage="resolved"] { --stage-color: var(--stage-resolved); }
+.app-shell [data-stage="closed"] { --stage-color: var(--stage-closed); }
+
+.app-shell .care-route-summary {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 8px 22px;
+  margin-top: 16px;
+  padding-top: 14px;
+  border-top: 1px solid var(--line-soft);
+  font-size: 14px;
+  color: var(--muted-foreground);
+}
+
+.app-shell .care-route-summary strong {
+  margin-left: 4px;
+  color: var(--foreground);
+  font-variant-numeric: tabular-nums;
+}
+
+.app-shell .summary-link {
+  color: inherit;
+}
+
+.app-shell .summary-link:hover {
+  color: var(--primary);
+}
+
+.app-shell .summary-note,
+.app-shell .summary-alert {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+}
+
+.app-shell .summary-note svg,
+.app-shell .summary-alert svg {
+  width: 16px;
+  height: 16px;
+}
+
+.app-shell .summary-alert {
+  margin-left: auto;
+  padding: 4px 10px;
+  border-radius: 999px;
+  background: color-mix(in oklch, var(--priority-critical) 10%, white);
+  color: var(--priority-critical);
+  font-weight: 600;
+}
+
+.app-shell .dashboard-columns {
+  display: grid;
+  grid-template-columns: minmax(0, 5fr) minmax(0, 7fr);
+  gap: 20px;
+  align-items: start;
+}
+
+.app-shell .daily-chart {
+  margin: 0;
+}
+
+.app-shell .daily-bars {
+  display: grid;
+  grid-template-columns: repeat(7, minmax(0, 1fr));
+  align-items: stretch;
+  gap: 10px;
+  height: 220px;
+  margin: 0;
+  padding: 0 0 4px;
+  list-style: none;
+  border-bottom: 1px solid var(--border);
+}
+
+.app-shell .daily-bars li {
+  display: flex;
+  flex-direction: column;
+  justify-content: flex-end;
+  align-items: center;
+  height: 100%;
+  position: relative;
+}
+
+.app-shell .daily-stack {
+  display: flex;
+  flex-direction: column-reverse;
+  width: min(100%, 34px);
+  min-height: 0;
+  border-radius: 6px 6px 2px 2px;
+  overflow: hidden;
+  transform-origin: bottom;
+  animation: daily-rise .6s cubic-bezier(.2, .7, .2, 1) both;
+}
+
+.app-shell .daily-bars li:nth-child(2) .daily-stack { animation-delay: .04s; }
+.app-shell .daily-bars li:nth-child(3) .daily-stack { animation-delay: .08s; }
+.app-shell .daily-bars li:nth-child(4) .daily-stack { animation-delay: .12s; }
+.app-shell .daily-bars li:nth-child(5) .daily-stack { animation-delay: .16s; }
+.app-shell .daily-bars li:nth-child(6) .daily-stack { animation-delay: .20s; }
+.app-shell .daily-bars li:nth-child(7) .daily-stack { animation-delay: .24s; }
+
+@keyframes daily-rise {
+  from { transform: scaleY(0); }
+  to { transform: scaleY(1); }
+}
+
+.app-shell .daily-stack > span {
+  flex-basis: 0;
+  min-height: 3px;
+}
+
+.app-shell .daily-total {
+  margin-bottom: 4px;
+  font-size: 12px;
+  font-weight: 700;
+  font-variant-numeric: tabular-nums;
+}
+
+.app-shell .daily-label {
+  position: absolute;
+  bottom: -24px;
+  font-size: 12px;
+  color: var(--muted-foreground);
+  white-space: nowrap;
+}
+
+.app-shell .daily-legend {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 6px 14px;
+  margin-top: 34px;
+  font-size: 12px;
+  color: var(--muted-foreground);
+}
+
+.app-shell .daily-legend span {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+}
+
+.app-shell .daily-legend span::before {
+  content: "";
+  width: 10px;
+  height: 10px;
+  border-radius: 3px;
+  background: var(--priority-color);
+}
+
+.app-shell .daily-stack [data-priority="critical"],
+.app-shell .daily-legend [data-priority="critical"] { --priority-color: var(--priority-critical); }
+.app-shell .daily-stack [data-priority="high"],
+.app-shell .daily-legend [data-priority="high"] { --priority-color: var(--priority-high); }
+.app-shell .daily-stack [data-priority="normal"],
+.app-shell .daily-legend [data-priority="normal"] { --priority-color: var(--priority-normal); }
+.app-shell .daily-stack [data-priority="low"],
+.app-shell .daily-legend [data-priority="low"] { --priority-color: var(--priority-low); }
+.app-shell .daily-stack [data-priority="unknown"] { --priority-color: var(--priority-unknown); }
+.app-shell .daily-stack [data-priority] { background: var(--priority-color); }
+
+.app-shell .chart-empty {
+  margin: 0;
+  padding: 48px 0;
+  text-align: center;
+  color: var(--muted-foreground);
+}
+
+/* Insignia de estado: punto con el color de su etapa. */
+.app-shell .state-badge {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  border: 1px solid color-mix(in oklch, var(--stage-color, var(--stage-reported)) 30%, white);
+  background: color-mix(in oklch, var(--stage-color, var(--stage-reported)) 9%, white);
+  color: color-mix(in oklch, var(--stage-color, var(--stage-reported)) 80%, black);
+  font-weight: 600;
+}
+
+.app-shell .state-badge::before {
+  content: "";
+  width: 7px;
+  height: 7px;
+  border-radius: 50%;
+  background: var(--stage-color, var(--stage-reported));
+}
+
+@media (max-width: 1100px) {
+  .app-shell .dashboard-columns {
+    grid-template-columns: 1fr;
+  }
+}
+
+@media (max-width: 720px) {
+  .app-shell .care-route-track {
+    flex-direction: column;
+    min-height: 0;
+  }
+
+  .app-shell .care-route-track li {
+    flex: none !important;
+  }
+
+  .app-shell .care-route-track a,
+  .app-shell .care-route-track li:first-child a,
+  .app-shell .care-route-track li:last-child a {
+    flex-direction: row-reverse;
+    justify-content: space-between;
+    align-items: center;
+    border-radius: 8px;
+  }
+
+  .app-shell .care-route-track strong {
+    font-size: 22px;
+  }
+
+  .app-shell .summary-alert {
+    margin-left: 0;
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .app-shell .care-route-track li,
+  .app-shell .daily-stack {
+    transition: none;
+    animation: none;
+  }
+}
+
+/*  ==== Login con identidad: ilustración y franja de la ruta de atención ====  */
+
+.modern-login .login-context {
+  position: relative;
+  align-self: stretch;
+  justify-self: stretch;
+  max-width: none;
+  min-height: 560px;
+  justify-content: flex-end;
+  overflow: hidden;
+  border-radius: 20px;
+  background: var(--sidebar);
+  color: #fff;
+}
+
+.modern-login .login-art {
+  position: absolute;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+  object-fit: cover;
+  object-position: center 30%;
+  opacity: .55;
+}
+
+.modern-login .login-context::after {
+  content: "";
+  position: absolute;
+  inset: 0;
+  background: linear-gradient(180deg, rgb(20 33 61 / .05) 20%, rgb(20 33 61 / .92) 78%);
+}
+
+.modern-login .login-context-copy {
+  position: relative;
+  z-index: 1;
+  display: flex;
+  flex-direction: column;
+  gap: 16px;
+  max-width: 480px;
+  padding: 40px;
+}
+
+.modern-login .login-context-copy > svg {
+  width: 40px;
+  height: 40px;
+  color: #8fb4ff;
+}
+
+.modern-login .login-context-copy h2 {
+  margin: 0;
+  color: #fff;
+  font-size: 34px;
+  line-height: 1.2;
+  letter-spacing: -.02em;
+}
+
+.modern-login .login-context-copy p {
+  margin: 0;
+  max-width: 42ch;
+  color: rgb(255 255 255 / .82);
+  line-height: 1.55;
+}
+
+.modern-login .login-route {
+  display: flex;
+  gap: 4px;
+  margin: 8px 0 0;
+  padding: 0;
+  list-style: none;
+}
+
+.modern-login .login-route li {
+  flex: 1;
+  height: 6px;
+  border-radius: 3px;
+  background: var(--stage-color);
+}
+
+.modern-login [data-stage="reported"] { --stage-color: var(--stage-reported); }
+.modern-login [data-stage="verifying"] { --stage-color: var(--stage-verifying); }
+.modern-login [data-stage="assigned"] { --stage-color: var(--stage-assigned); }
+.modern-login [data-stage="en_route"] { --stage-color: var(--stage-en_route); }
+.modern-login [data-stage="attending"] { --stage-color: var(--stage-attending); }
+.modern-login [data-stage="resolved"] { --stage-color: var(--stage-resolved); }
+.modern-login [data-stage="closed"] { --stage-color: var(--stage-closed); }
+
+@media (max-width: 900px) {
+  .modern-login .login-context {
+    display: none;
+  }
+}
