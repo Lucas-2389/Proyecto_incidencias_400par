@@ -123,3 +123,91 @@ jobs:
       - name: Integration tests against isolated MySQL
         working-directory: apps/api
         run: node --test --test-concurrency=1 test/*.test.js
+
+  e2e-and-load:
+    # Sistema completo en un MySQL efímero: navegador → panel → API → MySQL, y carga corta con k6.
+    needs: [backend-and-web]
+    runs-on: ubuntu-latest
+    timeout-minutes: 25
+    services:
+      mysql:
+        image: mysql:8.4
+        env:
+          MYSQL_DATABASE: incidencias
+          MYSQL_USER: incidencias_app
+          MYSQL_PASSWORD: ci-test-only-password
+          MYSQL_RANDOM_ROOT_PASSWORD: 'yes'
+        ports:
+          - 3306:3306
+        options: >-
+          --health-cmd="mysqladmin ping -h 127.0.0.1 --silent"
+          --health-interval=10s
+          --health-timeout=5s
+          --health-retries=12
+    env:
+      APP_ENV: development
+      PORT: '3000'
+      DB_HOST: 127.0.0.1
+      DB_PORT: '3306'
+      DB_NAME: incidencias
+      DB_TEST_NAME: incidencias_test
+      DB_USER: incidencias_app
+      DB_PASSWORD: ci-test-only-password
+      DB_SSL: 'false'
+      JWT_SECRET: ci-only-jwt-key-for-isolated-e2e-tests
+      DEMO_PASSWORD: ci-only-demo-password-for-tests
+      E2E_PASSWORD: ci-only-demo-password-for-tests
+      DEV_MAILBOX_DIR: .local/mailbox
+      EVIDENCE_DIR: .local/evidence
+      UPLOAD_CONFIGURATION: local
+      VITE_API_BASE_URL: /api/v1
+      VITE_API_PROXY_TARGET: http://127.0.0.1:3000
+      VITE_OSM_TILE_URL: https://tile.openstreetmap.org/{z}/{x}/{y}.png
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+      - uses: actions/setup-node@v4
+        with:
+          node-version-file: .nvmrc
+          cache: npm
+          cache-dependency-path: |
+            apps/api/package-lock.json
+            apps/admin/package-lock.json
+            tests/e2e/package-lock.json
+      - name: Install locked dependencies
+        run: |
+          npm ci --prefix apps/api --include=dev
+          npm ci --prefix apps/admin --include=dev
+          npm ci --prefix tests/e2e
+      - name: Prepare database (schema, catalogs, territory and DEMO accounts)
+        run: |
+          npm run db:migrate:app --prefix apps/api
+          npm run territory:load:app --prefix apps/api
+          npm run db:seed:demo:app --prefix apps/api
+      - name: Install Chromium for Playwright
+        run: npx --prefix tests/e2e playwright install --with-deps chromium
+      - name: End to End tests (Playwright)
+        run: npm test --prefix tests/e2e
+      - name: Start API for load tests
+        run: |
+          npm start --prefix apps/api > api-ci.log 2>&1 &
+          for attempt in $(seq 1 30); do curl -fsS http://127.0.0.1:3000/api/health && exit 0; sleep 2; done
+          cat api-ci.log; exit 1
+      - uses: grafana/setup-k6-action@v1
+      - name: Load smoke tests (k6)
+        run: |
+          k6 run --quiet -e PROFILE=smoke tests/load/public-api.js
+          k6 run --quiet -e PROFILE=smoke -e K6_EMAIL=superadmin@demo.invalid -e K6_PASSWORD="$DEMO_PASSWORD" tests/load/panel-api.js
+      - name: Keep test reports
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: e2e-and-load-reports
+          path: |
+            tests/e2e/report/
+            tests/e2e/test-results/
+            tests/load/results/*.txt
+            api-ci.log
+          if-no-files-found: ignore
+          retention-days: 14
