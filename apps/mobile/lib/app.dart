@@ -2,6 +2,7 @@ import 'dart:async';
 
 import 'package:connectivity_plus/connectivity_plus.dart';
 import 'package:flutter/material.dart';
+import 'screens/common.dart';
 
 import 'core/api.dart';
 import 'core/app_theme.dart';
@@ -164,6 +165,7 @@ class _CitizenShellState extends State<CitizenShell>
   Widget build(BuildContext context) => Scaffold(
     appBar: AppBar(
       title: Text(titles[selected]),
+      bottom: const PreferredSize(preferredSize: Size.fromHeight(3), child: StageSignature()),
       actions: [
         if (widget.api.signedIn)
           IconButton(tooltip: 'Mis reportes y fotos', icon: const Icon(Icons.photo_library_outlined),

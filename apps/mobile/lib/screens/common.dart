@@ -7,26 +7,34 @@ class ScreenIntro extends StatelessWidget {
     required this.title,
     required this.message,
     required this.icon,
+    this.color = AppColors.blue,
   });
   final String title;
   final String message;
   final IconData icon;
+  final Color color;
   @override
   Widget build(BuildContext context) => Container(
     width: double.infinity,
     margin: const EdgeInsets.only(bottom: 16),
     padding: const EdgeInsets.all(18),
-    decoration: const BoxDecoration(
-      color: Colors.white,
-      border: Border(
-        left: BorderSide(color: AppColors.blue, width: 4),
-        bottom: BorderSide(color: AppColors.line),
+    decoration: BoxDecoration(
+      gradient: LinearGradient(
+        begin: Alignment.topLeft,
+        end: Alignment.bottomRight,
+        colors: [color.withValues(alpha: .14), Colors.white],
       ),
+      borderRadius: BorderRadius.circular(18),
+      border: Border.all(color: color.withValues(alpha: .28)),
     ),
     child: Column(
       crossAxisAlignment: CrossAxisAlignment.start,
       children: [
-        Icon(icon, color: AppColors.blue, size: 30),
+        Container(
+          padding: const EdgeInsets.all(12),
+          decoration: BoxDecoration(color: color, shape: BoxShape.circle),
+          child: Icon(icon, color: Colors.white, size: 26),
+        ),
         const SizedBox(height: 12),
         Text(
           title,
@@ -98,4 +106,28 @@ String? validateContactPhone(String? value) {
     return 'Escribe un teléfono válido o deja el campo vacío';
   }
   return null;
+}
+
+/// Franja con los colores de las siete etapas de atención: la firma visual del sistema.
+class StageSignature extends StatelessWidget {
+  const StageSignature({super.key, this.height = 3, this.gap = 0, this.radius = 0});
+  final double height;
+  final double gap;
+  final double radius;
+  @override
+  Widget build(BuildContext context) => ExcludeSemantics(
+    child: Row(
+      children: [
+        for (final (index, color) in AppColors.stages.indexed) ...[
+          if (index > 0 && gap > 0) SizedBox(width: gap),
+          Expanded(
+            child: Container(
+              height: height,
+              decoration: BoxDecoration(color: color, borderRadius: BorderRadius.circular(radius)),
+            ),
+          ),
+        ],
+      ],
+    ),
+  );
 }

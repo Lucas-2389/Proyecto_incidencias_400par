@@ -93,6 +93,7 @@ void main() {
     expect(find.text('Policía Nacional'), findsOneWidget);
     expect(calls, isEmpty);
     await tester.ensureVisible(find.byTooltip('Llamar al 105'));
+    await tester.pumpAndSettle();
     await tester.tap(find.byTooltip('Llamar al 105'));
     await tester.pumpAndSettle();
     expect(calls.any((call) => (call.arguments as Map)['url'] == 'tel:105'), isTrue);

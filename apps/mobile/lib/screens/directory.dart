@@ -3,6 +3,7 @@ import 'package:url_launcher/url_launcher.dart';
 import '../core/api.dart';
 import '../core/national_contacts_cache.dart';
 import 'common.dart';
+import '../core/app_theme.dart';
 import 'district_selector.dart';
 
 class DirectoryScreen extends StatefulWidget {
@@ -157,6 +158,7 @@ class _DirectoryScreenState extends State<DirectoryScreen> {
                 message:
                     'Toca un teléfono para abrir el marcador y confirmar la llamada.',
                 icon: Icons.phone_in_talk_outlined,
+                color: AppColors.contacts,
               ),
               const SizedBox(height: 16),
               DistrictSelector(

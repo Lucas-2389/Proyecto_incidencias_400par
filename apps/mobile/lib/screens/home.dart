@@ -70,9 +70,15 @@ class _HomeScreenState extends State<HomeScreen> {
             ),
             const SizedBox(height: 22),
             Container(
+              clipBehavior: Clip.antiAlias,
               decoration: BoxDecoration(
-                color: AppColors.blue,
-                borderRadius: BorderRadius.circular(20),
+                gradient: const LinearGradient(
+                  begin: Alignment.topLeft,
+                  end: Alignment.bottomRight,
+                  colors: [Color(0xFF1F4FC9), AppColors.blue, AppColors.navy],
+                ),
+                borderRadius: BorderRadius.circular(22),
+                boxShadow: [BoxShadow(color: AppColors.blue.withValues(alpha: .28), blurRadius: 24, offset: const Offset(0, 10))],
               ),
               child: Padding(
                 padding: const EdgeInsets.all(22),
@@ -120,6 +126,8 @@ class _HomeScreenState extends State<HomeScreen> {
                         side: const BorderSide(color: Colors.white),
                       ),
                     ),
+                    const SizedBox(height: 20),
+                    const StageSignature(height: 5, gap: 4, radius: 3),
                   ],
                 ),
               ),
@@ -142,28 +150,28 @@ class _HomeScreenState extends State<HomeScreen> {
                       Icons.map_rounded,
                       'Ver el mapa',
                       'Ubica los reportes',
-                      AppColors.blue,
+                      AppColors.map,
                       2,
                     ),
                     (
                       Icons.call_rounded,
                       'Buscar ayuda',
                       'Abre los contactos',
-                      AppColors.blue,
+                      AppColors.contacts,
                       3,
                     ),
                     (
                       Icons.notifications_active_rounded,
                       'Ver alertas',
                       'Información vigente',
-                      AppColors.blue,
+                      AppColors.alerts,
                       4,
                     ),
                     (
                       Icons.info_rounded,
                       'Conoce la app',
                       'Reportar es sencillo',
-                      AppColors.blue,
+                      AppColors.info,
                       5,
                     ),
                   ])
@@ -172,10 +180,10 @@ class _HomeScreenState extends State<HomeScreen> {
                           ? constraints.maxWidth
                           : (constraints.maxWidth - 12) / 2,
                       child: Material(
-                        color: action.$4.withValues(alpha: .05),
+                        color: action.$4.withValues(alpha: .08),
                         shape: RoundedRectangleBorder(
                           borderRadius: BorderRadius.circular(18),
-                          side: const BorderSide(color: AppColors.line),
+                          side: BorderSide(color: action.$4.withValues(alpha: .35)),
                         ),
                         child: InkWell(
                           borderRadius: BorderRadius.circular(22),
@@ -190,12 +198,12 @@ class _HomeScreenState extends State<HomeScreen> {
                                 Container(
                                   padding: const EdgeInsets.all(12),
                                   decoration: BoxDecoration(
-                                    color: action.$4.withValues(alpha: .12),
+                                    color: action.$4,
                                     borderRadius: BorderRadius.circular(16),
                                   ),
                                   child: Icon(
                                     action.$1,
-                                    color: action.$4,
+                                    color: Colors.white,
                                     size: 28,
                                   ),
                                 ),

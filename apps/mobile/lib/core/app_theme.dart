@@ -2,9 +2,23 @@ import 'package:flutter/material.dart';
 
 abstract final class AppColors {
   static const blue = Color(0xFF002FA7);
+  static const navy = Color(0xFF14213D);
   static const ink = Color(0xFF142338);
-  static const canvas = Color(0xFFF7F7F8);
+  static const canvas = Color(0xFFF3F5F9);
   static const line = Color(0xFFC4CEDE);
+
+  // Colores por sección, iguales a los del panel institucional.
+  static const map = Color(0xFF0F7A8A);
+  static const contacts = Color(0xFFB7791F);
+  static const alerts = Color(0xFFC2362F);
+  static const info = Color(0xFF5B4BC4);
+  static const report = Color(0xFF002FA7);
+
+  // Etapas de atención, de reportado a cerrado.
+  static const stages = [
+    Color(0xFF64748B), Color(0xFFB7791F), Color(0xFF5B86D6), Color(0xFF2859B7),
+    Color(0xFF1D3F8F), Color(0xFF0F7A8A), Color(0xFF2F7A52),
+  ];
 }
 
 ThemeData citizenTheme() {
