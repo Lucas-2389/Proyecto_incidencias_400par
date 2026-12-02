@@ -6942,3 +6942,153 @@ html:has(.site-manager) {
     display: none;
   }
 }
+
+/*  ==== Etapa del incidente en bandeja y detalle ====  */
+
+.app-shell .status-cell {
+  display: inline-flex;
+  flex-direction: column;
+  align-items: flex-start;
+  gap: 6px;
+}
+
+.app-shell .stage-pips {
+  display: inline-flex;
+  gap: 2px;
+}
+
+.app-shell .stage-pips > span {
+  width: 9px;
+  height: 4px;
+  border-radius: 2px;
+  background: var(--line-soft);
+}
+
+.app-shell .stage-pips > span[data-done] {
+  background: var(--stage-color);
+}
+
+.app-shell .incident-list-row[data-urgency] > td:first-child {
+  box-shadow: inset 3px 0 0 var(--urgency-color);
+}
+
+.app-shell .incident-list-row[data-urgency="critical"] { --urgency-color: var(--priority-critical); }
+.app-shell .incident-list-row[data-urgency="high"] { --urgency-color: var(--priority-high); }
+
+.app-shell .stage-rail {
+  padding: 16px 20px 14px;
+  background: var(--card);
+  border: 1px solid var(--border);
+  border-radius: 14px;
+}
+
+.app-shell .stage-rail ol {
+  display: grid;
+  grid-template-columns: repeat(7, minmax(0, 1fr));
+  gap: 6px;
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+
+.app-shell .stage-rail li {
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+  min-width: 0;
+}
+
+.app-shell .stage-rail-bar {
+  height: 8px;
+  border-radius: 4px;
+  background: var(--line-soft);
+}
+
+.app-shell .stage-rail li[data-state="done"] .stage-rail-bar {
+  background: color-mix(in oklch, var(--stage-color) 55%, white);
+}
+
+.app-shell .stage-rail li[data-state="current"] .stage-rail-bar {
+  background: var(--stage-color);
+  box-shadow: 0 0 0 3px color-mix(in oklch, var(--stage-color) 22%, white);
+}
+
+.app-shell .stage-rail-label {
+  font-size: 12px;
+  line-height: 1.3;
+  color: var(--muted-foreground);
+}
+
+.app-shell .stage-rail li[data-state="current"] .stage-rail-label {
+  color: var(--foreground);
+  font-weight: 700;
+}
+
+@media (max-width: 720px) {
+  .app-shell .stage-rail ol {
+    gap: 3px;
+  }
+
+  .app-shell .stage-rail-label {
+    display: none;
+  }
+
+  .app-shell .stage-rail li[data-state="current"] .stage-rail-label {
+    display: block;
+    grid-column: 1 / -1;
+    white-space: nowrap;
+  }
+}
+
+/*  ==== Leyenda flotante del mapa operativo ====  */
+
+.app-shell .map-frame {
+  position: relative;
+}
+
+.app-shell .map-key {
+  position: absolute;
+  left: 12px;
+  bottom: 12px;
+  z-index: 500;
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+  padding: 10px 14px;
+  border: 1px solid var(--border);
+  border-radius: 12px;
+  background: rgb(255 255 255 / .94);
+  box-shadow: 0 6px 20px rgb(20 33 61 / .12);
+  font-size: 12px;
+  color: var(--foreground);
+  pointer-events: none;
+}
+
+.app-shell .map-key span {
+  display: inline-flex;
+  align-items: center;
+  gap: 10px;
+}
+
+.app-shell .map-key-sample {
+  display: inline-grid;
+  place-items: center;
+  width: 34px;
+  height: 34px;
+  overflow: visible;
+}
+
+.app-shell .map-key-sample .incident-map-symbol {
+  transform: scale(.62);
+  transform-origin: center;
+}
+
+@media (max-width: 720px) {
+  .app-shell .map-key {
+    position: static;
+    margin-top: 8px;
+    flex-direction: row;
+    flex-wrap: wrap;
+    box-shadow: none;
+  }
+}

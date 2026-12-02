@@ -58,6 +58,11 @@ function appearance(category) {
   return { glyph, tone };
 }
 
+// La leyenda reutiliza el mismo dibujo de los marcadores del mapa (HTML generado por iconFor, sin datos del usuario).
+function markerSample(count, priority) {
+  return { __html: iconFor(null, count, false, priority).options.html };
+}
+
 function glyphSvg(glyph) {
   return `<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">${glyphPaths[glyph] ?? glyphPaths.alert}</svg>`;
 }
@@ -296,9 +301,14 @@ function OperationalMap({ filters, revision, categories, categoryId, setCategory
             </Marker>;
           })}
             <SiteReferences sites={sites} enabled={enabledEntities} provinceCode={provinceCode} /></>
-        </MapContainer>{!showReports && !enabledEntities.length && !boundaries && <div className="map-empty-hint">Activa Reportes, una entidad o Límites distritales para comenzar.</div>}</div>
+        </MapContainer>
+        {showReports && <div className="map-key" role="note" aria-label="Cómo leer los marcadores">
+          <span><i className="map-key-sample" aria-hidden="true" dangerouslySetInnerHTML={markerSample(1, 'normal')}/>Tipo de reporte</span>
+          <span><i className="map-key-sample" aria-hidden="true" dangerouslySetInnerHTML={markerSample(3, 'normal')}/>Reportes cercanos agrupados</span>
+          <span><i className="map-key-sample" aria-hidden="true" dangerouslySetInnerHTML={markerSample(1, 'high')}/>Prioridad alta o crítica</span>
+        </div>}{!showReports && !enabledEntities.length && !boundaries && <div className="map-empty-hint">Activa Reportes, una entidad o Límites distritales para comenzar.</div>}</div>
         <div className="map-legend compact-map-legend" aria-label="Tipos de reportes visibles"><Button type="button" variant="outline" size="sm" aria-pressed={!categoryId} onClick={()=>setCategoryId('')}>Todos los tipos</Button><span>{counts.length ? 'Usa el buscador para filtrar categorías. Acerca el mapa para separar reportes.' : 'Sin reportes para estos filtros. Puedes elegir otro tipo o volver a Todos los tipos.'}</span></div>
-        <p className="map-note">Cada símbolo identifica el tipo de reporte. El número agrupa reportes próximos; ! indica que alguno tiene prioridad alta o crítica. Abre el marcador para consultar estado, prioridad y detalle. La prioridad informada requiere evaluación institucional.</p>
+        <p className="map-note">Abre un marcador para ver estado, prioridad y detalle. La prioridad informada por el ciudadano requiere evaluación institucional.</p>
         <p className="map-note">© OpenStreetMap contributors · Límites referenciales: INDECI / INEI · Puntos de incidentes limitados a tu ámbito.</p>
       </ErrorBoundaryContent>
     </>;

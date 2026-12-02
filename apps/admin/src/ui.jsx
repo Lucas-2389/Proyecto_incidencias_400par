@@ -78,7 +78,21 @@ export function ErrorBoundaryContent({ error, loading, children, onRetry }) {
   return children;
 }
 
-const INCIDENT_STAGES = ['reported', 'verifying', 'assigned', 'en_route', 'attending', 'resolved', 'closed'];
+export const INCIDENT_STAGES = ['reported', 'verifying', 'assigned', 'en_route', 'attending', 'resolved', 'closed'];
+
+// Posición del incidente en su ciclo de vida. `labels` traduce cada etapa; `compact` muestra solo las marcas.
+export function StageProgress({ status, labels, compact = false }) {
+  const current = INCIDENT_STAGES.indexOf(status);
+  if (current < 0) return null;
+  if (compact) return <span className="stage-pips" data-stage={status} title={`Etapa ${current + 1} de ${INCIDENT_STAGES.length}`} aria-hidden="true">
+    {INCIDENT_STAGES.map((stage, index) => <span key={stage} data-done={index <= current || undefined}/>)}
+  </span>;
+  return <div className="stage-rail" role="img" aria-label={`Etapa ${current + 1} de ${INCIDENT_STAGES.length}: ${labels[status]}`}>
+    <ol aria-hidden="true">{INCIDENT_STAGES.map((stage, index) => <li key={stage} data-stage={stage} data-state={index < current ? 'done' : index === current ? 'current' : 'next'}>
+      <span className="stage-rail-bar"/><span className="stage-rail-label">{labels[stage]}</span>
+    </li>)}</ol>
+  </div>;
+}
 
 export function StateBadge({ status, children }) {
   // Las etapas del incidente usan el mismo color que la ruta de atención del dashboard.

@@ -282,7 +282,8 @@ it('ordena cerradas, contextualiza historial y muestra global de una vista parci
   renderDetail();
   await screen.findByText('Operador no disponible');
   expect(screen.getAllByRole('article').map((item) => item.getAttribute('aria-label'))).toEqual(['Asignación de Base SAMU', 'Asignación de Base Bomberos']);
-  expect(screen.getByText('Asignado')).toBeInTheDocument();
+  expect(screen.getByRole('img', { name: 'Etapa 3 de 7: Asignado' })).toBeInTheDocument();
+  expect(screen.getAllByText('Asignado')).toHaveLength(2);
   expect(within(screen.getByRole('list')).getByText('SAMU · Base SAMU')).toBeInTheDocument();
   expect(screen.getByText('Atención institucional')).toBeInTheDocument();
   expect(screen.queryByText('hidden')).not.toBeInTheDocument();

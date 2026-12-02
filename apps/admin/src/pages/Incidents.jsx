@@ -6,7 +6,7 @@ import { toast } from 'sonner';
 import { useSession } from '../session';
 import { priorityLabels, readableEvent, readableValue, sourceLabels, statusLabels, verificationLabels, unitLabels } from '../incidentLabels';
 import { queryString } from '../api/client';
-import { Empty, ErrorBoundaryContent, Field, Notice, Panel, Pill, StateBadge, friendlyDate, useRemote } from '../ui';
+import { Empty, ErrorBoundaryContent, Field, Notice, Panel, Pill, StageProgress, StateBadge, friendlyDate, useRemote } from '../ui';
 
 import IncidentTriage from '../IncidentTriage';
 import PriorityBadge from '../PriorityBadge';
@@ -119,7 +119,7 @@ export function IncidentList() {
       {incidents.data && incidents.error && <Notice kind="error">No se pudo actualizar. Se conserva la última información recibida. {incidents.error}</Notice>}
       <ErrorBoundaryContent error={incidents.data ? null : incidents.error} loading={incidents.loading && !incidents.data} onRetry={incidents.reload}>
         {matching.length ? <div className="table-wrap"><Table><TableHeader><TableRow><TableHead>Incidente</TableHead><TableHead>Estado</TableHead><TableHead>Verificación</TableHead><TableHead>Prioridad</TableHead><TableHead>Fecha</TableHead></TableRow></TableHeader><TableBody>
-          {matching.slice((currentPage-1)*20,currentPage*20).map((item) => <TableRow key={item.id} className="incident-list-row">
+          {matching.slice((currentPage-1)*20,currentPage*20).map((item) => <TableRow key={item.id} className="incident-list-row" data-urgency={['critical', 'high'].includes(item.priority) ? item.priority : undefined}>
             <TableCell><Link className="incident-list-link" to={`/incidentes/${item.id}`}>
               <strong>{item.categoryName?.trim() || categories.data?.find((category) => category.id === item.categoryId)?.name || 'Categoría no disponible'}</strong>
               <small>{item.reference}</small>
@@ -127,7 +127,7 @@ export function IncidentList() {
               {item.routingStatus === 'partial' && <Pill tone="warn">Derivación parcial</Pill>}
               {item.exceptionReason && <small className="routing-explanation">{routingReasonLabels[item.exceptionReason] ?? 'No se identificó una sede con personal receptor.'}</small>}
             </TableCell>
-            <TableCell><StateBadge status={item.status}>{statusLabels[item.status] ?? item.status}</StateBadge></TableCell>
+            <TableCell><div className="status-cell"><StateBadge status={item.status}>{statusLabels[item.status] ?? item.status}</StateBadge><StageProgress status={item.status} compact/></div></TableCell>
             <TableCell>{verificationLabels[item.verificationStatus] ?? item.verificationStatus}</TableCell>
             <TableCell><PriorityBadge priority={item.priority} /></TableCell>
             <TableCell>{friendlyDate(item.createdAt)}</TableCell>
@@ -257,6 +257,7 @@ function IncidentWorkspace({ id }) {
     <div className="page-intro with-action"><div><span className="eyebrow">Detalle operativo</span><h1>{incident?.reference ?? 'Incidente'}</h1></div>
       <Button variant="secondary" size="lg" disabled={operations.refreshing} onClick={() => operations.reload()}>Actualizar</Button>
     </div>
+    {incident && <StageProgress status={incident.status} labels={statusLabels}/>}
     {operations.lastUpdated && <small>Última actualización · {friendlyDate(operations.lastUpdated)}{operations.refreshing && ' · Actualizando…'}</small>}
     {Object.entries(operations.errors).map(([key, message]) => <Notice kind="error" key={key}>No se pudo actualizar {({ detail: 'el reporte', assignments: 'las asignaciones', history: 'el historial' })[key]}. {message}</Notice>)}
     <Notice kind="error">{error}</Notice><Notice kind="success">{success}</Notice>
