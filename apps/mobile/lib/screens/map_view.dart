@@ -230,7 +230,7 @@ class _MapViewScreenState extends State<MapViewScreen> {
       });
     } catch (issue) {
       if (mounted && current == generation) {
-        setState(() => error = 'No se pudo conectar con la PC. Revisa la conexión y pulsa Reintentar.');
+        setState(() => error = 'No se pudo cargar el mapa. Revisa tu conexión a Internet y pulsa Reintentar.');
       }
     } finally {
       if (mounted && current == generation) setState(() => loading = false);

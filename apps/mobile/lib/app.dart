@@ -120,7 +120,7 @@ class _CitizenShellState extends State<CitizenShell>
         final errors = results.where((result) => result.photoError != null);
         if (results.isNotEmpty) ScaffoldMessenger.of(context).showSnackBar(SnackBar(content: Text(
           errors.isNotEmpty ? 'Reporte recibido. Foto pendiente: ${errors.first.photoError}'
-          : results.any((result) => result.pending) ? 'Sin conexión con la PC. El envío sigue pendiente.'
+          : results.any((result) => result.pending) ? 'Sin conexión con el servidor. El envío sigue pendiente.'
           : 'Envíos pendientes completados.')));
       }
     } catch (issue) {

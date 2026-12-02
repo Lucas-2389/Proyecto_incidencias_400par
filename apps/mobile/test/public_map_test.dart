@@ -118,6 +118,12 @@ Future<PublicFavorites> favoritesStore() async {
   return store;
 }
 
+/// Los filtros del mapa viven en un panel plegable ("Filtrar reportes").
+Future<void> openMapFilters(WidgetTester tester) async {
+  await tester.tap(find.text('Filtrar reportes'));
+  await tester.pumpAndSettle();
+}
+
 void main() {
   testWidgets('el mapa carga incidentes cuando falla el catálogo distrital', (tester) async {
     final api = PublicMapApi()..districtsUnavailable = true;
@@ -146,6 +152,7 @@ void main() {
     await tester.pumpAndSettle();
     expect(find.text('Sin incidentes para estos filtros.'), findsOneWidget);
     expect(tester.widget<PolygonLayer>(find.byType(PolygonLayer)).polygons, hasLength(5));
+    await openMapFilters(tester);
     await tester.tap(find.byKey(const Key('mapDistrict')));
     await tester.pumpAndSettle();
     await tester.tap(find.text('Andrés Avelino Cáceres Dorregaray').last);
@@ -171,6 +178,7 @@ void main() {
         ),
       );
       await tester.pumpAndSettle();
+      await openMapFilters(tester);
       await tester.tap(find.byKey(const Key('mapDates')));
       await tester.pumpAndSettle();
       await tester.tap(find.byIcon(Icons.edit_outlined));
@@ -213,6 +221,7 @@ void main() {
         ),
         isTrue,
       );
+      await openMapFilters(tester);
       expect(
         tester.getTopLeft(find.byKey(const Key('mapCategory'))).dy,
         lessThan(tester.getTopLeft(find.byKey(const Key('mapDistrict'))).dy),
@@ -362,6 +371,7 @@ void main() {
         ),
       );
       await tester.pumpAndSettle();
+      await openMapFilters(tester);
       await tester.ensureVisible(find.byKey(const Key('mapDates')));
       expect(tester.takeException(), isNull);
       await tester.pumpWidget(const SizedBox.shrink());

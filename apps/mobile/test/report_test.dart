@@ -150,7 +150,9 @@ void main() {
       );
       expect(api.lastBody?['callerContact'], '+51 999 111 222');
       expect(api.lastKey, isNotEmpty);
-      expect(find.textContaining('AYA-TEST'), findsOneWidget);
+      // La referencia se muestra en la tarjeta del reporte y en la confirmación.
+      expect(find.textContaining('Referencia: AYA-TEST'), findsWidgets);
+      expect(find.textContaining('El reporte fue recibido correctamente.'), findsOneWidget);
       await tester.pumpWidget(const SizedBox.shrink());
       api.dispose();
     },
