@@ -7092,3 +7092,130 @@ html:has(.site-manager) {
     box-shadow: none;
   }
 }
+
+/*  ==== Color por sección y firma de la ruta de atención ====  */
+
+:root {
+  --section-dashboard: #002fa7;
+  --section-incidents: #c2362f;
+  --section-map: #0f7a8a;
+  --section-organization: #5b4bc4;
+  --section-resources: #2f7a52;
+  --section-directory: #b7791f;
+  --section-history: #475569;
+  --section-account: #1d3f8f;
+}
+
+.app-shell { --section-color: var(--section-dashboard); }
+.app-shell[data-section="/incidentes"] { --section-color: var(--section-incidents); }
+.app-shell[data-section="/mapa"] { --section-color: var(--section-map); }
+.app-shell[data-section="/instituciones"],
+.app-shell[data-section="/sedes"],
+.app-shell[data-section="/cuentas"] { --section-color: var(--section-organization); }
+.app-shell[data-section="/unidades"],
+.app-shell[data-section="/personal"] { --section-color: var(--section-resources); }
+.app-shell[data-section="/directorio"] { --section-color: var(--section-directory); }
+.app-shell[data-section="/historial"],
+.app-shell[data-section="/auditoria"] { --section-color: var(--section-history); }
+.app-shell[data-section="/perfil"],
+.app-shell[data-section="/configuracion"] { --section-color: var(--section-account); }
+
+/* Barra lateral: profundidad y un color propio por módulo. */
+.app-shell .sidebar {
+  background: linear-gradient(180deg, #172a52 0%, #14213d 55%, #101a31 100%);
+}
+
+.app-shell .sidebar .nav-item[data-path="/"] { --item-color: var(--section-dashboard); }
+.app-shell .sidebar .nav-item[data-path="/incidentes"] { --item-color: var(--section-incidents); }
+.app-shell .sidebar .nav-item[data-path="/mapa"] { --item-color: var(--section-map); }
+.app-shell .sidebar .nav-item[data-path="/instituciones"],
+.app-shell .sidebar .nav-item[data-path="/sedes"],
+.app-shell .sidebar .nav-item[data-path="/cuentas"] { --item-color: var(--section-organization); }
+.app-shell .sidebar .nav-item[data-path="/unidades"],
+.app-shell .sidebar .nav-item[data-path="/personal"] { --item-color: var(--section-resources); }
+.app-shell .sidebar .nav-item[data-path="/directorio"] { --item-color: var(--section-directory); }
+.app-shell .sidebar .nav-item[data-path="/historial"],
+.app-shell .sidebar .nav-item[data-path="/auditoria"] { --item-color: var(--section-history); }
+.app-shell .sidebar .nav-item[data-path="/configuracion"] { --item-color: var(--section-account); }
+
+.app-shell .sidebar .nav-icon {
+  display: inline-grid;
+  place-items: center;
+  width: 30px;
+  height: 30px;
+  flex-shrink: 0;
+  border-radius: 8px;
+  background: color-mix(in oklch, var(--item-color, #5b86d6) 30%, transparent);
+  color: color-mix(in oklch, var(--item-color, #5b86d6) 35%, white);
+}
+
+.app-shell .sidebar .nav-icon svg {
+  width: 17px;
+  height: 17px;
+}
+
+.app-shell .sidebar .nav-item.active {
+  background: rgb(255 255 255 / .1);
+  box-shadow: inset 3px 0 var(--item-color, #8fb4ff);
+}
+
+.app-shell .sidebar .nav-item.active .nav-icon {
+  background: var(--item-color, #5b86d6);
+  color: #fff;
+}
+
+/* Firma bajo la barra superior: los siete colores de la ruta de atención. */
+.app-shell .topbar {
+  position: relative;
+}
+
+.app-shell .topbar-signature {
+  position: absolute;
+  left: 0;
+  right: 0;
+  bottom: -1px;
+  height: 3px;
+  background: linear-gradient(90deg,
+    var(--stage-reported) 0 14.28%, var(--stage-verifying) 0 28.57%, var(--stage-assigned) 0 42.85%,
+    var(--stage-en_route) 0 57.14%, var(--stage-attending) 0 71.42%, var(--stage-resolved) 0 85.71%,
+    var(--stage-closed) 0 100%);
+}
+
+/* Título de cada página con la barra de su sección. */
+.app-shell .page-intro h1 {
+  position: relative;
+  padding-left: 16px;
+}
+
+.app-shell .page-intro h1::before {
+  content: "";
+  position: absolute;
+  left: 0;
+  top: .12em;
+  bottom: .12em;
+  width: 5px;
+  border-radius: 3px;
+  background: var(--section-color);
+}
+
+/* Paneles y tablas toman el color de la sección. */
+.app-shell main .panel {
+  border-top: 3px solid var(--section-color);
+}
+
+.app-shell .table-wrap th,
+.app-shell .table-scroll th,
+.app-shell .data-list th {
+  background: color-mix(in oklch, var(--section-color) 7%, white);
+  color: color-mix(in oklch, var(--section-color) 70%, black);
+}
+
+.app-shell main [data-slot="button"][data-variant="default"] {
+  background: linear-gradient(180deg, color-mix(in oklch, var(--primary) 88%, white), var(--primary));
+}
+
+.app-shell .admin-filter-bar,
+.app-shell .filters {
+  background: color-mix(in oklch, var(--section-color) 4%, white);
+  border-color: color-mix(in oklch, var(--section-color) 18%, white);
+}
