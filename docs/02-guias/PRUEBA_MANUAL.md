@@ -9,7 +9,7 @@
 | Persona institucional | Usar el panel en la PC. Cambiar de cuenta según la entidad. Verificar, priorizar, asignar y avanzar la atención. No hacen falta cinco personas. | |
 | Ambas personas | Coordinar cada paso antes de avanzar. Anotar la referencia de cada reporte. Usar descripciones como «PRUEBA MANUAL: incendio simulado». No usar datos personales. | |
 
-Marcar el punto en el mapa de Reportar, cerca de la Plaza de Armas de Ayacucho: latitud aproximada **-13.1588**, longitud **-74.2239**. Las coberturas sintéticas DEMO incluyen ese punto. No usar la ubicación real del teléfono si está fuera de esa zona. Las coordenadas son una referencia para ubicar el punto; no se presupone un campo para escribirlas.
+Marcar el punto en el mapa de Reportar, cerca de la Plaza de Armas de Ayacucho: latitud aproximada **-13.1588**, longitud **-74.2239**. Las zonas de cobertura del piloto incluyen ese punto. No usar la ubicación real del teléfono si está fuera de esa zona. Las coordenadas son una referencia para ubicar el punto; no se presupone un campo para escribirlas.
 
 Ejecutar PNP como invitado. Antes de los otros cuatro casos, iniciar sesión ciudadana desde Perfil. Así se prueban ambos modos. Reportar permite enviar sin cuenta. La foto y el teléfono son opcionales. En Emergencia médica y Accidente de tránsito, el cuestionario SAMU es opcional.
 
@@ -20,21 +20,21 @@ Ejecutar PNP como invitado. Antes de los otros cuatro casos, iniciar sesión ciu
 | Abrir Alertas. Pulsar Actualizar alertas. | Muestra publicaciones vigentes generales y del distrito seleccionado, si existen. Esta pantalla no es el seguimiento del reporte. | |
 | Abrir Perfil e iniciar sesión cuando corresponda. | Muestra la cuenta ciudadana. Mis reportes permite consultar reportes propios y notificaciones. | |
 
-## 2. Cuentas DEMO
+## 2. Cuentas de prueba
 
 Para todas las filas, contraseña: **«la contraseña DEMO compartida por el responsable»**. No copiar el archivo de entorno ni sus valores a esta guía o a las evidencias.
 
 | Uso / entidad | Correo | Sede del operador |
 | --- | --- | --- |
 | Ciudadano con sesión (casos 2 a 5) | citizen@demo.invalid | No aplica |
-| PNP: administrador institucional | admin-pnp@demo.invalid | DEMO Comisaría Centro |
-| PNP: operador | operator-pnp@demo.invalid | DEMO Comisaría Centro |
-| SAMU: administrador institucional | admin-samu@demo.invalid | DEMO Base SAMU Centro |
-| SAMU: operador | operator-samu@demo.invalid | DEMO Base SAMU Centro |
-| Bomberos: administrador institucional | admin-bomberos@demo.invalid | DEMO Compañía Centro |
-| Bomberos: operador | operator-bomberos@demo.invalid | DEMO Compañía Centro |
-| Municipalidad: administrador institucional | admin-municipalidad@demo.invalid | DEMO Base Serenazgo |
-| Municipalidad: operador | operator-municipalidad@demo.invalid | DEMO Base Serenazgo |
+| PNP: administrador institucional | admin-pnp@demo.invalid | Comisaría PNP Ayacucho A |
+| PNP: operador | operator-pnp@demo.invalid | Comisaría PNP Ayacucho A |
+| SAMU: administrador institucional | admin-samu@demo.invalid | SAMU Ayacucho |
+| SAMU: operador | operator-samu@demo.invalid | SAMU Ayacucho |
+| Bomberos: administrador institucional | admin-bomberos@demo.invalid | Compañía de Bomberos Ayacucho n.º 63 |
+| Bomberos: operador | operator-bomberos@demo.invalid | Compañía de Bomberos Ayacucho n.º 63 |
+| Municipalidad: administrador institucional | admin-municipalidad@demo.invalid | Base Serenazgo Huamanga |
+| Municipalidad: operador | operator-municipalidad@demo.invalid | Base Serenazgo Huamanga |
 | Supervisión operativa | superadmin@demo.invalid | SuperAdministrador |
 
 ## 3. Casos de prueba
@@ -68,7 +68,7 @@ Las unidades y el personal son opcionales al asignar. Para esta prueba basta con
 
 | Ciudadano | Persona institucional | Comprobación esperada | Resultado (OK / Falla / Observación) |
 | --- | --- | --- | --- |
-| Cerrar sesión desde Perfil. Crear «PRUEBA MANUAL PNP: robo simulado», categoría **Robo**, en el punto DEMO. Ejecutar A–H como invitado. | Usar admin-pnp@demo.invalid. Seguir A–H. Asignar DEMO Comisaría Centro y operator-pnp. | Destino por regla: PNP. Seguir todas las etapas por mapa y ficha pública. No aparece como propio en Mis reportes ni genera notificaciones ciudadanas. | |
+| Cerrar sesión desde Perfil. Crear «PRUEBA MANUAL PNP: robo simulado», categoría **Robo**, en el punto DEMO. Ejecutar A–H como invitado. | Usar admin-pnp@demo.invalid. Seguir A–H. Asignar Comisaría PNP Ayacucho A y operator-pnp. | Destino por regla: PNP. Seguir todas las etapas por mapa y ficha pública. No aparece como propio en Mis reportes ni genera notificaciones ciudadanas. | |
 
 **Agresión** también se dirige a PNP, pero es una categoría sensible: no debe aparecer en mapa ni consulta pública. No usarla como sustituto de Robo si se desea comprobar el seguimiento público del invitado.
 
@@ -76,19 +76,19 @@ Las unidades y el personal son opcionales al asignar. Para esta prueba basta con
 
 | Ciudadano | Persona institucional | Comprobación esperada | Resultado (OK / Falla / Observación) |
 | --- | --- | --- | --- |
-| Iniciar sesión con citizen@demo.invalid antes de enviar. Crear «PRUEBA MANUAL SAMU: emergencia simulada», categoría **Emergencia médica**. Ejecutar A–H. | Usar admin-samu@demo.invalid. Seguir A–H. Asignar DEMO Base SAMU Centro y operator-samu. | Destino por regla: SAMU. Comprobar estados públicos, Mis reportes, línea de tiempo y notificaciones según la tabla común. | |
+| Iniciar sesión con citizen@demo.invalid antes de enviar. Crear «PRUEBA MANUAL SAMU: emergencia simulada», categoría **Emergencia médica**. Ejecutar A–H. | Usar admin-samu@demo.invalid. Seguir A–H. Asignar SAMU Ayacucho y operator-samu. | Destino por regla: SAMU. Comprobar estados públicos, Mis reportes, línea de tiempo y notificaciones según la tabla común. | |
 
 ### Caso 3. Bomberos — Incendio, con sesión
 
 | Ciudadano | Persona institucional | Comprobación esperada | Resultado (OK / Falla / Observación) |
 | --- | --- | --- | --- |
-| Con sesión ciudadana, crear «PRUEBA MANUAL BOMBEROS: incendio simulado», categoría **Incendio**. Ejecutar A–H. | Usar admin-bomberos@demo.invalid. Seguir A–H. Asignar DEMO Compañía Centro y operator-bomberos. | Destino por regla: Bomberos. Comprobar estados públicos, Mis reportes, línea de tiempo y notificaciones según la tabla común. | |
+| Con sesión ciudadana, crear «PRUEBA MANUAL BOMBEROS: incendio simulado», categoría **Incendio**. Ejecutar A–H. | Usar admin-bomberos@demo.invalid. Seguir A–H. Asignar Compañía de Bomberos Ayacucho n.º 63 y operator-bomberos. | Destino por regla: Bomberos. Comprobar estados públicos, Mis reportes, línea de tiempo y notificaciones según la tabla común. | |
 
 ### Caso 4. Municipalidad — Inundación, con sesión
 
 | Ciudadano | Persona institucional | Comprobación esperada | Resultado (OK / Falla / Observación) |
 | --- | --- | --- | --- |
-| Con sesión ciudadana, crear «PRUEBA MANUAL MUNICIPALIDAD: inundación simulada», categoría **Inundación**. Ejecutar A–H. | Usar admin-municipalidad@demo.invalid. Seguir A–H. Asignar DEMO Base Serenazgo y operator-municipalidad. | Destino por regla: Municipalidad. Comprobar estados públicos, Mis reportes, línea de tiempo y notificaciones según la tabla común. | |
+| Con sesión ciudadana, crear «PRUEBA MANUAL MUNICIPALIDAD: inundación simulada», categoría **Inundación**. Ejecutar A–H. | Usar admin-municipalidad@demo.invalid. Seguir A–H. Asignar Base Serenazgo Huamanga y operator-municipalidad. | Destino por regla: Municipalidad. Comprobar estados públicos, Mis reportes, línea de tiempo y notificaciones según la tabla común. | |
 
 **Deslizamiento** y **Vandalismo** también se dirigen a Municipalidad. Son categorías distintas; pueden repetirse como variantes con referencias nuevas.
 
@@ -99,8 +99,8 @@ Crear **un solo reporte**, categoría **Accidente de tránsito**. La regla conte
 | Paso | Ciudadano | Persona institucional | Qué debe ver el ciudadano | Resultado (OK / Falla / Observación) |
 | --- | --- | --- | --- | --- |
 | A–C | Con citizen@demo.invalid, enviar «PRUEBA MANUAL MULTI: accidente simulado». Guardar referencia. | Con admin-pnp, localizar la referencia, iniciar verificación y guardar resultado y prioridad. Con admin-samu, comprobar la misma referencia y la verificación guardada; no intentar iniciar verificación otra vez. | Reportado → En verificación. El reporte y su verificación son compartidos. | |
-| D, PNP | Actualizar el seguimiento. | Con admin-pnp, asignar DEMO Comisaría Centro y operator-pnp. | Asignado. Puede ocurrir aunque SAMU todavía no tenga asignación. | |
-| D, SAMU | Actualizar el seguimiento. | Con admin-samu, asignar DEMO Base SAMU Centro y operator-samu antes de avanzar o finalizar PNP. | Sigue Asignado. La regla por sí sola no garantiza dos asignaciones: hay que confirmar ambas. | |
+| D, PNP | Actualizar el seguimiento. | Con admin-pnp, asignar Comisaría PNP Ayacucho A y operator-pnp. | Asignado. Puede ocurrir aunque SAMU todavía no tenga asignación. | |
+| D, SAMU | Actualizar el seguimiento. | Con admin-samu, asignar SAMU Ayacucho y operator-samu antes de avanzar o finalizar PNP. | Sigue Asignado. La regla por sí sola no garantiza dos asignaciones: hay que confirmar ambas. | |
 | E | Actualizar después de cada acción. | Pasar PNP a Unidad en camino. Cambiar a SAMU y hacer lo mismo. | Con PNP en camino y SAMU asignado: Asignado. Con ambas en camino: Unidad en camino. | |
 | F | Actualizar después de cada acción. | Pasar cada asignación a En atención, cambiando de cuenta. | Sigue Unidad en camino hasta que ambas estén En atención. | |
 | G | Actualizar después de cada acción. | Pasar cada asignación a Resuelto. | Sigue En atención hasta que ambas estén Resuelto. | |
@@ -147,13 +147,15 @@ Pendiente de prueba en el entorno: direcciones reales de API y panel, conectivid
 
 ## 6. Ejecución de referencia (02/12/2026)
 
+Las instituciones y sedes usan sus nombres oficiales; las cuentas `@demo.invalid` y las zonas de cobertura siguen siendo datos de piloto (marcados internamente como simulados).
+
 Prueba hecha antes de entregar esta guía, en el entorno local:
 
 | Paso | Cómo | Resultado |
 | --- | --- | --- |
 | Enrutamiento | Cinco reportes por la API pública: Robo, Emergencia médica, Incendio, Inundación y Accidente de tránsito. | Cada uno llegó solo a su entidad: PNP, SAMU, Bomberos, Municipalidad, y PNP más SAMU. |
 | Reporte desde el teléfono | TECNO KJ6, sin cuenta, categoría Robo, punto en el mapa del centro. | Recibido con referencia INC-2026-92120D34B1F6. |
-| Respuesta de la entidad | Cuenta admin-pnp: verificación, asignación a DEMO Comisaría Centro y avance hasta Cerrado, mediante la API que usa el panel. | Cada etapa se reflejó al instante en la consulta pública. |
+| Respuesta de la entidad | Cuenta admin-pnp: verificación, asignación a Comisaría PNP Ayacucho A y avance hasta Cerrado, mediante la API que usa el panel. | Cada etapa se reflejó al instante en la consulta pública. |
 | Seguimiento ciudadano | «Ver el seguimiento de mi reporte» en el teléfono. | La ficha mostró «Estado: Cerrado». |
 
 La atención en esta ejecución se hizo por la API. El mismo recorrido con los botones del panel está cubierto por la prueba E2E `03-verificacion-y-despacho`. Falta repetirlo a mano con dos personas usando esta guía.
