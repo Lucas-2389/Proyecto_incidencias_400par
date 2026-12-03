@@ -62,27 +62,69 @@ class MessageCard extends StatelessWidget {
     super.key,
     required this.message,
     this.icon = Icons.info_outline,
+    this.color = AppColors.blue,
   });
   final String message;
   final IconData icon;
+  final Color color;
   @override
-  Widget build(BuildContext context) => Card(
-    child: Padding(
+  Widget build(BuildContext context) => Container(
+    margin: const EdgeInsets.symmetric(vertical: 6),
+    decoration: BoxDecoration(
+      color: Colors.white,
+      borderRadius: BorderRadius.circular(16),
+      border: Border.all(color: AppColors.line),
+    ),
+    clipBehavior: Clip.antiAlias,
+    child: IntrinsicHeight(
+      child: Row(
+        crossAxisAlignment: CrossAxisAlignment.stretch,
+        children: [
+          Container(width: 5, color: color),
+          Expanded(
+            child: Padding(
       padding: const EdgeInsets.all(16),
       child: Row(
         children: [
           Container(
             padding: const EdgeInsets.all(9),
             decoration: BoxDecoration(
-              color: AppColors.blue.withValues(alpha: .08),
+              color: color.withValues(alpha: .1),
               borderRadius: BorderRadius.circular(12),
             ),
-            child: Icon(icon, color: Theme.of(context).colorScheme.primary),
+            child: Icon(icon, color: color),
           ),
           const SizedBox(width: 12),
           Expanded(child: Text(message)),
         ],
       ),
+            ),
+          ),
+        ],
+      ),
+    ),
+  );
+}
+
+/// Título de sección con la barra de color de su zona, como los títulos del panel web.
+class SectionHeader extends StatelessWidget {
+  const SectionHeader(this.title, {super.key, this.color = AppColors.blue});
+  final String title;
+  final Color color;
+  @override
+  Widget build(BuildContext context) => Padding(
+    padding: const EdgeInsets.only(top: 8, bottom: 12),
+    child: Row(
+      children: [
+        Container(width: 5, height: 22, decoration: BoxDecoration(color: color, borderRadius: BorderRadius.circular(3))),
+        const SizedBox(width: 10),
+        Expanded(
+          child: Text(
+            title,
+            style: Theme.of(context).textTheme.titleLarge?.copyWith(fontWeight: FontWeight.w800),
+          ),
+        ),
+      ],
     ),
   );
 }

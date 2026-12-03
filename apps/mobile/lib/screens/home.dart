@@ -133,13 +133,7 @@ class _HomeScreenState extends State<HomeScreen> {
               ),
             ),
             const SizedBox(height: 26),
-            Text(
-              '¿Qué necesitas hacer?',
-              style: Theme.of(
-                context,
-              ).textTheme.titleLarge?.copyWith(fontWeight: FontWeight.w800),
-            ),
-            const SizedBox(height: 10),
+            const SectionHeader('¿Qué necesitas hacer?'),
             LayoutBuilder(
               builder: (context, constraints) => Wrap(
                 spacing: 12,
@@ -237,7 +231,8 @@ class _HomeScreenState extends State<HomeScreen> {
                 ],
               ),
             ),
-            const SizedBox(height: 20),
+            const SizedBox(height: 24),
+            const SectionHeader('Tus envíos', color: AppColors.map),
             FutureBuilder<List<PendingReport>>(
               future: pending,
               builder: (context, snapshot) {
@@ -293,9 +288,11 @@ class _HomeScreenState extends State<HomeScreen> {
                 );
               },
             ),
-            const SizedBox(height: 14),
+            const SizedBox(height: 24),
+            const SectionHeader('Información importante', color: AppColors.contacts),
             const MessageCard(
               icon: Icons.shield_outlined,
+              color: AppColors.contacts,
               message:
                   'Entorno local de evaluación. Los reportes llegan al panel de esta PC. Para una emergencia real, llama al servicio correspondiente.',
             ),
