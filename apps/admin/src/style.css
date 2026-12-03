@@ -7219,3 +7219,105 @@ html:has(.site-manager) {
   background: color-mix(in oklch, var(--section-color) 4%, white);
   border-color: color-mix(in oklch, var(--section-color) 18%, white);
 }
+
+/*  ==== Organización tipo "inset" (referencia: bloques dashboard-01 y sidebar-07 de shadcn/ui) ====
+    La barra lateral envuelve la aplicación; el contenido vive en un panel claro y redondeado.
+    El color de sección se reserva para el módulo activo y el título; las superficies son neutras. */
+
+.app-shell {
+  background: linear-gradient(180deg, #172a52 0%, #14213d 55%, #101a31 100%) fixed;
+}
+
+.app-shell .sidebar {
+  background: transparent;
+}
+
+.app-shell .main-area {
+  margin: 10px 10px 10px 0;
+  min-height: calc(100vh - 20px);
+  border-radius: 18px;
+  background: var(--muted);
+  box-shadow: 0 1px 3px rgb(0 0 0 / .18);
+  overflow: clip;
+}
+
+.app-shell .topbar {
+  border-radius: 18px 18px 0 0;
+  background: var(--card);
+}
+
+/* Encabezado de página delimitado por una línea, como el header de la referencia. */
+.app-shell .page-intro {
+  padding-bottom: 18px;
+  border-bottom: 1px solid var(--border);
+}
+
+/* Superficies neutras: se retira el tinte de sección de paneles, filtros y tablas. */
+.app-shell main .panel {
+  border-top: 1px solid var(--border);
+}
+
+.app-shell .admin-filter-bar,
+.app-shell .filters {
+  background: var(--card);
+  border: 1px solid var(--border);
+}
+
+.app-shell .table-wrap th,
+.app-shell .table-scroll th,
+.app-shell .data-list th {
+  background: var(--muted);
+  color: var(--muted-foreground);
+  font-weight: 600;
+}
+
+/* Las tablas sueltas pasan a ser tarjetas, igual que los paneles. */
+.app-shell .page-stack > .data-list,
+.app-shell .page-stack > .table-wrap {
+  background: var(--card);
+  border: 1px solid var(--border);
+  border-radius: 14px;
+  overflow: hidden;
+}
+
+/* Filtros y su tabla forman un solo bloque: la barra es la cabecera de la tarjeta. */
+.app-shell .page-stack > .admin-filter-bar:has(+ .data-list, + .table-wrap) {
+  margin-bottom: -20px;
+  border-bottom-color: var(--line-soft);
+  border-radius: 14px 14px 0 0;
+  background: #f8f9fc;
+}
+
+.app-shell .page-stack > .admin-filter-bar + .data-list,
+.app-shell .page-stack > .admin-filter-bar + .table-wrap {
+  border-top: 0;
+  border-radius: 0 0 14px 14px;
+}
+
+.app-shell .data-list table,
+.app-shell .table-wrap table {
+  margin: 0;
+}
+
+.app-shell .data-list .admin-pagination {
+  padding: 10px 16px;
+  border-top: 1px solid var(--line-soft);
+}
+
+/* Menú: un solo resaltado claro para el módulo actual. */
+.app-shell .sidebar .nav-item:hover:not(.active) {
+  background: rgb(255 255 255 / .05);
+}
+
+@media (max-width: 900px) {
+  .app-shell .main-area {
+    margin: 0;
+    min-height: 100vh;
+    border-radius: 0;
+    box-shadow: none;
+  }
+
+  .app-shell .topbar {
+    border-radius: 0;
+  }
+}
