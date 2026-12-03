@@ -53,6 +53,16 @@ export default function Directory() {
     } catch (issue) { setError(issue.message); }
     finally { setSaving(false); }
   }
+  async function reactivate(entry) {
+    if (saving) return;
+    setSaving(true); setError(''); setNotice('');
+    try {
+      await api.request(`/admin/directory/${entry.id}/reactivate`, { method: 'POST' });
+      setNotice('Contacto publicado nuevamente.');
+      await entries.reload();
+    } catch (issue) { setError(issue.message); }
+    finally { setSaving(false); }
+  }
   async function deactivate(entry) {
     if(saving)return;
     setSaving(true);
@@ -101,7 +111,7 @@ export default function Directory() {
           {key:'institution',label:'Institución / Sede',render:entry=><><InstitutionName name={entry.institutionName||'Nacional'}/><small>{entry.siteName||'Contacto institucional'}</small></>},
           {key:'district',label:'Distrito',render:entry=>entry.scope==='national'?'Todo el país':entry.districtName??'Distrito no disponible'},
           {key:'publication',label:'Publicación',render:entry=>entry.active?'Publicado':'Desactivado'},
-          {key:'actions',label:'Acciones',render:entry=><div className="table-actions"><Button variant="outline" size="sm" onClick={()=>{setFormOpen(true);setEditing(entry.id);setValues({name:entry.name,phone:entry.phone,scope:entry.scope,districtId:entry.districtId??'',institutionId:entry.institutionId??'',siteId:entry.siteId??''});}}>Editar contacto</Button><Button variant="ghost" size="sm" className="text-destructive" disabled={!entry.active} onClick={()=>setDeleting(entry)}>Desactivar</Button></div>}
+          {key:'actions',label:'Acciones',render:entry=><div className="table-actions"><Button variant="outline" size="sm" onClick={()=>{setFormOpen(true);setEditing(entry.id);setValues({name:entry.name,phone:entry.phone,scope:entry.scope,districtId:entry.districtId??'',institutionId:entry.institutionId??'',siteId:entry.siteId??''});}}>Editar contacto</Button>{!entry.active && <Button variant="outline" size="sm" disabled={saving} onClick={()=>reactivate(entry)}>Publicar nuevamente</Button>}<Button variant="ghost" size="sm" className="text-destructive" disabled={!entry.active} onClick={()=>setDeleting(entry)}>Desactivar</Button></div>}
         ]}/>
       </ErrorBoundaryContent>
     </Panel>

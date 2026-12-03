@@ -1514,6 +1514,21 @@ paths:
         '204': { description: Contacto desactivado }
         '403': { $ref: '#/components/responses/Forbidden' }
         '404': { $ref: '#/components/responses/NotFound' }
+  /admin/directory/{id}/reactivate:
+    parameters: [{ name: id, in: path, required: true, schema: { type: string, format: uuid } }]
+    post:
+      tags: [Public]
+      summary: Volver a publicar un contacto desactivado y auditar el cambio
+      operationId: reactivateDirectoryEntry
+      security: [{ bearerAuth: [] }]
+      responses:
+        '200':
+          description: Contacto publicado nuevamente
+          content:
+            application/json:
+              schema: { $ref: '#/components/schemas/DirectoryEntry' }
+        '403': { $ref: '#/components/responses/Forbidden' }
+        '404': { $ref: '#/components/responses/NotFound' }
   /ops/map:
     get:
       tags: [Operations]
