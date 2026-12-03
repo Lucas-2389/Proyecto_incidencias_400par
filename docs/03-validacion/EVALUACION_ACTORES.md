@@ -8,7 +8,7 @@ Cada módulo se recorrió como lo usaría cada actor, en tres frentes:
 
 - **Recorrido real:** la app en el teléfono, con capturas de pantalla, y el panel web en el navegador.
 - **Revisión de código por rol:** apoyada por Codex (dos revisiones de solo lectura y dos tareas de corrección acotadas, revisadas antes de aceptarlas) y contrastada contra las especificaciones de OpenSpec antes de cambiar nada.
-- **Pruebas automáticas:** 98 del panel, 49 de la app, 88 de la API y 5 escenarios E2E.
+- **Pruebas automáticas:** 100 del panel, 50 de la app, 88 de la API y 5 escenarios E2E.
 
 Estados: **Corregido** (cambiado y probado), **Por diseño** (la especificación lo exige así) y **Pendiente**.
 
@@ -40,7 +40,8 @@ Estados: **Corregido** (cambiado y probado), **Por diseño** (la especificación
 | Un reporte público retirado solo decía «No disponible», y «Restablecer favoritos» borraba todo sin confirmar. | Media | Corregido: mensaje claro con opción de quitarlo y confirmación antes de borrar. |
 | Notificaciones vacías sin explicación; estados desconocidos mostrados como código. | Baja | Corregido: «Aún no tienes notificaciones» y «Estado pendiente de actualizar». |
 | La presentación indicaba «Abre Contactos» sin acceso directo. | Media | Corregido: botón «Ver contactos de emergencia». |
-| En Alertas, Perfil, Presentación y Mis reportes desaparece la barra inferior y Atrás puede cerrar la app. | Media | Pendiente: requiere reorganizar la navegación; se hará en un cambio aparte. |
+| En Alertas, Perfil, Presentación y Mis reportes desaparece la barra inferior y Atrás puede cerrar la app. | Media | Corregido: Atrás vuelve a Inicio y esas secciones tienen una flecha «Inicio». |
+| El título de la barra se cortaba con texto grande («Contac…»). | Baja | Corregido: el título se ajusta al espacio. |
 
 ## Operador (panel web)
 
@@ -58,8 +59,8 @@ Estados: **Corregido** (cambiado y probado), **Por diseño** (la especificación
 | «Desactivar» aparecía en unidades en servicio, y la API lo rechazaba. | Media | Corregido: solo se ofrece en unidades disponibles o en mantenimiento; en servicio se explica por qué no. |
 | El personal desactivado no se podía reactivar. | Media | Corregido: botón «Reactivar». |
 | Un contacto de emergencia desactivado no se podía volver a publicar. | Media | Corregido: `POST /admin/directory/{id}/reactivate` con auditoría y botón «Publicar nuevamente», documentado en OpenAPI y con pruebas de API y panel. |
-| Si una cuenta administra varias instituciones, al editar un recurso se ofrecen sedes de otra institución, que la API rechaza. | Baja | Pendiente: filtrar las sedes por la institución del recurso. |
-| El menú dice «Instituciones», aunque ahí también se gestionan sedes y accesos. | Baja | Pendiente: renombrar requiere actualizar pruebas E2E. |
+| Si una cuenta administra varias instituciones, al editar un recurso se ofrecen sedes de otra institución, que la API rechaza. | Baja | Corregido: al editar solo se ofrecen sedes de la institución del recurso. |
+| El menú dice «Instituciones», aunque ahí también se gestionan sedes y accesos. | Baja | Corregido: «Sedes y accesos» para la administración institucional; pruebas E2E actualizadas. |
 
 ## Supervisión (SuperAdministrador)
 
