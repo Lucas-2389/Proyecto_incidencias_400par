@@ -1,7 +1,7 @@
 import 'package:flutter/material.dart';
 
 import '../core/api.dart';
-import 'common.dart';
+import '../widgets/common.dart';
 import 'district_selector.dart';
 
 class AlertsScreen extends StatefulWidget {
@@ -48,6 +48,9 @@ class _AlertsScreenState extends State<AlertsScreen> {
             FutureBuilder<List<Map<String, dynamic>>>(
               future: alerts,
               builder: (context, snapshot) {
+                if (snapshot.connectionState != ConnectionState.done) {
+                  return const Center(child: CircularProgressIndicator());
+                }
                 if (snapshot.hasError) {
                   return MessageCard(
                     message: 'No se pudieron cargar alertas: ${snapshot.error}',

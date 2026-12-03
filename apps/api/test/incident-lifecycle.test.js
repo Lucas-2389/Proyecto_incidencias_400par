@@ -25,9 +25,20 @@ integration('verificación, estados multiinstitución, duplicados e historial co
   await pool.execute('INSERT INTO user_roles (user_id, role_id) VALUES (?, ?)', [actor.id, role.id]);
   const token = (await login(pool, authConfig, { email: superEmail, password })).accessToken;
   const [[category]] = await pool.execute("SELECT id FROM incident_categories WHERE code = 'traffic_accident'");
-  const [sites] = await pool.execute("SELECT s.id, s.institution_id AS institutionId, i.type FROM sites s JOIN institutions i ON i.id = s.institution_id WHERE i.is_demo = TRUE AND s.name IN ('DEMO Comisaría PNP Ayacucho A', 'DEMO SAMU Ayacucho', 'DEMO Compañía de Bomberos Ayacucho n.º 63', 'DEMO Base Serenazgo Huamanga') AND s.is_demo = TRUE AND i.type IN ('pnp','samu')");
+  const [sites] = await pool.execute("SELECT s.id, s.institution_id AS institutionId, i.type FROM sites s JOIN institutions i ON i.id = s.institution_id WHERE i.is_demo = TRUE AND s.name IN ('Comisaría PNP Ayacucho A', 'SAMU Ayacucho', 'Compañía de Bomberos Ayacucho n.º 63', 'Base Serenazgo Huamanga') AND s.is_demo = TRUE AND i.type IN ('pnp','samu')");
   const pnp = sites.find((row) => row.type === 'pnp');
   const samu = sites.find((row) => row.type === 'samu');
+  const [[institutionalAdminRole]] = await pool.execute("SELECT id FROM roles WHERE code = 'AdministradorInstitucional'");
+  async function makeInstitutionAdmin(type, site) {
+    const email = `lifecycle-${type}-${randomUUID()}@example.invalid`;
+    const user = await registerCitizen(pool, { name: `Administrador ${type}`, email, password, acceptedTerms: true });
+    await pool.execute('INSERT INTO user_roles (user_id, role_id) VALUES (?, ?)', [user.id, institutionalAdminRole.id]);
+    await pool.execute('INSERT INTO institution_memberships (user_id, institution_id, site_id, role_id) VALUES (?, ?, ?, ?)',
+      [user.id, site.institutionId, site.id, institutionalAdminRole.id]);
+    return (await login(pool, authConfig, { email, password })).accessToken;
+  }
+  const pnpAdminToken = await makeInstitutionAdmin('pnp', pnp);
+  const samuAdminToken = await makeInstitutionAdmin('samu', samu);
   const makeIncident = async () => (await createReport(pool, { categoryId: category.id, description: 'Incidente de ciclo',
     location: { latitude: -13.16, longitude: -74.22 } }, { source: 'MOBILE_APP', reporterUserId: citizen.id,
     scopeType: 'user', scopeId: citizen.id, key: randomUUID() })).receipt;
@@ -46,17 +57,18 @@ integration('verificación, estados multiinstitución, duplicados e historial co
       body: body === undefined ? undefined : JSON.stringify(body),
     });
     assert.equal((await call(`/ops/incidents/${incident.id}/verification`, 'PATCH', { verificationStatus: 'false', reason: 'No autorizado' }, citizenToken)).status, 403);
-    assert.equal((await call(`/ops/incidents/${incident.id}/status`, 'PATCH', { status: 'closed', note: 'Salto' })).status, 409);
-    assert.equal((await call(`/ops/incidents/${incident.id}/status`, 'PATCH', { status: 'verifying', note: 'Revisión inicial' })).status, 200);
-    const verified = await call(`/ops/incidents/${incident.id}/verification`, 'PATCH', { verificationStatus: 'verified', priority: 'critical', reason: 'Confirmación DEMO' });
+    assert.equal((await call(`/ops/incidents/${incident.id}/status`, 'PATCH', { status: 'closed', note: 'Salto' })).status, 403);
+    assert.equal((await call(`/ops/incidents/${incident.id}/verification`, 'PATCH', { verificationStatus: 'verified', reason: 'Sin permiso' })).status, 403);
+    assert.equal((await call(`/ops/incidents/${incident.id}/status`, 'PATCH', { status: 'verifying', note: 'Revisión inicial' }, pnpAdminToken)).status, 200);
+    const verified = await call(`/ops/incidents/${incident.id}/verification`, 'PATCH', { verificationStatus: 'verified', priority: 'critical', reason: 'Confirmación DEMO' }, pnpAdminToken);
     assert.equal(verified.status, 200);
     assert.equal((await verified.json()).priority, 'critical');
-    const pnpAssignment = await (await call(`/ops/incidents/${incident.id}/assignments`, 'POST', { institutionId: pnp.institutionId, siteId: pnp.id, unitIds: [unitId] })).json();
+    const pnpAssignment = await (await call(`/ops/incidents/${incident.id}/assignments`, 'POST', { institutionId: pnp.institutionId, siteId: pnp.id, unitIds: [unitId] }, pnpAdminToken)).json();
     for (const status of ['en_route', 'attending']) {
-      const advanced = await call(`/ops/incidents/${incident.id}/status`, 'PATCH', { assignmentId: pnpAssignment.id, status, note: 'Atención antes del refuerzo' });
+      const advanced = await call(`/ops/incidents/${incident.id}/status`, 'PATCH', { assignmentId: pnpAssignment.id, status, note: 'Atención antes del refuerzo' }, pnpAdminToken);
       assert.equal(advanced.status, 200);
     }
-    const samuAssignment = await (await call(`/ops/incidents/${incident.id}/assignments`, 'POST', { institutionId: samu.institutionId, siteId: samu.id })).json();
+    const samuAssignment = await (await call(`/ops/incidents/${incident.id}/assignments`, 'POST', { institutionId: samu.institutionId, siteId: samu.id }, samuAdminToken)).json();
     const [[afterReinforcement]] = await pool.execute('SELECT status FROM incidents WHERE id = ?', [incident.id]);
     assert.equal(afterReinforcement.status, 'assigned');
     const [[preserved]] = await pool.execute('SELECT status FROM institution_assignments WHERE id = ?', [pnpAssignment.id]);
@@ -64,18 +76,19 @@ integration('verificación, estados multiinstitución, duplicados e historial co
     const [[regression]] = await pool.execute("SELECT COUNT(*) AS total FROM incident_history WHERE incident_id = ? AND event_type = 'status.changed' AND previous_value = 'attending' AND new_value = 'assigned'", [incident.id]);
     assert.equal(regression.total, 1);
     for (const status of ['resolved']) {
-      const changed = await call(`/ops/incidents/${incident.id}/status`, 'PATCH', { assignmentId: pnpAssignment.id, status, note: `Hito ${status}` });
+      const changed = await call(`/ops/incidents/${incident.id}/status`, 'PATCH', { assignmentId: pnpAssignment.id, status, note: `Hito ${status}` }, pnpAdminToken);
       assert.equal(changed.status, 200);
       assert.equal((await changed.json()).status, 'assigned');
     }
-    assert.equal((await call(`/ops/incidents/${incident.id}/status`, 'PATCH', { assignmentId: pnpAssignment.id, status: 'closed', note: 'PNP cerró' })).status, 200);
+    assert.equal((await call(`/ops/incidents/${incident.id}/status`, 'PATCH', { assignmentId: pnpAssignment.id, status: 'closed', note: 'PNP cerró' }, pnpAdminToken)).status, 200);
     let [[global]] = await pool.execute('SELECT status FROM incidents WHERE id = ?', [incident.id]);
     assert.equal(global.status, 'assigned');
     for (const status of ['en_route', 'attending', 'resolved', 'closed']) {
-      const changed = await call(`/ops/incidents/${incident.id}/status`, 'PATCH', { assignmentId: samuAssignment.id, status, note: `SAMU ${status}` });
+      const changed = await call(`/ops/incidents/${incident.id}/status`, 'PATCH', { assignmentId: samuAssignment.id, status, note: `SAMU ${status}` }, samuAdminToken);
       assert.equal(changed.status, 200);
       if (status === 'resolved' || status === 'closed') {
-        assert.equal((await call(`/ops/incidents/${incident.id}/assignments`, 'POST', { institutionId: pnp.institutionId, siteId: pnp.id })).status, 409);
+      assert.equal((await call(`/ops/incidents/${incident.id}/assignments`, 'POST',
+        { institutionId: pnp.institutionId, siteId: pnp.id }, pnpAdminToken)).status, 409);
       }
     }
     [[global]] = await pool.execute('SELECT status, priority, verification_status AS verificationStatus FROM incidents WHERE id = ?', [incident.id]);
@@ -93,7 +106,7 @@ integration('verificación, estados multiinstitución, duplicados e historial co
     assert.ok(audits.some((row) => row.action === 'assignment.status'));
     const [notifications] = await pool.execute('SELECT id FROM notifications WHERE incident_id = ? AND user_id = ?', [incident.id, citizen.id]);
     assert.ok(notifications.length >= 2);
-    assert.equal((await call(`/ops/incidents/${duplicate.id}/duplicates`, 'POST', { primaryIncidentId: incident.id, reason: 'Mismo evento DEMO' })).status, 201);
+    assert.equal((await call(`/ops/incidents/${duplicate.id}/duplicates`, 'POST', { primaryIncidentId: incident.id, reason: 'Mismo evento DEMO' }, pnpAdminToken)).status, 201);
     const [[link]] = await pool.execute('SELECT primary_incident_id AS primaryId FROM incident_duplicates WHERE duplicate_incident_id = ?', [duplicate.id]);
     assert.equal(link.primaryId, incident.id);
     assert.equal((await call(`/incidents/${duplicate.id}`, 'GET', undefined, citizenToken)).status, 200);
@@ -128,7 +141,7 @@ integration('fallo antes de auditoría revierte estado, historial, recursos y av
   const [[role]] = await pool.execute("SELECT id FROM roles WHERE code = 'SuperAdministrador'");
   await pool.execute('INSERT INTO user_roles (user_id, role_id) VALUES (?, ?)', [actor.id, role.id]);
   const [[category]] = await pool.execute("SELECT id FROM incident_categories WHERE code = 'traffic_accident'");
-  const [[site]] = await pool.execute("SELECT s.id, s.institution_id AS institutionId FROM sites s JOIN institutions i ON i.id = s.institution_id WHERE i.type = 'pnp' AND i.is_demo = TRUE AND s.name IN ('DEMO Comisaría PNP Ayacucho A', 'DEMO SAMU Ayacucho', 'DEMO Compañía de Bomberos Ayacucho n.º 63', 'DEMO Base Serenazgo Huamanga') LIMIT 1");
+  const [[site]] = await pool.execute("SELECT s.id, s.institution_id AS institutionId FROM sites s JOIN institutions i ON i.id = s.institution_id WHERE i.type = 'pnp' AND i.is_demo = TRUE AND s.name IN ('Comisaría PNP Ayacucho A', 'SAMU Ayacucho', 'Compañía de Bomberos Ayacucho n.º 63', 'Base Serenazgo Huamanga') LIMIT 1");
   const receipt = (await createReport(pool, { categoryId: category.id, description: 'Rollback de estado',
     location: { latitude: -13.16, longitude: -74.22 } }, { source: 'MOBILE_APP', reporterUserId: actor.id,
     scopeType: 'user', scopeId: actor.id, key: randomUUID() })).receipt;

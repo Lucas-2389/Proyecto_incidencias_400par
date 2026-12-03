@@ -522,7 +522,7 @@ paths:
           in: query
           description: Estado individual o in_progress para asignados, en camino y en atención.
           schema: { type: string, enum: [reported, verifying, assigned, en_route, attending, resolved, closed, in_progress] }
-        - { name: exception, in: query, schema: { type: boolean }, description: Solo incidentes sin sede sugerida }
+        - { name: exception, in: query, schema: { type: boolean }, description: Solo incidentes sin destinatario institucional elegible según la configuración vigente }
       responses:
         '200':
           description: Incidencias autorizadas
@@ -543,12 +543,84 @@ paths:
       parameters: [{ $ref: '#/components/parameters/IncidentId' }]
       responses:
         '200':
-          description: Sedes sugeridas y estado de excepción
+          description: Sedes sugeridas dentro del ámbito del usuario; la evaluación global de enrutamiento se incluye solo en respuestas del superadministrador
           content:
             application/json:
               schema: { $ref: '#/components/schemas/SuggestionResult' }
         '401': { $ref: '#/components/responses/Unauthorized' }
         '403': { $ref: '#/components/responses/Forbidden' }
+  /ops/incidents/{id}/referrals:
+    get:
+      tags: [Operations]
+      summary: Consultar derivaciones y su historial para una incidencia autorizada
+      operationId: listIncidentReferrals
+      security: [{ bearerAuth: [] }]
+      parameters: [{ $ref: '#/components/parameters/IncidentId' }]
+      responses:
+        '200':
+          description: Derivaciones visibles para la central, sede receptora o supervisión global
+          content:
+            application/json:
+              schema: { type: array, items: { $ref: '#/components/schemas/IncidentReferral' } }
+        '401': { $ref: '#/components/responses/Unauthorized' }
+        '403': { $ref: '#/components/responses/Forbidden' }
+  /ops/incidents/{id}/referrals/prepare:
+    post:
+      tags: [Operations]
+      summary: Buscar y crear solicitudes pendientes en centrales autorizadas para reportes existentes
+      operationId: prepareIncidentReferrals
+      security: [{ bearerAuth: [] }]
+      parameters: [{ $ref: '#/components/parameters/IncidentId' }]
+      responses:
+        '200': { description: Sin solicitud nueva; se conserva el incidente }
+        '201': { description: Solicitud de derivación creada }
+        '403': { $ref: '#/components/responses/Forbidden' }
+  /ops/incidents/{id}/referrals/{referralId}/forward:
+    post:
+      tags: [Operations]
+      summary: Reenviar desde la central a una sede autorizada del mismo ámbito
+      operationId: forwardIncidentReferral
+      security: [{ bearerAuth: [] }]
+      parameters:
+        - { $ref: '#/components/parameters/IncidentId' }
+        - { name: referralId, in: path, required: true, schema: { type: string, format: uuid } }
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              required: [destinationSiteId, reason]
+              properties:
+                destinationSiteId: { type: string, format: uuid }
+                reason: { type: string, maxLength: 1000 }
+      responses:
+        '200': { description: Derivación enviada a la sede receptora }
+        '403': { $ref: '#/components/responses/Forbidden' }
+        '409': { $ref: '#/components/responses/Conflict' }
+  /ops/incidents/{id}/referrals/{referralId}/decision:
+    patch:
+      tags: [Operations]
+      summary: Aceptar o rechazar una derivación recibida; el rechazo requiere motivo
+      operationId: decideIncidentReferral
+      security: [{ bearerAuth: [] }]
+      parameters:
+        - { $ref: '#/components/parameters/IncidentId' }
+        - { name: referralId, in: path, required: true, schema: { type: string, format: uuid } }
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              required: [decision]
+              properties:
+                decision: { type: string, enum: [accept, reject] }
+                reason: { type: string, maxLength: 1000 }
+      responses:
+        '200': { description: Decisión registrada; aceptar habilita una asignación posterior sin despachar recursos }
+        '403': { $ref: '#/components/responses/Forbidden' }
+        '409': { $ref: '#/components/responses/Conflict' }
   /ops/incidents/{id}/operators:
     get:
       tags: [Operations]
@@ -1015,6 +1087,51 @@ paths:
         '204': { description: Sede desactivada sin borrar historial }
         '403': { $ref: '#/components/responses/Forbidden' }
         '404': { $ref: '#/components/responses/NotFound' }
+  /admin/referral-centers:
+    get:
+      tags: [Institutions]
+      summary: Listar centrales configuradas por distrito (solo SuperAdministrador)
+      operationId: listReferralCenters
+      security: [{ bearerAuth: [] }]
+      parameters: [{ name: districtId, in: query, schema: { type: integer, minimum: 1 } }]
+      responses:
+        '200':
+          description: Centrales configuradas
+          content:
+            application/json:
+              schema: { type: array, items: { $ref: '#/components/schemas/ReferralCenter' } }
+        '403': { $ref: '#/components/responses/Forbidden' }
+    post:
+      tags: [Institutions]
+      summary: Configurar sede activa como central de derivación en un distrito (solo SuperAdministrador)
+      operationId: createReferralCenter
+      security: [{ bearerAuth: [] }]
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema: { $ref: '#/components/schemas/ReferralCenterInput' }
+      responses:
+        '201': { description: Central configurada y auditada }
+        '403': { $ref: '#/components/responses/Forbidden' }
+        '409': { $ref: '#/components/responses/Conflict' }
+  /admin/referral-centers/{id}:
+    patch:
+      tags: [Institutions]
+      summary: Cambiar principalidad o estado; no desactiva con derivaciones pendientes
+      operationId: updateReferralCenter
+      security: [{ bearerAuth: [] }]
+      parameters: [{ $ref: '#/components/parameters/ResourceId' }]
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema: { $ref: '#/components/schemas/ReferralCenterInput' }
+      responses:
+        '200': { description: Configuración actualizada y auditada }
+        '403': { $ref: '#/components/responses/Forbidden' }
+        '404': { $ref: '#/components/responses/NotFound' }
+        '409': { $ref: '#/components/responses/Conflict' }
   /admin/coverage/candidates:
     get:
       tags: [Institutions]
@@ -1395,6 +1512,21 @@ paths:
       security: [{ bearerAuth: [] }]
       responses:
         '204': { description: Contacto desactivado }
+        '403': { $ref: '#/components/responses/Forbidden' }
+        '404': { $ref: '#/components/responses/NotFound' }
+  /admin/directory/{id}/reactivate:
+    parameters: [{ name: id, in: path, required: true, schema: { type: string, format: uuid } }]
+    post:
+      tags: [Public]
+      summary: Volver a publicar un contacto desactivado y auditar el cambio
+      operationId: reactivateDirectoryEntry
+      security: [{ bearerAuth: [] }]
+      responses:
+        '200':
+          description: Contacto publicado nuevamente
+          content:
+            application/json:
+              schema: { $ref: '#/components/schemas/DirectoryEntry' }
         '403': { $ref: '#/components/responses/Forbidden' }
         '404': { $ref: '#/components/responses/NotFound' }
   /ops/map:
@@ -1821,7 +1953,7 @@ components:
       required: [incidentId, suggestions, exception]
       properties:
         incidentId: { type: string, format: uuid }
-        exception: { type: boolean }
+        exception: { type: boolean, description: No hay una sugerencia para las instituciones del ámbito del usuario. }
         suggestions:
           type: array
           items:
@@ -1836,6 +1968,30 @@ components:
               ruleId: { type: integer }
               priority: { type: integer }
               reason: { type: string }
+        routing: { $ref: '#/components/schemas/RoutingAssessment' }
+    RoutingAssessment:
+      type: object
+      required: [status, exception, reason, targets]
+      properties:
+        status: { type: string, enum: [no_rule, unrouted, partial, covered, pending_referral] }
+        exception: { type: boolean, description: Sin ninguna institución con sede y personal activo elegible. }
+        reason:
+          type: string
+          nullable: true
+          enum: [no_active_rule, missing_location, no_coverage, inactive_site, no_authorized_personnel, no_eligible_recipient, central_pending, null]
+        targets:
+          type: array
+          items: { $ref: '#/components/schemas/RoutingTargetAssessment' }
+    RoutingTargetAssessment:
+      type: object
+      required: [institutionType, status, reason]
+      properties:
+        institutionType: { type: string, enum: [pnp, samu, bomberos, municipalidad, otra] }
+        status: { type: string, enum: [eligible, unavailable, central_pending, sent, referred, rejected, central_available] }
+        reason:
+          type: string
+          nullable: true
+          enum: [no_coverage, inactive_site, no_authorized_personnel, central_pending, central_sent, central_rejected, central_available, null]
     VerifyIncidentRequest:
       type: object
       required: [verificationStatus, reason]
@@ -2057,6 +2213,53 @@ components:
             districtName: { type: string, nullable: true }
             territoryStatus: { type: string, enum: [pending, resolved, outside_coverage, boundary, overlap, district_mismatch] }
             territoryVersionId: { type: string, format: uuid, nullable: true }
+    ReferralCenterInput:
+      type: object
+      required: [districtId, active, isPrimary]
+      properties:
+        siteId: { type: string, format: uuid, description: Requerido al crear una central }
+        districtId: { type: integer, minimum: 1 }
+        active: { type: boolean }
+        isPrimary: { type: boolean }
+    ReferralCenter:
+      type: object
+      required: [id, siteId, institutionId, institutionName, institutionType, siteName, districtId, districtName, active, isPrimary, createdAt, updatedAt]
+      properties:
+        id: { type: string, format: uuid }
+        siteId: { type: string, format: uuid }
+        institutionId: { type: string, format: uuid }
+        institutionName: { type: string }
+        institutionType: { type: string, enum: [municipalidad, pnp, samu, bomberos] }
+        siteName: { type: string }
+        districtId: { type: integer }
+        districtName: { type: string }
+        active: { type: boolean }
+        isPrimary: { type: boolean }
+        createdAt: { type: string, format: date-time }
+        updatedAt: { type: string, format: date-time }
+    IncidentReferral:
+      type: object
+      required: [id, incidentId, institutionType, status, centerId, centerSiteId, centerSiteName, districtId, districtName, createdAt, updatedAt]
+      properties:
+        id: { type: string, format: uuid }
+        incidentId: { type: string, format: uuid }
+        reference: { type: string }
+        institutionType: { type: string, enum: [municipalidad, pnp, samu, bomberos] }
+        status: { type: string, enum: [pending_center, sent, accepted, rejected] }
+        centerId: { type: string, format: uuid }
+        centerSiteId: { type: string, format: uuid }
+        centerSiteName: { type: string }
+        institutionId: { type: string, format: uuid }
+        destinationSiteId: { type: string, format: uuid, nullable: true }
+        destinationSiteName: { type: string, nullable: true }
+        destinationOptions: { type: array, items: { type: object, properties: { siteId: { type: string, format: uuid }, siteName: { type: string } } } }
+        districtId: { type: integer }
+        districtName: { type: string }
+        forwardingReason: { type: string, nullable: true }
+        decisionReason: { type: string, nullable: true }
+        history: { type: array, items: { type: object } }
+        createdAt: { type: string, format: date-time }
+        updatedAt: { type: string, format: date-time }
     CoverageInput:
       type: object
       required: [name, coordinates]
@@ -2297,7 +2500,10 @@ components:
         verificationStatus: { type: string }
         priority: { type: string, nullable: true }
         createdAt: { type: string, format: date-time }
-        exception: { type: boolean }
+        exception: { type: boolean, description: No existe ninguna institución con sede y personal activo elegible según reglas y cobertura vigentes. }
+        routingStatus: { type: string, enum: [no_rule, unrouted, partial, covered], description: Solo se devuelve al superadministrador. }
+        exceptionReason: { type: string, nullable: true, description: Solo se devuelve al superadministrador. }
+        routingTargets: { type: array, items: { $ref: '#/components/schemas/RoutingTargetAssessment' }, description: Solo se devuelve al superadministrador. }
     IncidentDetail:
       allOf:
         - $ref: '#/components/schemas/IncidentSummary'

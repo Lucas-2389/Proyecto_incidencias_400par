@@ -11,7 +11,7 @@ const { loadTestDatabaseConfig } = require('../scripts/integration-config');
 
 const integration = process.env.RUN_MYSQL_INTEGRATION === '1' ? test : test.skip;
 
-integration('derivación múltiple, corrección auditada y reserva concurrente sin ocupación doble', async () => {
+integration('derivación institucional, cobertura autorizada y reserva concurrente sin ocupación doble', async () => {
   const pool = mysql.createPool({ ...loadTestDatabaseConfig(), connectionLimit: 5 });
   const authConfig = { jwtSecret: 'sentinel-test-secret-longer-than-thirty-two-characters' };
   const password = 'test-only-secret-value';
@@ -21,11 +21,20 @@ integration('derivación múltiple, corrección auditada y reserva concurrente s
   await pool.execute('INSERT INTO user_roles (user_id, role_id) VALUES (?, ?)', [actor.id, role.id]);
   const token = (await login(pool, authConfig, { email, password })).accessToken;
   const [[category]] = await pool.execute("SELECT id FROM incident_categories WHERE code = 'traffic_accident'");
-  const [siteRows] = await pool.execute("SELECT s.id, s.institution_id AS institutionId, i.type FROM sites s JOIN institutions i ON i.id = s.institution_id WHERE i.is_demo = TRUE AND s.name IN ('DEMO Comisaría PNP Ayacucho A', 'DEMO SAMU Ayacucho', 'DEMO Compañía de Bomberos Ayacucho n.º 63', 'DEMO Base Serenazgo Huamanga') AND s.is_demo = TRUE");
+  const [siteRows] = await pool.execute("SELECT s.id, s.institution_id AS institutionId, i.type FROM sites s JOIN institutions i ON i.id = s.institution_id WHERE i.is_demo = TRUE AND s.name IN ('Comisaría PNP Ayacucho A', 'SAMU Ayacucho', 'Compañía de Bomberos Ayacucho n.º 63', 'Base Serenazgo Huamanga') AND s.is_demo = TRUE");
   const sites = new Map(siteRows.map((row) => [row.type, row]));
   for (const type of ['pnp', 'samu', 'bomberos', 'municipalidad']) assert.ok(sites.has(type));
-  const [fireRules] = await pool.execute("SELECT id FROM routing_rules WHERE category_id = ? AND institution_type = 'bomberos' AND active = TRUE", [category.id]);
-  if (!fireRules.length) await pool.execute("INSERT INTO routing_rules (category_id, institution_type, priority, reason) VALUES (?, 'bomberos', 50, 'Prueba de accidente grave')", [category.id]);
+  const [[institutionalAdminRole]] = await pool.execute("SELECT id FROM roles WHERE code = 'AdministradorInstitucional'");
+  const assignmentTokens = new Map();
+  for (const type of ['pnp', 'samu', 'bomberos', 'municipalidad']) {
+    const site = sites.get(type);
+    const email = `dispatch-admin-${type}-${randomUUID()}@example.invalid`;
+    const admin = await registerCitizen(pool, { name: `Administrador ${type}`, email, password, acceptedTerms: true });
+    await pool.execute('INSERT INTO user_roles (user_id, role_id) VALUES (?, ?)', [admin.id, institutionalAdminRole.id]);
+    await pool.execute('INSERT INTO institution_memberships (user_id, institution_id, site_id, role_id) VALUES (?, ?, ?, ?)',
+      [admin.id, site.institutionId, site.id, institutionalAdminRole.id]);
+    assignmentTokens.set(type, (await login(pool, authConfig, { email, password })).accessToken);
+  }
   const makeIncident = async () => (await createReport(pool, { categoryId: category.id, description: 'Accidente de prueba',
     location: { latitude: -13.16, longitude: -74.22 } }, { source: 'PHONE', creatorUserId: actor.id,
     scopeType: 'operator', scopeId: actor.id, key: randomUUID() })).receipt;
@@ -54,10 +63,11 @@ integration('derivación múltiple, corrección auditada y reserva concurrente s
     const post = (id, body, bearer = token) => fetch(`${base}/${id}/assignments`, { method: 'POST',
       headers: { authorization: `Bearer ${bearer}`, 'content-type': 'application/json' }, body: JSON.stringify(body) });
     const suggestion = await (await fetch(`${base}/${first.id}/suggestions`, { headers: { authorization: `Bearer ${token}` } })).json();
-    assert.ok(['pnp', 'samu', 'bomberos'].every((type) => suggestion.suggestions.some((row) => row.institutionType === type)));
-    for (const type of ['pnp', 'samu', 'bomberos']) {
+    assert.ok(['pnp', 'samu'].every((type) => suggestion.suggestions.some((row) => row.institutionType === type)));
+    assert.equal((await post(first.id, { institutionId: sites.get('pnp').institutionId, siteId: sites.get('pnp').id })).status, 403);
+    for (const type of ['pnp', 'samu']) {
       const site = sites.get(type);
-      const response = await post(first.id, { institutionId: site.institutionId, siteId: site.id });
+      const response = await post(first.id, { institutionId: site.institutionId, siteId: site.id }, assignmentTokens.get(type));
       assert.equal(response.status, 201);
       const assigned = await response.json();
       assert.equal(assigned.corrected, false);
@@ -69,7 +79,7 @@ integration('derivación múltiple, corrección auditada y reserva concurrente s
       assert.equal(reserves.total, 0);
     }
     const [[assignmentCount]] = await pool.execute('SELECT COUNT(*) AS total FROM institution_assignments WHERE incident_id = ?', [first.id]);
-    assert.equal(assignmentCount.total, 3);
+    assert.equal(assignmentCount.total, 2);
     assert.equal((await post(fourth.id, { institutionId: sites.get('samu').institutionId, siteId: sites.get('samu').id }, operatorToken)).status, 403);
     const operatorAssignment = await post(fourth.id, { institutionId: sites.get('pnp').institutionId,
       siteId: sites.get('pnp').id, operatorUserId: operator.id }, operatorToken);
@@ -108,12 +118,15 @@ integration('derivación múltiple, corrección auditada y reserva concurrente s
     const concurrentIncident = await makeIncident();
     const concurrent = await Promise.all(['pnp', 'samu'].map((type) => {
       const site = sites.get(type);
-      return post(concurrentIncident.id, { institutionId: site.institutionId, siteId: site.id });
+      return post(concurrentIncident.id, { institutionId: site.institutionId, siteId: site.id }, assignmentTokens.get(type));
     }));
     assert.deepEqual(concurrent.map((response) => response.status), [201, 201]);
     const duplicateIncident = await makeIncident();
     const pnpBody = { institutionId: sites.get('pnp').institutionId, siteId: sites.get('pnp').id };
-    const duplicateResponses = await Promise.all([post(duplicateIncident.id, pnpBody), post(duplicateIncident.id, pnpBody)]);
+    const duplicateResponses = await Promise.all([
+      post(duplicateIncident.id, pnpBody, assignmentTokens.get('pnp')),
+      post(duplicateIncident.id, pnpBody, assignmentTokens.get('pnp')),
+    ]);
     assert.deepEqual(duplicateResponses.map((response) => response.status).sort(), [201, 409]);
     const [[duplicateCount]] = await pool.execute('SELECT COUNT(*) AS total FROM institution_assignments WHERE incident_id = ?', [duplicateIncident.id]);
     assert.equal(duplicateCount.total, 1);
@@ -144,22 +157,21 @@ integration('derivación múltiple, corrección auditada y reserva concurrente s
     assert.equal(historyAfter.total, historyBefore.total);
     assert.equal(assignmentsAfter.total, 0);
     const manual = sites.get('municipalidad');
-    assert.equal((await post(second.id, { institutionId: manual.institutionId, siteId: manual.id })).status, 422);
-    const correction = await post(second.id, { institutionId: manual.institutionId, siteId: manual.id, reason: 'Desvío manual de prueba' });
-    assert.equal(correction.status, 201);
-    assert.equal((await correction.json()).corrected, true);
-    const [[audit]] = await pool.execute("SELECT action, after_data AS afterData FROM audit_logs WHERE entity_type = 'institution_assignment' AND action = 'assignment.override' ORDER BY id DESC LIMIT 1");
-    assert.equal(audit.action, 'assignment.override');
-    assert.equal(audit.afterData.reason, 'Desvío manual de prueba');
+    assert.equal((await post(second.id, { institutionId: manual.institutionId, siteId: manual.id }, assignmentTokens.get('municipalidad'))).status, 403);
+    assert.equal((await post(second.id, { institutionId: manual.institutionId, siteId: manual.id,
+      reason: 'Intento fuera de cobertura' }, assignmentTokens.get('municipalidad'))).status, 403);
     const pnp = sites.get('pnp');
-    assert.equal((await post(second.id, { institutionId: pnp.institutionId, siteId: pnp.id, unitIds: [unitId], personnelIds: [randomUUID()] })).status, 409);
+    assert.equal((await post(second.id, { institutionId: pnp.institutionId, siteId: pnp.id,
+      unitIds: [unitId], personnelIds: [randomUUID()] }, assignmentTokens.get('pnp'))).status, 409);
     const [[rollbackUnit]] = await pool.execute('SELECT status FROM units WHERE id = ?', [unitId]);
     assert.equal(rollbackUnit.status, 'available');
     const [[rollbackCount]] = await pool.execute('SELECT COUNT(*) AS total FROM institution_assignments WHERE incident_id = ? AND site_id = ?', [second.id, pnp.id]);
     assert.equal(rollbackCount.total, 0);
     const [a, b] = await Promise.all([
-      post(second.id, { institutionId: pnp.institutionId, siteId: pnp.id, unitIds: [unitId], personnelIds: [personnelId] }),
-      post(third.id, { institutionId: pnp.institutionId, siteId: pnp.id, unitIds: [unitId], personnelIds: [personnelId] }),
+      post(second.id, { institutionId: pnp.institutionId, siteId: pnp.id,
+        unitIds: [unitId], personnelIds: [personnelId] }, assignmentTokens.get('pnp')),
+      post(third.id, { institutionId: pnp.institutionId, siteId: pnp.id,
+        unitIds: [unitId], personnelIds: [personnelId] }, assignmentTokens.get('pnp')),
     ]);
     assert.deepEqual([a.status, b.status].sort(), [201, 409]);
     const [[activeUnits]] = await pool.execute('SELECT COUNT(*) AS total FROM unit_assignments WHERE unit_id = ? AND released_at IS NULL', [unitId]);
@@ -182,7 +194,7 @@ integration('derivación múltiple, corrección auditada y reserva concurrente s
         await pool.execute('INSERT INTO personnel (id, institution_id, site_id, code, name) VALUES (?, ?, ?, ?, ?)', [availablePerson, pnp.institutionId, pnp.id, `TEST-${randomUUID()}`, 'Prueba individual']);
         request.personnelIds = [availablePerson];
       }
-      const response = await post(incident.id, request);
+      const response = await post(incident.id, request, assignmentTokens.get('pnp'));
       assert.equal(response.status, 201);
       const assigned = await response.json();
       assert.deepEqual(assigned.unitIds, request.unitIds ?? []);
@@ -191,7 +203,8 @@ integration('derivación múltiple, corrección auditada y reserva concurrente s
     const invalidIncident = await makeIncident();
     for (const field of ['unitIds', 'personnelIds']) {
       for (const invalid of [null, 'invalid', [unitId, unitId], ['invalid'], Array.from({ length: 31 }, () => randomUUID())]) {
-        assert.equal((await post(invalidIncident.id, { institutionId: pnp.institutionId, siteId: pnp.id, [field]: invalid })).status, 422);
+        assert.equal((await post(invalidIncident.id, { institutionId: pnp.institutionId, siteId: pnp.id,
+          [field]: invalid }, assignmentTokens.get('pnp'))).status, 422);
       }
     }
     const [[invalidAssignments]] = await pool.execute('SELECT COUNT(*) AS total FROM institution_assignments WHERE incident_id=?', [invalidIncident.id]);

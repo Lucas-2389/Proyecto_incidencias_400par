@@ -131,6 +131,17 @@ function createDirectoryRouter(pool, authConfig) {
     });
     res.json(entry);
   });
+  router.post('/admin/directory/:id/reactivate', ...admin, async (req, res) => {
+    const entry = await transaction(pool, async (connection) => {
+      const before = await find(connection, req.params.id, true);
+      if (!canManage(req.auth, before)) throw new HttpError(403, 'FORBIDDEN', 'Acceso no permitido');
+      await connection.execute('UPDATE directory_entries SET active = TRUE WHERE id = ?', [before.id]);
+      const result = { ...before, active: true };
+      await writeAudit(connection, req, 'directory', 'directory.reactivate', result, before);
+      return result;
+    });
+    res.json(entry);
+  });
   router.delete('/admin/directory/:id', ...admin, async (req, res) => {
     await transaction(pool, async (connection) => {
       const before = await find(connection, req.params.id, true);

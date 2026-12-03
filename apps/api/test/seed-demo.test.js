@@ -160,7 +160,7 @@ integration('seed amplía sedes legado, conserva identidades y se repite concurr
       assert.equal(detail.hasBleeding, true);
       assert.equal((await get(`/incidents/${incident.id}`, centralToken)).status, 403);
       const suggestions = await (await get(`/ops/incidents/${incident.id}/suggestions`, superToken)).json();
-      const chacco = first.sites.find((row) => row.name === 'DEMO Comisaría PNP Chacco');
+      const chacco = first.sites.find((row) => row.name === 'Comisaría PNP Chacco');
       assert.ok(suggestions.suggestions.some((row) => row.siteId === chacco.id));
       assert.ok(suggestions.suggestions.some((row) => row.institutionType === 'samu'));
       const assigned = await post(`/ops/incidents/${incident.id}/assignments`, { institutionId: chacco.institutionId, siteId: chacco.id }, chaccoToken);

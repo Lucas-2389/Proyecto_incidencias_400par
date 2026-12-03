@@ -5,7 +5,7 @@ import Dashboard from '../pages/Dashboard';
 
 const { api } = vi.hoisted(() => ({ api: { request: vi.fn(async path => path.startsWith('/ops/stats')
   ? { total: 7, byStatus: {}, averageAssignmentMinutes: null } : []) } }));
-vi.mock('../session', () => ({ useSession: () => ({ api }) }));
+vi.mock('../lib/session', () => ({ useSession: () => ({ api }) }));
 
 beforeEach(() => {
   api.request.mockReset().mockImplementation(async path => path.startsWith('/ops/stats')
@@ -61,12 +61,12 @@ it('distingue vacío de un fallo de lectura', async () => {
   expect(screen.queryByText('No hay incidentes recientes.')).not.toBeInTheDocument();
 });
 
-it('el clic en el estado dentro del bloque abre el detalle', async () => {
+it('el enlace del incidente dentro de la tabla abre el detalle', async () => {
   api.request.mockImplementation(async path => path.startsWith('/ops/stats') ? {} : [{ id: 'own-incident', reference: 'REF-1', categoryName: 'Incendio', status: 'reported', priority: 'high' }]);
   render(<MemoryRouter><Routes><Route path="/" element={<Dashboard />} /><Route path="/incidentes/own-incident" element={<h1>Detalle del incidente seleccionado</h1>} /></Routes></MemoryRouter>);
   const link = await screen.findByRole('link', { name: /Incendio.*REF-1/ });
   link.focus();
   expect(link).toHaveFocus();
-  fireEvent.click(link.querySelector('.pill'));
+  fireEvent.click(link.closest('tr').querySelector('a[href="/incidentes/own-incident"]'));
   await screen.findByRole('heading', { name: 'Detalle del incidente seleccionado' });
 });

@@ -3,7 +3,7 @@ import 'dart:io';
 
 import '../core/pending.dart';
 import '../core/app_theme.dart';
-import 'common.dart';
+import '../widgets/common.dart';
 
 class HomeScreen extends StatefulWidget {
   const HomeScreen({
@@ -12,8 +12,12 @@ class HomeScreen extends StatefulWidget {
     required this.onReport,
     required this.onRetry,
     this.onNavigate,
+    this.pendingRevision = 0,
+    this.retrying = false,
   });
   final void Function(int)? onNavigate;
+  final int pendingRevision;
+  final bool retrying;
   final PendingRepository pending;
   final VoidCallback onReport;
   final Future<void> Function() onRetry;
@@ -23,26 +27,68 @@ class HomeScreen extends StatefulWidget {
 
 class _HomeScreenState extends State<HomeScreen> {
   late Future<List<PendingReport>> pending = widget.pending.all();
+  bool retrying = false;
+  @override
+  void didUpdateWidget(covariant HomeScreen oldWidget) {
+    super.didUpdateWidget(oldWidget);
+    if (oldWidget.pendingRevision != widget.pendingRevision ||
+        oldWidget.pending != widget.pending) {
+      pending = widget.pending.all();
+    }
+  }
+
   Future<void> retry() async {
-    await widget.onRetry();
-    setState(() => pending = widget.pending.all());
+    if (retrying || widget.retrying) return;
+    setState(() => retrying = true);
+    try {
+      await widget.onRetry();
+    } finally {
+      if (mounted)
+        setState(() {
+          retrying = false;
+          pending = widget.pending.all();
+        });
+    }
   }
 
   Future<void> discardPhoto(PendingReport report) async {
-    final confirmed = await showDialog<bool>(context: context, builder: (context) => AlertDialog(
-      title: const Text('¿Descartar esta foto pendiente?'),
-      content: Text('Se eliminará únicamente la copia pendiente del celular. El reporte ${report.receipt?['reference'] ?? ''} recibido por la institución se conserva.'),
-      actions: [TextButton(onPressed: () => Navigator.pop(context, false), child: const Text('Conservar')),
-        TextButton(onPressed: () => Navigator.pop(context, true), child: const Text('Descartar foto'))],
-    ));
+    final confirmed = await showDialog<bool>(
+      context: context,
+      builder: (context) => AlertDialog(
+        title: const Text('¿Descartar esta foto pendiente?'),
+        content: Text(
+          'Se eliminará únicamente la copia pendiente del celular. El reporte ${report.receipt?['reference'] ?? ''} recibido por la institución se conserva.',
+        ),
+        actions: [
+          TextButton(
+            onPressed: () => Navigator.pop(context, false),
+            child: const Text('Conservar'),
+          ),
+          TextButton(
+            onPressed: () => Navigator.pop(context, true),
+            child: const Text('Descartar foto'),
+          ),
+        ],
+      ),
+    );
     if (confirmed != true) return;
     await widget.pending.remove(report.clientRequestId);
     if (report.photoPath != null) {
-      try { await File(report.photoPath!).delete(); } catch (_) { /* La copia puede no existir. */ }
+      try {
+        await File(report.photoPath!).delete();
+      } catch (_) {
+        /* La copia puede no existir. */
+      }
     }
     if (!mounted) return;
     setState(() => pending = widget.pending.all());
-    ScaffoldMessenger.of(context).showSnackBar(const SnackBar(content: Text('Foto pendiente descartada. El reporte recibido se conserva.')));
+    ScaffoldMessenger.of(context).showSnackBar(
+      const SnackBar(
+        content: Text(
+          'Foto pendiente descartada. El reporte recibido se conserva.',
+        ),
+      ),
+    );
   }
 
   @override
@@ -70,9 +116,21 @@ class _HomeScreenState extends State<HomeScreen> {
             ),
             const SizedBox(height: 22),
             Container(
+              clipBehavior: Clip.antiAlias,
               decoration: BoxDecoration(
-                color: AppColors.blue,
-                borderRadius: BorderRadius.circular(20),
+                gradient: const LinearGradient(
+                  begin: Alignment.topLeft,
+                  end: Alignment.bottomRight,
+                  colors: [Color(0xFF1F4FC9), AppColors.blue, AppColors.navy],
+                ),
+                borderRadius: BorderRadius.circular(22),
+                boxShadow: [
+                  BoxShadow(
+                    color: AppColors.blue.withValues(alpha: .28),
+                    blurRadius: 24,
+                    offset: const Offset(0, 10),
+                  ),
+                ],
               ),
               child: Padding(
                 padding: const EdgeInsets.all(22),
@@ -120,18 +178,14 @@ class _HomeScreenState extends State<HomeScreen> {
                         side: const BorderSide(color: Colors.white),
                       ),
                     ),
+                    const SizedBox(height: 20),
+                    const StageSignature(height: 5, gap: 4, radius: 3),
                   ],
                 ),
               ),
             ),
             const SizedBox(height: 26),
-            Text(
-              '¿Qué necesitas hacer?',
-              style: Theme.of(
-                context,
-              ).textTheme.titleLarge?.copyWith(fontWeight: FontWeight.w800),
-            ),
-            const SizedBox(height: 10),
+            const SectionHeader('¿Qué necesitas hacer?'),
             LayoutBuilder(
               builder: (context, constraints) => Wrap(
                 spacing: 12,
@@ -142,28 +196,28 @@ class _HomeScreenState extends State<HomeScreen> {
                       Icons.map_rounded,
                       'Ver el mapa',
                       'Ubica los reportes',
-                      AppColors.blue,
+                      AppColors.map,
                       2,
                     ),
                     (
                       Icons.call_rounded,
                       'Buscar ayuda',
                       'Abre los contactos',
-                      AppColors.blue,
+                      AppColors.contacts,
                       3,
                     ),
                     (
                       Icons.notifications_active_rounded,
                       'Ver alertas',
                       'Información vigente',
-                      AppColors.blue,
+                      AppColors.alerts,
                       4,
                     ),
                     (
                       Icons.info_rounded,
                       'Conoce la app',
                       'Reportar es sencillo',
-                      AppColors.blue,
+                      AppColors.info,
                       5,
                     ),
                   ])
@@ -172,10 +226,12 @@ class _HomeScreenState extends State<HomeScreen> {
                           ? constraints.maxWidth
                           : (constraints.maxWidth - 12) / 2,
                       child: Material(
-                        color: action.$4.withValues(alpha: .05),
+                        color: action.$4.withValues(alpha: .08),
                         shape: RoundedRectangleBorder(
                           borderRadius: BorderRadius.circular(18),
-                          side: const BorderSide(color: AppColors.line),
+                          side: BorderSide(
+                            color: action.$4.withValues(alpha: .35),
+                          ),
                         ),
                         child: InkWell(
                           borderRadius: BorderRadius.circular(22),
@@ -190,12 +246,12 @@ class _HomeScreenState extends State<HomeScreen> {
                                 Container(
                                   padding: const EdgeInsets.all(12),
                                   decoration: BoxDecoration(
-                                    color: action.$4.withValues(alpha: .12),
+                                    color: action.$4,
                                     borderRadius: BorderRadius.circular(16),
                                   ),
                                   child: Icon(
                                     action.$1,
-                                    color: action.$4,
+                                    color: Colors.white,
                                     size: 28,
                                   ),
                                 ),
@@ -229,10 +285,28 @@ class _HomeScreenState extends State<HomeScreen> {
                 ],
               ),
             ),
-            const SizedBox(height: 20),
+            const SizedBox(height: 24),
+            const SectionHeader('Tus envíos', color: AppColors.map),
             FutureBuilder<List<PendingReport>>(
               future: pending,
               builder: (context, snapshot) {
+                if (snapshot.connectionState != ConnectionState.done) {
+                  return const Center(child: CircularProgressIndicator());
+                }
+                if (snapshot.hasError) {
+                  return Column(
+                    children: [
+                      const MessageCard(
+                        message: 'No se pudieron cargar tus envíos.',
+                      ),
+                      TextButton(
+                        onPressed: () =>
+                            setState(() => pending = widget.pending.all()),
+                        child: const Text('Reintentar'),
+                      ),
+                    ],
+                  );
+                }
                 final count =
                     snapshot.data
                         ?.where((report) => report.receipt == null)
@@ -270,26 +344,39 @@ class _HomeScreenState extends State<HomeScreen> {
                             '$photos foto(s) pendiente(s) de subir; el reporte ya tiene referencia.',
                           ),
                         TextButton.icon(
-                          onPressed: retry,
+                          onPressed: retrying || widget.retrying ? null : retry,
                           icon: const Icon(Icons.refresh),
-                          label: const Text('Reintentar ahora'),
+                          label: Text(
+                            retrying || widget.retrying
+                                ? 'Reintentando…'
+                                : 'Reintentar ahora',
+                          ),
                         ),
                         for (final report in snapshot.data ?? <PendingReport>[])
                           if (report.receipt != null)
-                            TextButton.icon(onPressed: () => discardPhoto(report),
+                            TextButton.icon(
+                              onPressed: () => discardPhoto(report),
                               icon: const Icon(Icons.delete_outline),
-                              label: Text('Descartar foto · ${report.receipt?['reference'] ?? 'Reporte recibido'}')),
+                              label: Text(
+                                'Descartar foto · ${report.receipt?['reference'] ?? 'Reporte recibido'}',
+                              ),
+                            ),
                       ],
                     ),
                   ),
                 );
               },
             ),
-            const SizedBox(height: 14),
+            const SizedBox(height: 24),
+            const SectionHeader(
+              'Información importante',
+              color: AppColors.contacts,
+            ),
             const MessageCard(
               icon: Icons.shield_outlined,
+              color: AppColors.contacts,
               message:
-                  'Entorno local de evaluación. Los reportes llegan al panel de esta PC. Para una emergencia real, llama al servicio correspondiente.',
+                  'Piloto académico de la plataforma de incidencias de Ayacucho. Ante una emergencia real llama al 105, 106 o 116.',
             ),
           ],
         ),

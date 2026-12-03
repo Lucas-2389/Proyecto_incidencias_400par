@@ -1,0 +1,13 @@
+{
+  "name": "@incidencias/e2e",
+  "version": "0.1.0",
+  "private": true,
+  "description": "Pruebas End to End del panel institucional y la API (entorno local)",
+  "scripts": {
+    "test": "playwright test",
+    "report": "playwright show-report"
+  },
+  "devDependencies": {
+    "@playwright/test": "1.57.0"
+  }
+}

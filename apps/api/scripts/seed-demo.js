@@ -21,14 +21,14 @@ const demoDistricts = [
 ];
 
 const demoInstitutions = [
-  { key: 'huamanga', type: 'municipalidad', name: 'DEMO Municipalidad/Serenazgo Ayacucho' },
-  { key: 'sjb', type: 'municipalidad', name: 'DEMO Municipalidad de San Juan Bautista' },
-  { key: 'carmen-alto', type: 'municipalidad', name: 'DEMO Municipalidad de Carmen Alto' },
-  { key: 'jesus-nazareno', type: 'municipalidad', name: 'DEMO Municipalidad de Jesús Nazareno' },
-  { key: 'aacd', type: 'municipalidad', name: 'DEMO Municipalidad de Andrés Avelino Cáceres Dorregaray' },
-  { key: 'pnp', type: 'pnp', name: 'DEMO PNP Ayacucho' },
-  { key: 'bomberos', type: 'bomberos', name: 'DEMO Bomberos Ayacucho' },
-  { key: 'samu', type: 'samu', name: 'DEMO SAMU Ayacucho' },
+  { key: 'huamanga', type: 'municipalidad', name: 'Municipalidad Provincial de Huamanga', legacyName: 'DEMO Municipalidad/Serenazgo Ayacucho' },
+  { key: 'sjb', type: 'municipalidad', name: 'Municipalidad Distrital de San Juan Bautista', legacyName: 'DEMO Municipalidad de San Juan Bautista' },
+  { key: 'carmen-alto', type: 'municipalidad', name: 'Municipalidad Distrital de Carmen Alto', legacyName: 'DEMO Municipalidad de Carmen Alto' },
+  { key: 'jesus-nazareno', type: 'municipalidad', name: 'Municipalidad Distrital de Jesús Nazareno', legacyName: 'DEMO Municipalidad de Jesús Nazareno' },
+  { key: 'aacd', type: 'municipalidad', name: 'Municipalidad Distrital de Andrés Avelino Cáceres Dorregaray', legacyName: 'DEMO Municipalidad de Andrés Avelino Cáceres Dorregaray' },
+  { key: 'pnp', type: 'pnp', name: 'Policía Nacional del Perú — Región Policial Ayacucho', legacyName: 'DEMO PNP Ayacucho' },
+  { key: 'bomberos', type: 'bomberos', name: 'Cuerpo General de Bomberos Voluntarios del Perú — Ayacucho', legacyName: 'DEMO Bomberos Ayacucho' },
+  { key: 'samu', type: 'samu', name: 'SAMU Ayacucho — DIRESA', legacyName: 'DEMO SAMU Ayacucho' },
 ];
 
 const demoSites = [
@@ -144,8 +144,10 @@ async function seedDemoData(connection, password) {
     const institutions = new Map();
     for (const item of demoInstitutions) {
       const id = await findOrCreate(connection,
-        'SELECT id FROM institutions WHERE (id = ? OR name = ?) AND is_demo = TRUE', [demoId(`institution:${item.key}`), item.name],
+        'SELECT id FROM institutions WHERE (id = ? OR name IN (?, ?)) AND is_demo = TRUE', [demoId(`institution:${item.key}`), item.name, item.legacyName ?? item.name],
         'INSERT INTO institutions (id, name, type, is_demo) VALUES (?, ?, ?, TRUE)', [demoId(`institution:${item.key}`), item.name, item.type]);
+      // Datos de piloto con el nombre oficial de la entidad; is_demo sigue marcando que no son cuentas ni coberturas reales.
+      await connection.execute('UPDATE institutions SET name = ? WHERE id = ? AND is_demo = TRUE', [item.name, id]);
       institutions.set(item.key, { ...item, id });
     }
     const siteIds = new Map();
@@ -153,11 +155,11 @@ async function seedDemoData(connection, password) {
       const institution = institutions.get(item.institution);
       const institutionId = institution.id;
       const district = districts.get(item.district);
-      const name = `DEMO ${item.site}`;
+      const name = item.site;
       const point = `POINT(${district.longitude} ${district.latitude})`;
       const siteId = await findOrCreate(connection,
-        'SELECT id FROM sites WHERE institution_id = ? AND (id = ? OR name IN (?, ?)) AND is_demo = TRUE',
-        [institutionId, demoId(`site:${item.key}`), name, item.legacy ?? name],
+        'SELECT id FROM sites WHERE institution_id = ? AND (id = ? OR name IN (?, ?, ?)) AND is_demo = TRUE',
+        [institutionId, demoId(`site:${item.key}`), name, `DEMO ${item.site}`, item.legacy ?? name],
         "INSERT INTO sites (id, institution_id, district_id, name, location, address, is_demo) VALUES (?, ?, ?, ?, ST_GeomFromText(?, 4326, 'axis-order=long-lat'), ?, TRUE)",
         [demoId(`site:${item.key}`), institutionId, district.id, name, point, 'DEMO ubicación sintética provisional, pendiente de verificación física']);
       await connection.execute(

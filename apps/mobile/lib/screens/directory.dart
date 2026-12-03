@@ -2,7 +2,8 @@ import 'package:flutter/material.dart';
 import 'package:url_launcher/url_launcher.dart';
 import '../core/api.dart';
 import '../core/national_contacts_cache.dart';
-import 'common.dart';
+import '../widgets/common.dart';
+import '../core/app_theme.dart';
 import 'district_selector.dart';
 
 class DirectoryScreen extends StatefulWidget {
@@ -15,13 +16,7 @@ class DirectoryScreen extends StatefulWidget {
 class _DirectoryScreenState extends State<DirectoryScreen> {
   final search = TextEditingController();
   final cache = NationalContactsCache();
-  static const fallback = <Map<String, dynamic>>[
-    {'name': 'Policía Nacional', 'phone': '105', 'scope': 'national'},
-    {'name': 'Bomberos', 'phone': '116', 'scope': 'national'},
-    {'name': 'SAMU', 'phone': '106', 'scope': 'national'},
-    {'name': 'Línea 100', 'phone': '100', 'scope': 'national'},
-  ];
-  List<Map<String, dynamic>> nationals = fallback;
+  List<Map<String, dynamic>> nationals = nationalContactsFallback;
   List<Map<String, dynamic>> locals = [];
   int? districtId;
   bool loading = true;
@@ -123,6 +118,7 @@ class _DirectoryScreenState extends State<DirectoryScreen> {
 
   Widget contact(Map<String, dynamic> entry) => Card(
     child: ListTile(
+      onTap: () => call(entry['phone'] as String),
       leading: const Icon(Icons.local_phone_outlined),
       title: Text(entry['name'] as String),
       subtitle: Text(
@@ -163,6 +159,7 @@ class _DirectoryScreenState extends State<DirectoryScreen> {
                 message:
                     'Toca un teléfono para abrir el marcador y confirmar la llamada.',
                 icon: Icons.phone_in_talk_outlined,
+                color: AppColors.contacts,
               ),
               const SizedBox(height: 16),
               DistrictSelector(
@@ -223,10 +220,17 @@ class _DirectoryScreenState extends State<DirectoryScreen> {
               ),
               TextButton.icon(
                 onPressed: () async {
-                  final opened = await launchUrl(
-                    Uri.parse('https://www.gob.pe/547-telefonos-de-emergencia'),
-                    mode: LaunchMode.externalApplication,
-                  );
+                  var opened = false;
+                  try {
+                    opened = await launchUrl(
+                      Uri.parse(
+                        'https://www.gob.pe/547-telefonos-de-emergencia',
+                      ),
+                      mode: LaunchMode.externalApplication,
+                    );
+                  } catch (_) {
+                    /* El sistema puede rechazar el enlace. */
+                  }
                   if (!opened && context.mounted) {
                     ScaffoldMessenger.of(context).showSnackBar(
                       const SnackBar(

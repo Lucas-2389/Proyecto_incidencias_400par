@@ -3,12 +3,12 @@ import { afterEach, beforeEach, expect, it, vi } from 'vitest';
 import { Link, MemoryRouter, Route, Routes } from 'react-router-dom';
 import { IncidentDetail } from '../pages/Incidents';
 import MapView from '../pages/MapView';
-import IncidentLocation from '../IncidentLocation';
-import { mapPeriod } from '../mapPeriod';
-import { useIncidentOperations } from '../useIncidentOperations';
+import IncidentLocation from '../components/incidents/IncidentLocation';
+import { mapPeriod } from '../lib/mapPeriod';
+import { useIncidentOperations } from '../hooks/useIncidentOperations';
 
 const { api, map } = vi.hoisted(() => ({ api: { request: vi.fn() }, map: { fitBounds: vi.fn(), setView: vi.fn() } }));
-vi.mock('../session', () => ({ useSession: () => ({ api }) }));
+vi.mock('../lib/session', () => ({ useSession: () => ({ api }) }));
 vi.mock('react-leaflet', () => ({
   MapContainer: ({ children, center }) => <div role="img" aria-label="Mapa" data-center={center.join(',')}>{children}</div>,
   Marker: ({ children }) => <div>{children}</div>, Popup: ({ children }) => <div>{children}</div>,
@@ -63,6 +63,7 @@ beforeEach(() => {
     if (path.endsWith('/assignments')) return structuredClone(assignments);
     if (path.endsWith('/history')) return structuredClone(history);
     if (path.endsWith('/suggestions')) return { suggestions: sites.map((site) => ({ siteId: site.id, siteName: site.name, institutionName: site.name })) };
+    if (path.endsWith('/referrals')) return [];
     if (path.includes('/operators?')) return [{ id: 'operator-a', name: 'Ana Operadora' }];
     if (path === '/admin/sites') return sites;
     if (path.startsWith('/resources/units')) return [
@@ -116,22 +117,22 @@ it('conserva el mapa y los controles mientras se actualiza un filtro de categor�
 it('muestra sedes solo al activar su entidad y permite ocultarlas', async () => {
   render(<MemoryRouter><MapView /></MemoryRouter>);
   await screen.findByRole('img', { name: 'Mapa' });
-  expect(screen.getByText(/No hay sedes sin indicador de simulación/)).toBeInTheDocument();
+  expect(screen.getByText(/No hay sedes disponibles con los filtros actuales/)).toBeInTheDocument();
   for (const entity of ['Municipalidades', 'PNP', 'SAMU', 'Bomberos']) {
     expect(screen.getByRole('button', { name: `${entity} · 0`, exact: true })).toBeEnabled();
   }
   fireEvent.click(screen.getByRole('button', { name: 'PNP · 0', exact: true }));
   expect(screen.getByText(/Alguna entidad seleccionada no tiene ubicaciones/)).toBeInTheDocument();
   fireEvent.click(screen.getByText('Información de las referencias'));
-  fireEvent.click(screen.getByLabelText('Incluir sedes de simulación'));
+  fireEvent.click(screen.getByLabelText('Incluir ubicaciones referenciales'));
   const municipality = screen.getByRole('button', { name: /Municipalidades · 1/ });
   expect(municipality).toHaveAttribute('aria-pressed', 'false');
-  expect(screen.queryByText('Sede de simulación: ubicación de prueba')).not.toBeInTheDocument();
+  expect(screen.queryByText('Ubicación referencial')).not.toBeInTheDocument();
   fireEvent.click(municipality);
-  expect(screen.getByText('Sede de simulación: ubicación de prueba')).toBeInTheDocument();
+  expect(screen.getByText('Ubicación referencial')).toBeInTheDocument();
   fireEvent.click(screen.getByRole('button', { name: 'Ocultar sedes' }));
   expect(municipality).toHaveAttribute('aria-pressed', 'false');
-  expect(screen.queryByText('Sede de simulación: ubicación de prueba')).not.toBeInTheDocument();
+  expect(screen.queryByText('Ubicación referencial')).not.toBeInTheDocument();
 });
 
 it('ofrece solo tipos con reportes y mantiene los otros tipos activos al filtrar', async () => {
@@ -150,12 +151,12 @@ it('ofrece solo tipos con reportes y mantiene los otros tipos activos al filtrar
   });
   render(<MemoryRouter><MapView /></MemoryRouter>);
   const legend = await screen.findByLabelText('Tipos de reportes visibles');
-  await within(legend).findByRole('button', { name: /Inundación/ });
-  expect(within(legend).queryByRole('button', { name: /Sin reportes/ })).not.toBeInTheDocument();
+  await screen.findByRole('option', { name: 'Inundación' });
+  expect(screen.queryByRole('option', { name: 'Sin reportes' })).not.toBeInTheDocument();
   const mapElement = screen.getByRole('img', { name: 'Mapa' });
-  fireEvent.click(within(legend).getByRole('button', { name: /Inundación/ }));
+  fireEvent.change(screen.getByLabelText('Tipo de incidente'), {target:{value:'2'}});
   await waitFor(() => expect(screen.getByLabelText('Tipo de incidente')).toHaveValue('2'));
-  expect(within(legend).getByRole('button', { name: /Accidente/ })).toBeInTheDocument();
+  expect(screen.getByRole('option', { name: 'Accidente' })).toBeInTheDocument();
   expect(screen.getByRole('img', { name: 'Mapa' })).toBe(mapElement);
 });
 
@@ -281,7 +282,8 @@ it('ordena cerradas, contextualiza historial y muestra global de una vista parci
   renderDetail();
   await screen.findByText('Operador no disponible');
   expect(screen.getAllByRole('article').map((item) => item.getAttribute('aria-label'))).toEqual(['Asignación de Base SAMU', 'Asignación de Base Bomberos']);
-  expect(screen.getByText('Asignado')).toBeInTheDocument();
+  expect(screen.getByRole('img', { name: 'Etapa 3 de 7: Asignado' })).toBeInTheDocument();
+  expect(screen.getAllByText('Asignado')).toHaveLength(2);
   expect(within(screen.getByRole('list')).getByText('SAMU · Base SAMU')).toBeInTheDocument();
   expect(screen.getByText('Atención institucional')).toBeInTheDocument();
   expect(screen.queryByText('hidden')).not.toBeInTheDocument();
@@ -343,7 +345,7 @@ it('distingue escritura confirmada de recarga fallida y reintenta solo la lectur
 it('presenta filtros de mapa ordenados y transmite tipo y distrito', async () => {
   render(<MemoryRouter><MapView /></MemoryRouter>);
   await screen.findByRole('option', { name: 'Ayacucho' });
-  expect(screen.getAllByRole('combobox').map((select) => select.closest('label').textContent)).toEqual([expect.stringContaining('Tipo de incidente'), expect.stringContaining('Distrito'), expect.stringContaining('Provincia de referencia')]);
+  expect(screen.getAllByRole('combobox').map((select) => select.closest('.field').textContent)).toEqual([expect.stringContaining('Tipo de incidente'), expect.stringContaining('Distrito'), expect.stringContaining('Provincia de referencia')]);
   expect(screen.queryByLabelText('Sede para centrar')).not.toBeInTheDocument();
   expect(screen.getByLabelText('Desde (opcional)')).toHaveValue('');
   expect(screen.getByLabelText('Hasta (opcional)')).toHaveValue('');
@@ -482,4 +484,16 @@ it('el historial describe creación y duplicado con sus datos pertinentes', asyn
   expect(within(timeline).getByText('Reporte recibido')).toBeInTheDocument();
   expect(within(timeline).queryByText(/Dato actualizado|→/)).not.toBeInTheDocument();
   expect(within(timeline).getByText('Evento no reconocido')).toBeInTheDocument();
+});
+it('un reporte sin verificar muestra y envía un resultado admitido por la API', async () => {
+  incident.verificationStatus = 'unverified';
+  renderDetail();
+  await screen.findByRole('heading', { name: 'Reporte' });
+  await openControl();
+  expect(screen.getByLabelText('Resultado')).toHaveValue('verified');
+  fireEvent.change(screen.getByLabelText('Motivo'), { target: { value: 'Validación E2E de reporte nuevo' } });
+  fireEvent.click(screen.getByRole('button', { name: 'Guardar verificación' }));
+  await waitFor(() => expect(api.request.mock.calls.some(([path,options]) => path.endsWith('/verification') && options?.method === 'PATCH')).toBe(true));
+  const request = api.request.mock.calls.find(([path,options]) => path.endsWith('/verification') && options?.method === 'PATCH');
+  expect(JSON.parse(request[1].body).verificationStatus).toBe('verified');
 });

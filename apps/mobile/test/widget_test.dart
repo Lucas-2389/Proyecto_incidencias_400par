@@ -103,7 +103,7 @@ void main() {
     await tester.tap(find.text('Guardar cambios'));
     await tester.pumpAndSettle();
     expect(api.user?['phone'], '');
-    await tester.pageBack();
+    await tester.tap(find.byType(BackButton));
     await tester.pumpAndSettle();
     expect(find.text('Nombre editado'), findsNWidgets(2));
     await tester.pumpWidget(const SizedBox.shrink());
