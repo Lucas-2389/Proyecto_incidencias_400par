@@ -13,6 +13,8 @@ import '../core/api.dart';
 import '../core/config.dart';
 import '../core/pending.dart';
 import 'common.dart';
+import 'mine.dart' show incidentStatus;
+import '../core/app_theme.dart';
 
 class LocationFix {
   const LocationFix(
@@ -337,14 +339,23 @@ class _ReportScreenState extends State<ReportScreen> {
 
   Future<void> describeReportPoint(LatLng selected) async {
     try {
-      final result = await widget.api.request('GET', '/territory/resolve?latitude=${selected.latitude}&longitude=${selected.longitude}', auth: false);
+      final result = await widget.api.request(
+        'GET',
+        '/territory/resolve?latitude=${selected.latitude}&longitude=${selected.longitude}',
+        auth: false,
+      );
       if (!mounted || point != selected) return;
       final district = result['district']?['name'];
-      confirmAction(district == null
-        ? 'Distrito pendiente de confirmar. Completa calle, avenida y referencia.'
-        : 'Lugar seleccionado: $district. Completa calle, avenida y número si lo conoces.');
+      confirmAction(
+        district == null
+            ? 'Distrito pendiente de confirmar. Completa calle, avenida y referencia.'
+            : 'Lugar seleccionado: $district. Completa calle, avenida y número si lo conoces.',
+      );
     } catch (_) {
-      if (mounted) confirmAction('Completa la calle, avenida y referencia del punto seleccionado.');
+      if (mounted)
+        confirmAction(
+          'Completa la calle, avenida y referencia del punto seleccionado.',
+        );
     }
   }
 
@@ -379,7 +390,9 @@ class _ReportScreenState extends State<ReportScreen> {
         accuracyMeters: position.accuracyMeters,
         at: position.capturedAt,
       );
-      confirmAction('Ubicación obtenida. Revisa el punto del mapa antes de enviar.');
+      confirmAction(
+        'Ubicación obtenida. Revisa el punto del mapa antes de enviar.',
+      );
       final mapContext = mapAnchor.currentContext;
       if (mapContext != null) {
         unawaited(
@@ -427,7 +440,9 @@ class _ReportScreenState extends State<ReportScreen> {
     } catch (issue) {
       if (mounted) {
         setState(() => error = 'No se pudo preparar la foto: $issue');
-        confirmAction('No se pudo adjuntar la foto. Intenta elegirla de nuevo.');
+        confirmAction(
+          'No se pudo adjuntar la foto. Intenta elegirla de nuevo.',
+        );
       }
     }
   }
@@ -505,19 +520,31 @@ class _ReportScreenState extends State<ReportScreen> {
         }
         if (result.photoError == null) photoPath = null;
       });
-      confirmAction(result.pending
-          ? 'Reporte pendiente de conexión. Todavía no llegó a la central.'
-          : result.photoError != null
-              ? 'Reporte recibido por la central. La fotografía está pendiente.'
-              : 'Reporte recibido por la central correctamente.');
+      confirmAction(
+        result.pending
+            ? 'Reporte pendiente de conexión. Todavía no llegó a la central.'
+            : result.photoError != null
+            ? 'Reporte recibido por la central. La fotografía está pendiente.'
+            : 'Reporte recibido por la central correctamente.',
+      );
       if (mounted) {
-        await showDialog<void>(context: context, builder: (context) => AlertDialog(
-          title: Text(result.pending ? 'Envío pendiente' : 'Reporte enviado'),
-          content: Text(result.pending
-            ? 'Todavía no fue recibido. Se reintentará sin crear otro reporte.'
-            : 'Referencia: ${result.receipt?['reference'] ?? ''}\n${result.photoError == null ? 'El reporte fue recibido correctamente.' : 'El reporte fue recibido; la fotografía sigue pendiente.'}'),
-          actions: [TextButton(onPressed: () => Navigator.pop(context), child: const Text('Entendido'))],
-        ));
+        await showDialog<void>(
+          context: context,
+          builder: (context) => AlertDialog(
+            title: Text(result.pending ? 'Envío pendiente' : 'Reporte enviado'),
+            content: Text(
+              result.pending
+                  ? 'Todavía no fue recibido. Se reintentará sin crear otro reporte.'
+                  : 'Referencia: ${result.receipt?['reference'] ?? ''}\n${result.photoError == null ? 'El reporte fue recibido correctamente.' : 'El reporte fue recibido; la fotografía sigue pendiente.'}',
+            ),
+            actions: [
+              TextButton(
+                onPressed: () => Navigator.pop(context),
+                child: const Text('Entendido'),
+              ),
+            ],
+          ),
+        );
       }
     } catch (issue) {
       if (mounted) {
@@ -564,14 +591,15 @@ class _ReportScreenState extends State<ReportScreen> {
                   'Cuéntanos qué ocurre y confirma el punto exacto antes de enviar. No necesitas iniciar sesión.',
               icon: Icons.add_location_alt_outlined,
             ),
-            const Wrap(
-              spacing: 8,
-              runSpacing: 8,
-              children: [
-                Chip(label: Text('1 · Describe')),
-                Chip(label: Text('2 · Ubica')),
-                Chip(label: Text('3 · Foto opcional')),
-                Chip(label: Text('4 · Envía')),
+            _ReportProgress(
+              steps: [
+                (
+                  'Describe',
+                  categoryId != null && description.text.trim().isNotEmpty,
+                ),
+                ('Ubica', point != null),
+                ('Foto', photoPath != null),
+                ('Envía', receipt != null),
               ],
             ),
             if (pending)
@@ -593,7 +621,7 @@ class _ReportScreenState extends State<ReportScreen> {
                         style: TextStyle(fontWeight: FontWeight.bold),
                       ),
                       Text('Referencia: ${receipt!['reference']}'),
-                      Text('Estado: ${receipt!['status']}'),
+                      Text('Estado: ${incidentStatus(receipt!['status'])}'),
                     ],
                   ),
                 ),
@@ -620,6 +648,7 @@ class _ReportScreenState extends State<ReportScreen> {
                 crossAxisAlignment: CrossAxisAlignment.stretch,
                 children: [
                   const SizedBox(height: 18),
+                  const SectionHeader('1 · ¿Qué pasó?'),
                   FutureBuilder<List<Map<String, dynamic>>>(
                     future: categories,
                     builder: (context, snapshot) {
@@ -673,6 +702,7 @@ class _ReportScreenState extends State<ReportScreen> {
                   if (hasTriage) triageBlock(),
                   TextFormField(
                     controller: description,
+                    onChanged: (_) => setState(() {}),
                     maxLines: 3,
                     maxLength: 2000,
                     decoration: const InputDecoration(
@@ -692,7 +722,7 @@ class _ReportScreenState extends State<ReportScreen> {
                     autofillHints: const [AutofillHints.telephoneNumber],
                     maxLength: 20,
                     decoration: const InputDecoration(
-                      labelText: 'Teléfono de contacto (opcional)',
+                      labelText: 'Teléfono (opcional)',
                       hintText: 'Para que la central pueda llamarte',
                       helperText: 'Solo lo verá el personal autorizado.',
                       border: OutlineInputBorder(),
@@ -710,13 +740,17 @@ class _ReportScreenState extends State<ReportScreen> {
                       return null;
                     },
                   ),
-                  const SizedBox(height: 12),
+                  const SizedBox(height: 20),
+                  const SectionHeader(
+                    '2 · ¿Dónde ocurrió?',
+                    color: AppColors.map,
+                  ),
                   TextFormField(
                     key: const Key('locationReference'),
                     controller: locationReference,
                     maxLength: 500,
                     decoration: const InputDecoration(
-                      labelText: 'Referencia del lugar (opcional)',
+                      labelText: 'Referencia (opcional)',
                       hintText: 'Calle, avenida, mercado o punto cercano',
                       border: OutlineInputBorder(),
                       prefixIcon: Icon(Icons.signpost_outlined),
@@ -725,27 +759,20 @@ class _ReportScreenState extends State<ReportScreen> {
                     onChanged: (_) => setState(() {}),
                   ),
                   const SizedBox(height: 4),
-                  Row(
-                    children: [
-                      Expanded(
-                        child: OutlinedButton.icon(
-                          onPressed: locating ? null : locate,
-                          icon: const Icon(Icons.my_location),
-                          label: Text(
-                            locating
-                                ? 'Buscando ubicación…'
-                                : 'Usar mi ubicación',
-                          ),
-                        ),
-                      ),
-                      const SizedBox(width: 10),
-                      Expanded(
-                        child: Text(
-                          'También puedes marcar directamente el lugar que te indicaron en el mapa.',
-                          style: TextStyle(fontSize: 11, color: Colors.black54),
-                        ),
-                      ),
-                    ],
+                  const SizedBox(height: 8),
+                  OutlinedButton.icon(
+                    onPressed: locating ? null : locate,
+                    icon: const Icon(Icons.my_location),
+                    label: Text(
+                      locating ? 'Buscando ubicación…' : 'Usar mi ubicación',
+                    ),
+                  ),
+                  const Padding(
+                    padding: EdgeInsets.only(top: 6),
+                    child: Text(
+                      'O toca el mapa para marcar el lugar que te indicaron. Con dos dedos puedes acercar o mover el mapa.',
+                      style: TextStyle(fontSize: 13, color: Color(0xFF526B76)),
+                    ),
                   ),
                   if (locationError != null)
                     Padding(
@@ -796,12 +823,20 @@ class _ReportScreenState extends State<ReportScreen> {
                       onSelect: chooseManualPoint,
                     ),
                   ),
+                  const SizedBox(height: 20),
+                  const SectionHeader(
+                    '3 · Foto (opcional)',
+                    color: AppColors.info,
+                  ),
                   if (photoPath != null) ...[
-                    const SizedBox(height: 12),
                     ClipRRect(
                       borderRadius: BorderRadius.circular(12),
-                      child: Image.file(File(photoPath!), height: 180,
-                        width: double.infinity, fit: BoxFit.contain),
+                      child: Image.file(
+                        File(photoPath!),
+                        height: 180,
+                        width: double.infinity,
+                        fit: BoxFit.contain,
+                      ),
                     ),
                     const Text('Foto lista para adjuntar al reporte'),
                   ],
@@ -834,9 +869,7 @@ class _ReportScreenState extends State<ReportScreen> {
                     ),
                     icon: const Icon(Icons.add_a_photo_outlined),
                     label: Text(
-                      photoPath == null
-                          ? 'Adjuntar foto opcional'
-                          : 'Cambiar foto',
+                      photoPath == null ? 'Adjuntar foto' : 'Cambiar foto',
                     ),
                   ),
                   const Text(
@@ -879,6 +912,13 @@ class _ReportPointMap extends StatelessWidget {
         initialCenter: point ?? const LatLng(-13.16, -74.22),
         initialZoom: point == null ? 13 : 15,
         onTap: (_, location) => onSelect(location),
+        // El mapa vive dentro de un formulario desplazable: un dedo mueve la pantalla, no el mapa.
+        interactionOptions: const InteractionOptions(
+          flags:
+              InteractiveFlag.pinchZoom |
+              InteractiveFlag.pinchMove |
+              InteractiveFlag.doubleTapZoom,
+        ),
       ),
       children: [
         TileLayer(
@@ -906,4 +946,58 @@ class _ReportPointMap extends StatelessWidget {
       ],
     ),
   );
+}
+
+/// Avance del reporte en cuatro pasos: una barra por paso, verde cuando está completo.
+class _ReportProgress extends StatelessWidget {
+  const _ReportProgress({required this.steps});
+  final List<(String, bool)> steps;
+  @override
+  Widget build(BuildContext context) {
+    final done = steps.where((step) => step.$2).length;
+    return Semantics(
+      label: 'Avance del reporte: $done de ${steps.length} pasos completos',
+      child: ExcludeSemantics(
+        child: Row(
+          children: [
+            for (final (index, (label, complete)) in steps.indexed) ...[
+              if (index > 0) const SizedBox(width: 6),
+              Expanded(
+                child: Column(
+                  crossAxisAlignment: CrossAxisAlignment.start,
+                  children: [
+                    AnimatedContainer(
+                      duration: const Duration(milliseconds: 250),
+                      height: 6,
+                      decoration: BoxDecoration(
+                        color: complete
+                            ? AppColors.stages.last
+                            : AppColors.line,
+                        borderRadius: BorderRadius.circular(3),
+                      ),
+                    ),
+                    const SizedBox(height: 6),
+                    Text(
+                      '${index + 1}. $label',
+                      maxLines: 1,
+                      overflow: TextOverflow.ellipsis,
+                      style: TextStyle(
+                        fontSize: 13,
+                        fontWeight: complete
+                            ? FontWeight.w800
+                            : FontWeight.w500,
+                        color: complete
+                            ? AppColors.stages.last
+                            : const Color(0xFF526B76),
+                      ),
+                    ),
+                  ],
+                ),
+              ),
+            ],
+          ],
+        ),
+      ),
+    );
+  }
 }
