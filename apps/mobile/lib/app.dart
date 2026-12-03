@@ -180,7 +180,11 @@ class _CitizenShellState extends State<CitizenShell>
       retrying: retrying,
       onNavigate: _navigate,
     ),
-    1 => ReportScreen(api: widget.api, submissions: submissions),
+    1 => ReportScreen(
+      api: widget.api,
+      submissions: submissions,
+      favorites: favorites,
+    ),
     2 => MapViewScreen(api: widget.api, favorites: favorites),
     3 => DirectoryScreen(api: widget.api),
     4 => AlertsScreen(api: widget.api),

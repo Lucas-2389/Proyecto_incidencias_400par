@@ -12,8 +12,10 @@ import 'package:uuid/uuid.dart';
 import '../core/api.dart';
 import '../core/config.dart';
 import '../core/pending.dart';
+import '../core/public_favorites.dart';
 import 'common.dart';
 import 'mine.dart' show incidentStatus;
+import 'public_incident.dart';
 import '../core/app_theme.dart';
 
 class LocationFix {
@@ -59,10 +61,12 @@ class ReportScreen extends StatefulWidget {
     super.key,
     required this.api,
     required this.submissions,
+    this.favorites,
     this.locationReader = readDeviceLocation,
   });
   final ApiClient api;
   final SubmissionService submissions;
+  final PublicFavorites? favorites;
   final Future<LocationFix> Function() locationReader;
   @override
   State<ReportScreen> createState() => _ReportScreenState();
@@ -520,6 +524,11 @@ class _ReportScreenState extends State<ReportScreen> {
         }
         if (result.photoError == null) photoPath = null;
       });
+      final id = result.receipt?['id'] as String?;
+      if (id != null) {
+        await widget.favorites?.setSaved(id, true);
+        if (!mounted) return;
+      }
       confirmAction(
         result.pending
             ? 'Reporte pendiente de conexión. Todavía no llegó a la central.'
@@ -595,10 +604,12 @@ class _ReportScreenState extends State<ReportScreen> {
               steps: [
                 (
                   'Qué',
-                  categoryId != null && description.text.trim().isNotEmpty,
+                  receipt != null ||
+                      (categoryId != null &&
+                          description.text.trim().isNotEmpty),
                 ),
-                ('Dónde', point != null),
-                ('Foto', photoPath != null),
+                ('Dónde', receipt != null || point != null),
+                ('Foto', receipt != null || photoPath != null),
                 ('Envío', receipt != null),
               ],
             ),
@@ -622,6 +633,37 @@ class _ReportScreenState extends State<ReportScreen> {
                       ),
                       Text('Referencia: ${receipt!['reference']}'),
                       Text('Estado: ${incidentStatus(receipt!['status'])}'),
+                      if (receipt!['id'] != null &&
+                          widget.favorites != null) ...[
+                        TextButton(
+                          onPressed: () async {
+                            final id = receipt!['id'] as String;
+                            final options = await categories;
+                            if (!mounted) return;
+                            await showModalBottomSheet<void>(
+                              context: context,
+                              isScrollControlled: true,
+                              isDismissible: true,
+                              enableDrag: true,
+                              showDragHandle: true,
+                              constraints: BoxConstraints(
+                                maxHeight:
+                                    MediaQuery.sizeOf(context).height * 0.75,
+                              ),
+                              builder: (_) => PublicIncidentSheet(
+                                api: widget.api,
+                                id: id,
+                                categories: options,
+                                favorites: widget.favorites!,
+                              ),
+                            );
+                          },
+                          child: const Text('Ver el seguimiento de mi reporte'),
+                        ),
+                        const Text(
+                          'Lo guardamos en Favoritos del mapa para que veas cuando la institución lo atienda.',
+                        ),
+                      ],
                     ],
                   ),
                 ),
