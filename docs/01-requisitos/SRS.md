@@ -76,7 +76,7 @@ Quedan fuera de esta entrega la integración formal con instituciones, navegaci�
 
 ### 3.1 Lectura del alcance
 
-Se conservan RF-01 a RF-45 para no romper la trazabilidad original. El catálogo expresa necesidades, no certifica que todas estén implementadas. RF-01 y el acceso ciudadano autenticado son antecedentes fuera de la interfaz actual; RF-12, exportación y otras capacidades deben verificarse contra OpenSpec y el contrato antes de declararlas entregadas. La evidencia fechada se consulta en [validación](../03-validacion/PILOTO.md).
+Se conservan RF-01 a RF-45 para no romper la trazabilidad original. El catálogo expresa necesidades, no certifica que todas estén implementadas. RF-01 y el acceso ciudadano autenticado son antecedentes fuera de la interfaz actual; RF-12, exportación y otras capacidades deben verificarse contra OpenSpec y el contrato antes de declararlas entregadas. La evidencia fechada se consulta en [validación](../04-pruebas/PILOTO.md).
 
 ## 4. Requisitos no funcionales
 
@@ -162,4 +162,4 @@ Cambiar el tipo de incidente no debe desmontar el mapa ni desplazar la página d
 
 ## 7. Trazabilidad y documentos relacionados
 
-Este SRS recoge y separa los requisitos del [documento original](../04-historial/SDD_ORIGINAL_v0.1.md), con las decisiones ciudadanas posteriores identificadas. No se afirma que el SRS existiera antes de la implementación: se formaliza retrospectivamente para ordenar la entrega. El [SDD](SDD.md) explica cómo se resuelven técnicamente estas necesidades; el [plan y verificación](PLAN_Y_VERIFICACION.md) relaciona tareas, comprobaciones y pendientes. Las specs OpenSpec detallan comportamiento verificable por change.
+Este SRS recoge y separa los requisitos del documento original (SDD v0.1, disponible en el historial de git), con las decisiones ciudadanas posteriores identificadas. No se afirma que el SRS existiera antes de la implementación: se formaliza retrospectivamente para ordenar la entrega. El [SDD](../02-diseno/SDD.md) explica cómo se resuelven técnicamente estas necesidades; el [plan y verificación](../04-pruebas/PLAN_Y_VERIFICACION.md) relaciona tareas, comprobaciones y pendientes. Las specs OpenSpec detallan comportamiento verificable por change.

@@ -1,6 +1,6 @@
 # Operación del piloto en Render
 
-Procedimiento documental del servicio único React + API. Para desarrollar localmente consultar [colaboración](COLABORACION.md); para comprender la arquitectura, el [SDD](../01-entrega/SDD.md). Los resultados de preparación del 08 de octubre están en el [historial de despliegue](../04-historial/PLAN_DESPLIEGUE_INICIAL.md).
+Procedimiento documental del servicio único React + API. Para desarrollar localmente consultar [colaboración](../03-implementacion/COLABORACION.md); para comprender la arquitectura, el [SDD](../02-diseno/SDD.md).
 
 ## Acceso y dependencias
 
@@ -76,7 +76,7 @@ Si aparece un secreto en Git: detener publicación, revocarlo/rotarlo; quitarlo 
 
 Seguir [CONTRIBUTING](../../CONTRIBUTING.md): revisar el diff, seleccionar archivos concretos y abrir un pull request. Los comandos de commits propuestos en octubre para agrupar trabajo ya publicado se retiraron de esta guía porque no corresponden a cambios nuevos. No volver a ejecutar seeds ni migraciones como parte del arranque o de una limpieza documental.
 
-Un push o integración en la rama conectada puede activar el despliegue automático de Render. Coordinar la publicación; no compartir credenciales personales. El compañero puede desarrollar con su propia base local siguiendo [colaboración](COLABORACION.md).
+Un push o integración en la rama conectada puede activar el despliegue automático de Render. Coordinar la publicación; no compartir credenciales personales. El compañero puede desarrollar con su propia base local siguiendo [colaboración](../03-implementacion/COLABORACION.md).
 
 ## Validación reproducible
 

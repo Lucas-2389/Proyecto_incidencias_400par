@@ -71,8 +71,7 @@ Permisos Android existentes: Internet, red y ubicación. Cámara/galería se abr
 
 ## Documentación vigente
 
-- [Diseño vigente: flujo, interfaz y fotos de invitado](../../docs/01-entrega/SDD.md).
-- [Antecedentes y resultados por versión](../../docs/04-historial/EVOLUCION_MOVIL.md).
+- [Diseño vigente: flujo, interfaz y fotos de invitado](../../docs/02-diseno/SDD.md).
 
 Los artefactos `citizen-profile-and-session` describen la edición de cuenta y continuidad de sesión de esta entrega.
 # Consulta privada de fotografías

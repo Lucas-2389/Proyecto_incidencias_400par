@@ -165,7 +165,7 @@ Para comprobar la instalación entre ambos:
 4. Buscar esa referencia en Incidentes. Si se usa un operador, revisar sede, cobertura y filtros; el superadministrador permite contrastar el resultado global.
 5. En Instituciones, revisar los usuarios de una sede y su alta independiente después de guardar la sede. Cada persona usa su cuenta individual en un ambiente compartido autorizado.
 
-Contactos de emergencia publica teléfonos para la app y conserva `/directorio`. Historial muestra cambios autorizados y su detalle. Consultar [Usuarios y módulos](USUARIOS.md) para el recorrido funcional.
+Contactos de emergencia publica teléfonos para la app y conserva `/directorio`. Historial muestra cambios autorizados y su detalle. Consultar [Usuarios y módulos](../05-despliegue/USUARIOS.md) para el recorrido funcional.
 
 ## 7. Android conectado a la API local
 
@@ -319,7 +319,7 @@ Revisar el resultado de cada comando antes de continuar; detenerse si falla una 
 
 ## 11. SDD, OpenSpec y fuente de información
 
-Leer [SRS](../01-entrega/SRS.md), [SDD](../01-entrega/SDD.md), [contrato HTTP](../../packages/contracts/openapi.yaml) y especificaciones del área afectada. `04-historial` conserva antecedentes; no sustituye esta instalación.
+Leer [SRS](../01-requisitos/SRS.md), [SDD](../02-diseno/SDD.md), [contrato HTTP](../../packages/contracts/openapi.yaml) y especificaciones del área afectada.
 
 Si el trabajo usa OpenSpec, revisar su estado:
 

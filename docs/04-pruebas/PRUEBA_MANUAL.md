@@ -141,7 +141,7 @@ La frase «el operador solo ve lo asignado a su sede» no describe todo el códi
 | Asignación, etapas y avisos | `apps/api/src/dispatch/assignments.js`; `lifecycle.js`; `stages.js`; `suggestions.js`; `apps/api/src/incidents/report.js` |
 | Consulta pública | `apps/api/src/geospatial/router.js`; `apps/mobile/lib/screens/map_view.dart`; `public_incident.dart` |
 | Envío y seguimiento ciudadano | `apps/mobile/lib/core/api.dart`; `apps/mobile/lib/screens/report.dart`; `mine.dart`; `profile.dart`; `alerts.dart` |
-| Acciones del panel | `apps/admin/src/pages/Incidents.jsx`; `apps/admin/src/incidentLabels.js` |
+| Acciones del panel | `apps/admin/src/pages/Incidents.jsx`; `apps/admin/src/lib/incidentLabels.js` |
 
 Pendiente de prueba en el entorno: direcciones reales de API y panel, conectividad del teléfono, seeds efectivamente aplicados y estado actual de cuentas y sedes. El código no confirma la entrega efectiva de avisos push en ese teléfono. Cuentas, sedes y cobertura contrastadas con la base local el 02/12/2026. El enrutamiento de los cinco casos y el avance de etapas visto por el ciudadano se verificaron contra la API ese mismo día; esta guía sirve para repetirlo a mano.
 

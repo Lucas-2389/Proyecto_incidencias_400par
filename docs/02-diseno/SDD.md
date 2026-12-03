@@ -20,7 +20,7 @@ Estado: preparado para revisión académica; diseño contrastado con el código 
 
 ## 1. Introducción y alcance técnico
 
-Este documento describe cómo se estructura la solución que responde al [SRS](SRS.md). Contiene vistas de arquitectura, modelo de datos, componentes, interfaces y decisiones técnicas. Los requisitos completos, las tareas y los resultados de pruebas tienen documentos separados.
+Este documento describe cómo se estructura la solución que responde al [SRS](../01-requisitos/SRS.md). Contiene vistas de arquitectura, modelo de datos, componentes, interfaces y decisiones técnicas. Los requisitos completos, las tareas y los resultados de pruebas tienen documentos separados.
 
 El diseño vigente combina una app Android Flutter, un panel React y una API Node.js/Express organizada como monolito modular. La API es la única que accede a MySQL. El perfil productivo documentado utiliza Render, Aiven MySQL con TLS y Cloudinary para evidencias; el desarrollo conserva Docker Compose y almacenamiento local configurable. El ciudadano no necesita login; el panel institucional sí.
 
@@ -76,6 +76,20 @@ flowchart LR
 ```
 
 Los módulos comparten proceso y base, no son microservicios. Configuración, transporte HTTP y operaciones de dominio tienen archivos separados. El pool se crea centralmente en `src/db/pool.js`; las operaciones sensibles utilizan las verificaciones de autorización del servidor.
+
+### 2.4 Organización del código
+
+Cada contenedor de la vista C2 tiene su carpeta en el monorepo, y dentro de ella el código se agrupa por dominio:
+
+| Carpeta | Contenedor o componente | Organización interna |
+| --- | --- | --- |
+| `apps/api/src` | API Express (monolito modular) | Un módulo por dominio: `incidents`, `dispatch`, `auth`, `institutions`, `resources`, `territory`, `geospatial`, `directory`, `alerts`, `notifications`, `audit`; infraestructura en `http`, `db`, `config`, `health`. |
+| `apps/admin/src` | Panel React | `pages/` (una pantalla por ruta), `components/` agrupado en `layout`, `shared`, `incidents`, `territory`, `organization` y `ui` (shadcn/ui), `hooks/` (operaciones de incidentes y despacho), `lib/` (sesión, etiquetas, periodos de mapa e íconos), `api/` (cliente HTTP) y `test/`. |
+| `apps/mobile/lib` | App Flutter | `screens/` (una pantalla por archivo), `widgets/` (componentes compartidos) y `core/` (API, configuración, tema, territorio y almacenamiento local). |
+| `packages/contracts` | Contrato HTTP | `openapi.yaml`, verificado por las pruebas de la API. |
+| `tests` | Pruebas de sistema | `e2e/` (Playwright) y `load/` (k6). |
+| `openspec` | Especificaciones | `specs/` por capacidad y `changes/` con su archivo. |
+| `docs` | Documentación | Por etapa: `01-requisitos`, `02-diseno`, `03-implementacion`, `04-pruebas`, `05-despliegue`, `06-anexos`. |
 
 ## 3. Diseño de datos
 
@@ -234,7 +248,7 @@ Esquema conceptual de jerarquía, no captura de una ejecución nueva. Se usan te
 └──────────────┴───────────────────────────────┘
 ```
 
-(*) Visibilidad según rol. El menú refleja permisos; no los concede. La portada se dirige a las entidades, sin tarjetas de llamadas ciudadanas. Los botones tienen estados de foco, hover, pulsación y deshabilitado; las acciones muestran confirmaciones o errores legibles. El detalle autorizado concentra la foto y el contacto opcional; no se publican en mapas abiertos. La [guía de usuarios](../02-guias/USUARIOS.md) explica permisos por perfil.
+(*) Visibilidad según rol. El menú refleja permisos; no los concede. La portada se dirige a las entidades, sin tarjetas de llamadas ciudadanas. Los botones tienen estados de foco, hover, pulsación y deshabilitado; las acciones muestran confirmaciones o errores legibles. El detalle autorizado concentra la foto y el contacto opcional; no se publican en mapas abiertos. La [guía de usuarios](../05-despliegue/USUARIOS.md) explica permisos por perfil.
 
 La gestión administrativa sigue Listado → Detalle → Edición, con formularios bajo demanda, filtros y paginación. Componentes React comunes unifican confirmaciones, acciones y estados; Información y Ubicación guardan únicamente sus campos. Los fondos azules suaves distinguen navegación y filtros; los colores semánticos acompañan etiquetas de estado. La referencia INDECI permite consultar las 11 provincias y 124 distritos, pero solo los distritos registrados pueden persistirse o autorizar derivaciones.
 
@@ -263,11 +277,11 @@ El login tiene límites de intentos y los invitados límites propios. Estos cont
 | Piloto publicado | Servicio Render que sirve React y API; Aiven MySQL 8.4.8 por TLS, base `incidencias`. | Cloudinary. |
 | Pruebas aisladas | Base separada con sufijo de prueba; nunca la base operativa para fixtures. | Dobles o recursos de prueba explícitos. |
 
-Si la API se ejecuta en Docker, el host y puerto internos de MySQL difieren de los publicados en Windows; se resuelve por entorno, no hardcodeando dos conexiones. El entorno local original registró MySQL 9.7.2; las migraciones y la evidencia de compatibilidad Aiven están en [su informe](../03-validacion/MIGRACIONES_AIVEN.md).
+Si la API se ejecuta en Docker, el host y puerto internos de MySQL difieren de los publicados en Windows; se resuelve por entorno, no hardcodeando dos conexiones. El entorno local original registró MySQL 9.7.2; las migraciones y la evidencia de compatibilidad Aiven están en [su informe](../05-despliegue/MIGRACIONES_AIVEN.md).
 
 ### 7.2 Inicio y cierre
 
-El servidor valida entorno, prepara dependencias, carga el CA cuando procede y configura Express antes de escuchar usando el puerto de entorno. Los errores de arranque registran etapa e información segura y terminan con código 1. El pool usa `mysql2/promise`, hasta diez conexiones y cola limitada; el cierre ordenado deja de aceptar solicitudes y cierra el pool. Render puede proporcionar el CA como Secret File; no se versiona su contenido. Procedimientos: [operación Render](../02-guias/OPERACION_RENDER.md).
+El servidor valida entorno, prepara dependencias, carga el CA cuando procede y configura Express antes de escuchar usando el puerto de entorno. Los errores de arranque registran etapa e información segura y terminan con código 1. El pool usa `mysql2/promise`, hasta diez conexiones y cola limitada; el cierre ordenado deja de aceptar solicitudes y cierra el pool. Render puede proporcionar el CA como Secret File; no se versiona su contenido. Procedimientos: [operación Render](../05-despliegue/OPERACION_RENDER.md).
 
 ### 7.3 Integración continua
 
@@ -283,7 +297,7 @@ El panel consume `/territory/ayacucho/reference-boundaries` como GeoJSON estáti
 
 La capa `/ops/map/sites` exige autenticación y rol operativo. Comparte únicamente nombre de sede e institución, tipo, distrito, punto e indicador DEMO; excluye contactos, personal y asignaciones. Los registros de ejemplo se identifican como simulación, y las otras sedes no se declaran oficialmente verificadas. Los botones de entidad y el selector provincial controlan referencias; el filtrado de incidentes conserva la autorización existente.
 
-`OperationalMap` conserva su instancia al cambiar el filtro de categoría: no usa una clave derivada de filtros y mantiene el contenido durante consultas posteriores. Indica actualización o error sin desmontar Leaflet. El resaltado de distritos restaura su estilo al salir del polígono. Procedencia, reproducción y limitaciones: [guía de referencias](../02-guias/MAPA_REFERENCIAS.md).
+`OperationalMap` conserva su instancia al cambiar el filtro de categoría: no usa una clave derivada de filtros y mantiene el contenido durante consultas posteriores. Indica actualización o error sin desmontar Leaflet. El resaltado de distritos restaura su estilo al salir del polígono. Procedencia, reproducción y limitaciones: [guía de referencias](MAPA_REFERENCIAS.md).
 
 ### 7.5 Recuperación compatible de mejoras de interacción
 
@@ -309,7 +323,7 @@ La migración 015 introduce `site_references`, independiente de `sites`: conserv
 
 El inventario `ayacucho-municipalities.json` cubre las 124 municipalidades de los 124 distritos de la cartografía regional, en 11 provincias. Se extrajeron direcciones del directorio INEI 2026 (información al 13/03/2026) y se contrastaron fichas de sedes de gob.pe el 19/11/2026. Se conservan las dos direcciones cuando difieren, URL, fecha de consulta y checksum de fuentes. Las coordenadas de capitales distritales del INEI se excluyen: solo se consideran enlaces de mapas publicados por la institución. El importador local explícito exige `incidencias_app`, desarrollo, host local y revisor SuperAdministrador activo; registra auditoría, conserva revisiones previas y es idempotente. Resultado inicial: 33 puntos dentro del distrito, dos puntos publicados en conflicto y 89 sin coordenadas extraíbles. Los 91 pendientes no generan marcadores. La consulta documental incorpora búsqueda y filtro de revisión, con presentación de 12 fichas por lote.
 
-El mapa muestra referencias revisadas bajo los controles de entidad, y distingue prioridad alta/crítica y simulación en incidentes. El preparador local separado incorpora candidatos pendientes y ocho casos ficticios sin notificaciones ni asignaciones; rechaza producción y hosts remotos. No convierte simulaciones en datos oficiales. Procedimiento y aceptación manual: [evaluación del mapa](../03-validacion/EVALUACION_MAPA.md).
+El mapa muestra referencias revisadas bajo los controles de entidad, y distingue prioridad alta/crítica y simulación en incidentes. El preparador local separado incorpora candidatos pendientes y ocho casos ficticios sin notificaciones ni asignaciones; rechaza producción y hosts remotos. No convierte simulaciones en datos oficiales. Procedimiento y aceptación manual: [evaluación del mapa](../04-pruebas/EVALUACION_MAPA.md).
 
 Un punto publicado puede corresponder a un espacio vecino pese a pertenecer al distrito correcto. Una observación sobre el edificio se conserva como `locationHold` en el inventario: el importador lo clasifica como `building_review_required` y no genera una revisión cartográfica automática. Las revisiones ya existentes se retiran explícitamente por la API auditada antes de importar la observación. Este control se aplicó a Andrés Avelino Cáceres Dorregaray; el resultado vigente es de 32 puntos municipales y 92 pendientes, manteniendo las cifras de carga inicial como antecedente.
 
@@ -411,10 +425,9 @@ Cada escenario de una spec se verifica con pruebas automatizadas: `node --test` 
 
 ## 9. Referencias y trazabilidad
 
-- [SRS: requisitos y reglas](SRS.md), con identificadores RF/RNF/RN conservados.
-- [Plan y verificación](PLAN_Y_VERIFICACION.md): gestión del trabajo y evidencia, fuera del SDD.
+- [SRS: requisitos y reglas](../01-requisitos/SRS.md), con identificadores RF/RNF/RN conservados.
+- [Plan y verificación](../04-pruebas/PLAN_Y_VERIFICACION.md): gestión del trabajo y evidencia, fuera del SDD.
 - [Contrato OpenAPI](../../packages/contracts/openapi.yaml), [migraciones](../../apps/api/migrations/README.md) y [backend](../../apps/api/README.md): fuentes contrastadas con este diseño.
 - [OpenSpec](../../openspec/): specs verificables, diseño por change y tareas de implementación.
-- [Antecedente SDD v0.1](../04-historial/SDD_ORIGINAL_v0.1.md) y [evolución móvil](../04-historial/EVOLUCION_MOVIL.md): antecedentes históricos, no instrucciones vigentes.
 
 Este documento no declara conformidad certificada con un estándar externo ni aprobación académica; se organiza como descripción técnica separada de requisitos y tareas.

@@ -32,7 +32,7 @@ Estados: **Corregido** (cambiado y probado), **Por diseño** (la especificación
 | La ayuda de «Usar mi ubicación» iba en 11 px junto al botón; las etiquetas largas se cortaban con texto grande. | Media | Corregido: botón a lo ancho, ayuda legible debajo y etiquetas más cortas. |
 | En Mapa, «Lugar seleccionado» era una franja aparte con su propio desplazamiento, y los avisos cambiaban el tamaño del mapa. | Alta | Corregido: el mapa ocupa todo el espacio, el punto tocado lleva un pin y la información flota encima. |
 | Mensajes como «No se pudo conectar con la PC» llegaban al ciudadano. | Media | Corregido: textos para el usuario final. |
-| Faltaban 110 (Policía de Carreteras) y 115 (Defensa Civil) sin conexión. | Media | Corregido, con fuente oficial en [FUENTES_OFICIALES.md](FUENTES_OFICIALES.md). |
+| Faltaban 110 (Policía de Carreteras) y 115 (Defensa Civil) sin conexión. | Media | Corregido, con fuente oficial en [FUENTES_OFICIALES.md](../06-anexos/FUENTES_OFICIALES.md). |
 | En Contactos, la indicación decía «Toca un teléfono», pero solo respondía el ícono de llamada. | Alta | Corregido: toda la tarjeta abre el marcador. |
 | «Tus envíos» mostraba lo mismo mientras cargaba, si fallaba o si no había envíos, y no se actualizaba tras un reintento automático. | Alta | Corregido: estados de carga, error con «Reintentar» y vacío; la lista se refresca al terminar el reintento. |
 | Alertas y Mis reportes podían mostrar datos anteriores como actuales al cambiar de distrito o recargar. | Alta | Corregido: indicador de actualización y sin datos viejos. |

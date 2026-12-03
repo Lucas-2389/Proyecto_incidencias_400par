@@ -4,7 +4,7 @@
 
 Panel institucional: https://gestionincidencias.cfd/login
 
-Para desarrollar en otra computadora, usar el panel local `http://127.0.0.1:5173/login` después de [preparar el entorno](COLABORACION.md). Sus cuentas y datos pertenecen a la base local y son independientes del servicio publicado.
+Para desarrollar en otra computadora, usar el panel local `http://127.0.0.1:5173/login` después de [preparar el entorno](../03-implementacion/COLABORACION.md). Sus cuentas y datos pertenecen a la base local y son independientes del servicio publicado.
 
 Las cuentas siguientes son DEMO. La contraseña es la definida al ejecutar el seed correspondiente; solicitarla al responsable por un canal privado. No está en Git, no se incluye en esta guía y no se debe volver a sembrar la base para intentar corregir un login.
 
@@ -96,7 +96,7 @@ El panel usa componentes shadcn/ui con una paleta única: azul para acciones, bo
 
 En el dashboard, pulsa Incidentes para abrir los reportes del periodo, En atención para consultar asignados/en camino/en atención, o Cerrados para ver sus cierres. Se conserva el distrito seleccionado y los últimos siete días consultados. La tarjeta de tiempo muestra el promedio y enlaza a las atenciones del periodo. Los bordes se resaltan con mouse o foco de teclado.
 
-- **Mapa:** empieza sin capas para evitar saturación. Activa Reportes, Límites distritales o las entidades con sus botones. Ver sede centra una sede registrada; Centrar zona muestra la zona seleccionada. Cambiar capas no mueve el mapa. Los ejemplos se identifican como simulación. Ver [mapa regional y referencias](MAPA_REFERENCIAS.md).
+- **Mapa:** empieza sin capas para evitar saturación. Activa Reportes, Límites distritales o las entidades con sus botones. Ver sede centra una sede registrada; Centrar zona muestra la zona seleccionada. Cambiar capas no mueve el mapa. Los ejemplos se identifican como simulación. Ver [mapa regional y referencias](../02-diseno/MAPA_REFERENCIAS.md).
 - **Tipos de incidente:** los botones muestran solo tipos con reportes autorizados para fecha y distrito; se conservan al elegir otro tipo. Todos los tipos restablece la consulta general.
 - **Unidades y Personal:** administradores pueden abrir estos módulos desde el menú. Editar completa el formulario; Guardar cambios confirma la edición. Nuevo / cancelar edición restablece el formulario. Desactivar muestra una confirmación antes de enviar la acción. La flota muestra disponibles y en servicio y se actualiza cada 15 segundos.
 - **Sedes:** abrir Editar sede o Agregar sede y pulsar Elegir ubicación de la sede en el mapa. Un clic selecciona el punto; guardar confirma el registro. Se conservan teléfono, distrito y el flujo de Usuarios con acceso.
@@ -106,7 +106,7 @@ En el dashboard, pulsa Incidentes para abrir los reportes del periodo, En atenci
 
 ## Iniciar los servidores locales
 
-Para preparar otra computadora por primera vez, seguir [la guía de colaboración](COLABORACION.md): configuración privada, dependencias, migraciones, carga territorial y cuentas DEMO. La tabla siguiente corresponde al arranque diario después de esa preparación. Ejecutar desde la raíz del repositorio y mantener API y panel en terminales distintas.
+Para preparar otra computadora por primera vez, seguir [la guía de colaboración](../03-implementacion/COLABORACION.md): configuración privada, dependencias, migraciones, carga territorial y cuentas DEMO. La tabla siguiente corresponde al arranque diario después de esa preparación. Ejecutar desde la raíz del repositorio y mantener API y panel en terminales distintas.
 
 | Servicio | Comando | Comprobación |
 | --- | --- | --- |

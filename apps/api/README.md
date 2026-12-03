@@ -43,7 +43,7 @@ La primera página entrega las cabeceras `X-Audit-Snapshot` y `X-Has-More`, expu
 
 `RUN_MYSQL_INTEGRATION=1 node --test test/admin-clarity.test.js` recorre los cinco distritos con reportes móviles y telefónicos, mapas, métricas, usuarios y contactos. Comprueba una posición pública aproximada que cruza un límite real, filtrado antes de 200 resultados, páginas de auditoría, ámbitos cruzados y reversión ante fallo de auditoría.
 
-Este paquete inicia el backend Node.js + Express. Implementa las rutas técnicas y funcionales del piloto descritas en [OpenAPI](../../packages/contracts/openapi.yaml). El diseño vigente está en el [SDD](../../docs/01-entrega/SDD.md) y el procedimiento del servicio publicado en [operación Render](../../docs/02-guias/OPERACION_RENDER.md). El plan V1 original se conserva únicamente como antecedente histórico.
+Este paquete inicia el backend Node.js + Express. Implementa las rutas técnicas y funcionales del piloto descritas en [OpenAPI](../../packages/contracts/openapi.yaml). El diseño vigente está en el [SDD](../../docs/02-diseno/SDD.md) y el procedimiento del servicio publicado en [operación Render](../../docs/05-despliegue/OPERACION_RENDER.md). El plan V1 original se conserva únicamente como antecedente histórico.
 
 ## Configuración de la API
 

@@ -41,7 +41,7 @@ La separación SRS/SDD es una formalización retrospectiva de un proyecto existe
 
 ## 5. Paquete de revisión del docente
 
-Comenzar por el [índice](../README.md) y entregar los tres documentos de `01-entrega` en el orden SRS → SDD → Plan y verificación. Las guías y evidencias son anexos de consulta; el historial y los changes OpenSpec no forman parte del índice interno del SDD.
+Comenzar por el [índice](../README.md) y entregar los tres documentos principales en el orden SRS (`01-requisitos`) → SDD (`02-diseno`) → Plan y verificación (`04-pruebas`). Las guías y evidencias son anexos de consulta; el historial y los changes OpenSpec no forman parte del índice interno del SDD.
 
 El repositorio no debe incluir secretos, certificados ni archivos `.env` como parte de una entrega. Esta reorganización no lee ni modifica la configuración privada.
 
@@ -54,3 +54,7 @@ El repositorio no debe incluir secretos, certificados ni archivos `.env` como pa
 - `git diff --check`: sin errores.
 - Cambios restringidos a archivos Markdown; no se modifican código, SQL ni artefactos OpenSpec.
 - Sin commit, push, despliegue o escalamiento en esta revisión.
+
+## Reorganización por etapas (diciembre de 2026)
+
+Las carpetas `01-entrega`, `02-guias` y `03-validacion` se reemplazaron por carpetas por etapa del ciclo (`01-requisitos` a `06-anexos`). La carpeta `04-historial` (SDD v0.1, plan de despliegue inicial, diagnósticos y evolución móvil) se retiró del repositorio; su contenido sigue disponible en el historial de git.
