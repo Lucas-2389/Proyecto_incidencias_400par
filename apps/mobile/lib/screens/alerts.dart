@@ -48,6 +48,9 @@ class _AlertsScreenState extends State<AlertsScreen> {
             FutureBuilder<List<Map<String, dynamic>>>(
               future: alerts,
               builder: (context, snapshot) {
+                if (snapshot.connectionState != ConnectionState.done) {
+                  return const Center(child: CircularProgressIndicator());
+                }
                 if (snapshot.hasError) {
                   return MessageCard(
                     message: 'No se pudieron cargar alertas: ${snapshot.error}',

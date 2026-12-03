@@ -12,8 +12,12 @@ class HomeScreen extends StatefulWidget {
     required this.onReport,
     required this.onRetry,
     this.onNavigate,
+    this.pendingRevision = 0,
+    this.retrying = false,
   });
   final void Function(int)? onNavigate;
+  final int pendingRevision;
+  final bool retrying;
   final PendingRepository pending;
   final VoidCallback onReport;
   final Future<void> Function() onRetry;
@@ -23,26 +27,68 @@ class HomeScreen extends StatefulWidget {
 
 class _HomeScreenState extends State<HomeScreen> {
   late Future<List<PendingReport>> pending = widget.pending.all();
+  bool retrying = false;
+  @override
+  void didUpdateWidget(covariant HomeScreen oldWidget) {
+    super.didUpdateWidget(oldWidget);
+    if (oldWidget.pendingRevision != widget.pendingRevision ||
+        oldWidget.pending != widget.pending) {
+      pending = widget.pending.all();
+    }
+  }
+
   Future<void> retry() async {
-    await widget.onRetry();
-    setState(() => pending = widget.pending.all());
+    if (retrying || widget.retrying) return;
+    setState(() => retrying = true);
+    try {
+      await widget.onRetry();
+    } finally {
+      if (mounted)
+        setState(() {
+          retrying = false;
+          pending = widget.pending.all();
+        });
+    }
   }
 
   Future<void> discardPhoto(PendingReport report) async {
-    final confirmed = await showDialog<bool>(context: context, builder: (context) => AlertDialog(
-      title: const Text('¿Descartar esta foto pendiente?'),
-      content: Text('Se eliminará únicamente la copia pendiente del celular. El reporte ${report.receipt?['reference'] ?? ''} recibido por la institución se conserva.'),
-      actions: [TextButton(onPressed: () => Navigator.pop(context, false), child: const Text('Conservar')),
-        TextButton(onPressed: () => Navigator.pop(context, true), child: const Text('Descartar foto'))],
-    ));
+    final confirmed = await showDialog<bool>(
+      context: context,
+      builder: (context) => AlertDialog(
+        title: const Text('¿Descartar esta foto pendiente?'),
+        content: Text(
+          'Se eliminará únicamente la copia pendiente del celular. El reporte ${report.receipt?['reference'] ?? ''} recibido por la institución se conserva.',
+        ),
+        actions: [
+          TextButton(
+            onPressed: () => Navigator.pop(context, false),
+            child: const Text('Conservar'),
+          ),
+          TextButton(
+            onPressed: () => Navigator.pop(context, true),
+            child: const Text('Descartar foto'),
+          ),
+        ],
+      ),
+    );
     if (confirmed != true) return;
     await widget.pending.remove(report.clientRequestId);
     if (report.photoPath != null) {
-      try { await File(report.photoPath!).delete(); } catch (_) { /* La copia puede no existir. */ }
+      try {
+        await File(report.photoPath!).delete();
+      } catch (_) {
+        /* La copia puede no existir. */
+      }
     }
     if (!mounted) return;
     setState(() => pending = widget.pending.all());
-    ScaffoldMessenger.of(context).showSnackBar(const SnackBar(content: Text('Foto pendiente descartada. El reporte recibido se conserva.')));
+    ScaffoldMessenger.of(context).showSnackBar(
+      const SnackBar(
+        content: Text(
+          'Foto pendiente descartada. El reporte recibido se conserva.',
+        ),
+      ),
+    );
   }
 
   @override
@@ -78,7 +124,13 @@ class _HomeScreenState extends State<HomeScreen> {
                   colors: [Color(0xFF1F4FC9), AppColors.blue, AppColors.navy],
                 ),
                 borderRadius: BorderRadius.circular(22),
-                boxShadow: [BoxShadow(color: AppColors.blue.withValues(alpha: .28), blurRadius: 24, offset: const Offset(0, 10))],
+                boxShadow: [
+                  BoxShadow(
+                    color: AppColors.blue.withValues(alpha: .28),
+                    blurRadius: 24,
+                    offset: const Offset(0, 10),
+                  ),
+                ],
               ),
               child: Padding(
                 padding: const EdgeInsets.all(22),
@@ -177,7 +229,9 @@ class _HomeScreenState extends State<HomeScreen> {
                         color: action.$4.withValues(alpha: .08),
                         shape: RoundedRectangleBorder(
                           borderRadius: BorderRadius.circular(18),
-                          side: BorderSide(color: action.$4.withValues(alpha: .35)),
+                          side: BorderSide(
+                            color: action.$4.withValues(alpha: .35),
+                          ),
                         ),
                         child: InkWell(
                           borderRadius: BorderRadius.circular(22),
@@ -236,6 +290,23 @@ class _HomeScreenState extends State<HomeScreen> {
             FutureBuilder<List<PendingReport>>(
               future: pending,
               builder: (context, snapshot) {
+                if (snapshot.connectionState != ConnectionState.done) {
+                  return const Center(child: CircularProgressIndicator());
+                }
+                if (snapshot.hasError) {
+                  return Column(
+                    children: [
+                      const MessageCard(
+                        message: 'No se pudieron cargar tus envíos.',
+                      ),
+                      TextButton(
+                        onPressed: () =>
+                            setState(() => pending = widget.pending.all()),
+                        child: const Text('Reintentar'),
+                      ),
+                    ],
+                  );
+                }
                 final count =
                     snapshot.data
                         ?.where((report) => report.receipt == null)
@@ -273,15 +344,23 @@ class _HomeScreenState extends State<HomeScreen> {
                             '$photos foto(s) pendiente(s) de subir; el reporte ya tiene referencia.',
                           ),
                         TextButton.icon(
-                          onPressed: retry,
+                          onPressed: retrying || widget.retrying ? null : retry,
                           icon: const Icon(Icons.refresh),
-                          label: const Text('Reintentar ahora'),
+                          label: Text(
+                            retrying || widget.retrying
+                                ? 'Reintentando…'
+                                : 'Reintentar ahora',
+                          ),
                         ),
                         for (final report in snapshot.data ?? <PendingReport>[])
                           if (report.receipt != null)
-                            TextButton.icon(onPressed: () => discardPhoto(report),
+                            TextButton.icon(
+                              onPressed: () => discardPhoto(report),
                               icon: const Icon(Icons.delete_outline),
-                              label: Text('Descartar foto · ${report.receipt?['reference'] ?? 'Reporte recibido'}')),
+                              label: Text(
+                                'Descartar foto · ${report.receipt?['reference'] ?? 'Reporte recibido'}',
+                              ),
+                            ),
                       ],
                     ),
                   ),
@@ -289,7 +368,10 @@ class _HomeScreenState extends State<HomeScreen> {
               },
             ),
             const SizedBox(height: 24),
-            const SectionHeader('Información importante', color: AppColors.contacts),
+            const SectionHeader(
+              'Información importante',
+              color: AppColors.contacts,
+            ),
             const MessageCard(
               icon: Icons.shield_outlined,
               color: AppColors.contacts,

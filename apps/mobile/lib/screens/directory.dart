@@ -118,6 +118,7 @@ class _DirectoryScreenState extends State<DirectoryScreen> {
 
   Widget contact(Map<String, dynamic> entry) => Card(
     child: ListTile(
+      onTap: () => call(entry['phone'] as String),
       leading: const Icon(Icons.local_phone_outlined),
       title: Text(entry['name'] as String),
       subtitle: Text(
@@ -219,10 +220,17 @@ class _DirectoryScreenState extends State<DirectoryScreen> {
               ),
               TextButton.icon(
                 onPressed: () async {
-                  final opened = await launchUrl(
-                    Uri.parse('https://www.gob.pe/547-telefonos-de-emergencia'),
-                    mode: LaunchMode.externalApplication,
-                  );
+                  var opened = false;
+                  try {
+                    opened = await launchUrl(
+                      Uri.parse(
+                        'https://www.gob.pe/547-telefonos-de-emergencia',
+                      ),
+                      mode: LaunchMode.externalApplication,
+                    );
+                  } catch (_) {
+                    /* El sistema puede rechazar el enlace. */
+                  }
                   if (!opened && context.mounted) {
                     ScaffoldMessenger.of(context).showSnackBar(
                       const SnackBar(

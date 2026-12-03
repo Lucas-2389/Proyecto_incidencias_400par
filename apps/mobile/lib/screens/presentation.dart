@@ -3,7 +3,8 @@ import 'common.dart';
 import '../core/app_theme.dart';
 
 class PresentationScreen extends StatelessWidget {
-  const PresentationScreen({super.key});
+  const PresentationScreen({super.key, this.onNavigate});
+  final void Function(int)? onNavigate;
 
   @override
   Widget build(BuildContext context) => ListView(
@@ -69,6 +70,11 @@ class PresentationScreen extends StatelessWidget {
               icon: Icons.phone_in_talk_rounded,
               message:
                   '¿Hay peligro inmediato? Abre Contactos y llama al servicio correspondiente. Este piloto de prueba no despacha ayuda real.',
+            ),
+            TextButton.icon(
+              onPressed: onNavigate == null ? null : () => onNavigate!(3),
+              icon: const Icon(Icons.phone_in_talk_outlined),
+              label: const Text('Ver contactos de emergencia'),
             ),
           ],
         ),

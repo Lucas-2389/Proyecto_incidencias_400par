@@ -298,7 +298,7 @@ void main() {
       api.hidden = true;
       await tester.tap(find.text('Actualizar estado'));
       await tester.pumpAndSettle();
-      expect(find.text('No disponible'), findsOneWidget);
+      expect(find.text('Este reporte ya no está disponible para consulta pública'), findsOneWidget);
       expect(find.text('DEMO-2'), findsNothing);
       expect(find.text('Quitar favorito'), findsOneWidget);
       expect(

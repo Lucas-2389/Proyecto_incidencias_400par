@@ -2,6 +2,7 @@ import 'dart:async';
 
 import 'package:connectivity_plus/connectivity_plus.dart';
 import 'package:flutter/material.dart';
+import 'package:flutter_localizations/flutter_localizations.dart';
 import 'screens/common.dart';
 
 import 'core/api.dart';
@@ -33,6 +34,13 @@ class IncidenciasApp extends StatelessWidget {
     title: 'Incidencias Ayacucho',
     debugShowCheckedModeBanner: false,
     theme: citizenTheme(),
+    localizationsDelegates: const [
+      GlobalMaterialLocalizations.delegate,
+      GlobalWidgetsLocalizations.delegate,
+      GlobalCupertinoLocalizations.delegate,
+    ],
+    supportedLocales: const [Locale('es', 'PE'), Locale('es')],
+    locale: const Locale('es'),
     home: CitizenShell(
       api: api,
       pending: pending,
@@ -58,6 +66,8 @@ class CitizenShell extends StatefulWidget {
 class _CitizenShellState extends State<CitizenShell>
     with WidgetsBindingObserver {
   int selected = 0;
+  int pendingRevision = 0;
+  bool retrying = false;
   StreamSubscription<List<ConnectivityResult>>? connection;
   late final SubmissionService submissions = SubmissionService(
     widget.api,
@@ -114,18 +124,37 @@ class _CitizenShellState extends State<CitizenShell>
   }
 
   Future<void> _retry() async {
+    if (retrying) return;
+    setState(() => retrying = true);
     try {
       final results = await submissions.retryPending();
       if (mounted) {
         setState(() {});
         final errors = results.where((result) => result.photoError != null);
-        if (results.isNotEmpty) ScaffoldMessenger.of(context).showSnackBar(SnackBar(content: Text(
-          errors.isNotEmpty ? 'Reporte recibido. Foto pendiente: ${errors.first.photoError}'
-          : results.any((result) => result.pending) ? 'Sin conexión con el servidor. El envío sigue pendiente.'
-          : 'Envíos pendientes completados.')));
+        if (results.isNotEmpty)
+          ScaffoldMessenger.of(context).showSnackBar(
+            SnackBar(
+              content: Text(
+                errors.isNotEmpty
+                    ? 'Reporte recibido. Foto pendiente: ${errors.first.photoError}'
+                    : results.any((result) => result.pending)
+                    ? 'Sin conexión con el servidor. El envío sigue pendiente.'
+                    : 'Envíos pendientes completados.',
+              ),
+            ),
+          );
       }
     } catch (issue) {
-      if (mounted) ScaffoldMessenger.of(context).showSnackBar(SnackBar(content: Text('No se pudo completar el envío: $issue')));
+      if (mounted)
+        ScaffoldMessenger.of(context).showSnackBar(
+          SnackBar(content: Text('No se pudo completar el envío: $issue')),
+        );
+    } finally {
+      if (mounted)
+        setState(() {
+          retrying = false;
+          pendingRevision++;
+        });
     }
   }
 
@@ -147,13 +176,15 @@ class _CitizenShellState extends State<CitizenShell>
       pending: widget.pending,
       onReport: () => _navigate(1),
       onRetry: _retry,
+      pendingRevision: pendingRevision,
+      retrying: retrying,
       onNavigate: _navigate,
     ),
     1 => ReportScreen(api: widget.api, submissions: submissions),
     2 => MapViewScreen(api: widget.api, favorites: favorites),
     3 => DirectoryScreen(api: widget.api),
     4 => AlertsScreen(api: widget.api),
-    5 => const PresentationScreen(),
+    5 => PresentationScreen(onNavigate: _navigate),
     6 => ProfileScreen(api: widget.api),
     7 when widget.api.signedIn => MineScreen(
       key: ValueKey(identity),
@@ -165,22 +196,24 @@ class _CitizenShellState extends State<CitizenShell>
   Widget build(BuildContext context) => Scaffold(
     appBar: AppBar(
       title: Text(titles[selected]),
-      bottom: const PreferredSize(preferredSize: Size.fromHeight(3), child: StageSignature()),
+      bottom: const PreferredSize(
+        preferredSize: Size.fromHeight(3),
+        child: StageSignature(),
+      ),
       actions: [
         if (widget.api.signedIn)
-          IconButton(tooltip: 'Mis reportes y fotos', icon: const Icon(Icons.photo_library_outlined),
-            onPressed: () => _navigate(7)),
+          IconButton(
+            tooltip: 'Mis reportes y fotos',
+            icon: const Icon(Icons.photo_library_outlined),
+            onPressed: () => _navigate(7),
+          ),
         Padding(
           padding: const EdgeInsets.only(right: 12),
           child: Center(
             child: ActionChip(
               tooltip: 'Abrir perfil',
               onPressed: () => _navigate(6),
-              avatar: const Icon(
-                Icons.circle,
-                size: 10,
-                color: AppColors.blue,
-              ),
+              avatar: const Icon(Icons.circle, size: 10, color: AppColors.blue),
               label: Text(
                 widget.api.signedIn
                     ? (widget.api.user?['name']?.toString() ?? 'Ciudadano')

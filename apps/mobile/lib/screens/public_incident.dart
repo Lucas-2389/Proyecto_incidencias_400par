@@ -94,7 +94,16 @@ class _PublicIncidentSheetState extends State<PublicIncidentSheet> {
         padding: const EdgeInsets.all(20),
         children: [
           if (loading) const Center(child: CircularProgressIndicator()),
-          if (unavailable) const MessageCard(message: 'No disponible'),
+          if (unavailable) ...[
+            const MessageCard(
+              message:
+                  'Este reporte ya no está disponible para consulta pública',
+            ),
+            TextButton(
+              onPressed: () => Navigator.pop(context),
+              child: const Text('Volver'),
+            ),
+          ],
           if (error != null) MessageCard(message: error!),
           if (incident != null) ...[
             Text(
@@ -206,7 +215,7 @@ class _PublicFavoritesScreenState extends State<PublicFavoritesScreen> {
                 setState(
                   () =>
                       errors[id] = issue is ApiException && issue.status == 404
-                      ? 'No disponible'
+                      ? 'Este reporte ya no está disponible para consulta pública'
                       : 'No se pudo actualizar. Reintenta.',
                 );
               }
@@ -252,6 +261,26 @@ class _PublicFavoritesScreenState extends State<PublicFavoritesScreen> {
             TextButton(onPressed: refresh, child: const Text('Reintentar')),
             TextButton(
               onPressed: () async {
+                final confirmed = await showDialog<bool>(
+                  context: context,
+                  builder: (context) => AlertDialog(
+                    title: const Text('¿Restablecer favoritos locales?'),
+                    content: const Text(
+                      'Se eliminarán todos los favoritos guardados en este celular',
+                    ),
+                    actions: [
+                      TextButton(
+                        onPressed: () => Navigator.pop(context, false),
+                        child: const Text('Cancelar'),
+                      ),
+                      TextButton(
+                        onPressed: () => Navigator.pop(context, true),
+                        child: const Text('Restablecer'),
+                      ),
+                    ],
+                  ),
+                );
+                if (confirmed != true || !mounted) return;
                 try {
                   await widget.favorites.reset();
                   await refresh();

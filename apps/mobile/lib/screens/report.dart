@@ -594,12 +594,12 @@ class _ReportScreenState extends State<ReportScreen> {
             _ReportProgress(
               steps: [
                 (
-                  'Describe',
+                  'Qué',
                   categoryId != null && description.text.trim().isNotEmpty,
                 ),
-                ('Ubica', point != null),
+                ('Dónde', point != null),
                 ('Foto', photoPath != null),
-                ('Envía', receipt != null),
+                ('Envío', receipt != null),
               ],
             ),
             if (pending)
