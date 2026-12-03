@@ -1,9 +1,9 @@
 import { Button } from '@/components/ui/button';
 import { useEffect, useRef, useState } from 'react';
 import { useLocation, useNavigate } from 'react-router-dom';
-import { useSession } from '../session';
-import { roleLabels } from '../AccountMenu';
-import { ErrorBoundaryContent, Field, Notice, Panel } from '../ui';
+import { useSession } from '../lib/session';
+import { roleLabels } from '../components/layout/AccountMenu';
+import { ErrorBoundaryContent, Field, Notice, Panel } from '../components/shared/ui';
 
 function PasswordField({ id, label, value, onChange, error, autoComplete }) {
   const [visible, setVisible] = useState(false);

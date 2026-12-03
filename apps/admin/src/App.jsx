@@ -1,16 +1,16 @@
 import { Button } from '@/components/ui/button';
 import { Suspense, lazy, useLayoutEffect, useState } from 'react';
 import { BrowserRouter, Link, Navigate, NavLink, Route, Routes, useLocation } from 'react-router-dom';
-import { SessionProvider, hasRole, useSession } from './session';
+import { SessionProvider, hasRole, useSession } from './lib/session';
 import Dashboard from './pages/Dashboard';
 import Login from './pages/Login';
 import Welcome from './pages/Welcome';
-import Notifications from './Notifications';
-import AccountMenu from './AccountMenu';
-import NavigationIcon from './NavigationIcon';
+import Notifications from './components/layout/Notifications';
+import AccountMenu from './components/layout/AccountMenu';
+import NavigationIcon from './components/layout/NavigationIcon';
 import './style.css';
 import SectionHeader from './components/layout/SectionHeader';
-import { ErrorBoundaryContent } from './ui';
+import { ErrorBoundaryContent } from './components/shared/ui';
 import { Toaster } from 'sonner';
 
 const IncidentList = lazy(() => import('./pages/Incidents').then(module => ({default:module.IncidentList})));

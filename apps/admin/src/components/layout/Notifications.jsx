@@ -3,8 +3,8 @@ import { Popover, PopoverContent, PopoverTrigger } from '@/components/ui/popover
 import { Bell, RefreshCw } from 'lucide-react';
 import { useCallback, useEffect, useRef, useState } from 'react';
 import { useNavigate } from 'react-router-dom';
-import { useSession } from './session';
-import { Empty, ErrorBoundaryContent, Notice, friendlyDate } from './ui';
+import { useSession } from '../../lib/session';
+import { Empty, ErrorBoundaryContent, Notice, friendlyDate } from '../shared/ui';
 
 export default function Notifications() {
   const { api } = useSession();

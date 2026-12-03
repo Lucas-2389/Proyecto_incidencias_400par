@@ -1,7 +1,7 @@
 import 'package:flutter/material.dart';
 
 import '../core/api.dart';
-import 'common.dart';
+import '../widgets/common.dart';
 import 'district_selector.dart';
 
 class AlertsScreen extends StatefulWidget {

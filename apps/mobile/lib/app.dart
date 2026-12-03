@@ -3,7 +3,7 @@ import 'dart:async';
 import 'package:connectivity_plus/connectivity_plus.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter_localizations/flutter_localizations.dart';
-import 'screens/common.dart';
+import 'widgets/common.dart';
 
 import 'core/api.dart';
 import 'core/app_theme.dart';

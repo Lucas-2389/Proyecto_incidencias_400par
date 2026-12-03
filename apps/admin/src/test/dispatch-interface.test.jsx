@@ -3,12 +3,12 @@ import { afterEach, beforeEach, expect, it, vi } from 'vitest';
 import { Link, MemoryRouter, Route, Routes } from 'react-router-dom';
 import { IncidentDetail } from '../pages/Incidents';
 import MapView from '../pages/MapView';
-import IncidentLocation from '../IncidentLocation';
-import { mapPeriod } from '../mapPeriod';
-import { useIncidentOperations } from '../useIncidentOperations';
+import IncidentLocation from '../components/incidents/IncidentLocation';
+import { mapPeriod } from '../lib/mapPeriod';
+import { useIncidentOperations } from '../hooks/useIncidentOperations';
 
 const { api, map } = vi.hoisted(() => ({ api: { request: vi.fn() }, map: { fitBounds: vi.fn(), setView: vi.fn() } }));
-vi.mock('../session', () => ({ useSession: () => ({ api }) }));
+vi.mock('../lib/session', () => ({ useSession: () => ({ api }) }));
 vi.mock('react-leaflet', () => ({
   MapContainer: ({ children, center }) => <div role="img" aria-label="Mapa" data-center={center.join(',')}>{children}</div>,
   Marker: ({ children }) => <div>{children}</div>, Popup: ({ children }) => <div>{children}</div>,

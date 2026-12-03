@@ -1,7 +1,7 @@
 import { Button } from '@/components/ui/button';
 import { useEffect, useRef, useState } from 'react';
 import { Link, useNavigate } from 'react-router-dom';
-import { useSession } from './session';
+import { useSession } from '../../lib/session';
 
 export const roleLabels = { Operador: 'Operador', AdministradorInstitucional: 'Administrador institucional', SuperAdministrador: 'Superadministrador', Ciudadano: 'Ciudadano' };
 

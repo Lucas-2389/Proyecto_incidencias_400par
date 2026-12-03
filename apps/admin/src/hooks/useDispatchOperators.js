@@ -1,5 +1,5 @@
 import { useEffect, useRef, useState } from 'react';
-import { useSession } from './session';
+import { useSession } from '../lib/session';
 
 export function useDispatchOperators(id, siteIds) {
   const { api } = useSession();

@@ -3,11 +3,11 @@ import { DataTable } from '@/components/shared/DataTable';
 import { Dialog, DialogContent, DialogHeader, DialogTitle, DialogDescription } from '@/components/ui/dialog';
 import { Button } from '@/components/ui/button';
 import { useState } from 'react';
-import { useSession } from '../session';
+import { useSession } from '../lib/session';
 import { queryString } from '../api/client';
-import { Empty, ErrorBoundaryContent, Field, Notice, Panel, useRemote } from '../ui';
-import { ActionPanel, ConfirmationDialog, FilterBar, FormActions } from '../AdminUI';
-import DistrictField from '../DistrictField';
+import { Empty, ErrorBoundaryContent, Field, Notice, Panel, useRemote } from '../components/shared/ui';
+import { ActionPanel, ConfirmationDialog, FilterBar, FormActions } from '../components/shared/AdminUI';
+import DistrictField from '../components/territory/DistrictField';
 
 const emptyContact = { name: '', phone: '', scope: 'local', districtId: '', institutionId: '', siteId: '' };
 

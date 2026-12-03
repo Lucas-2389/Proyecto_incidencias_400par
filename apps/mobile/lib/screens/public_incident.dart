@@ -2,7 +2,7 @@ import 'package:flutter/material.dart';
 
 import '../core/api.dart';
 import '../core/public_favorites.dart';
-import 'common.dart';
+import '../widgets/common.dart';
 import 'mine.dart' show incidentStatus;
 
 String publicCategory(int? id, List<Map<String, dynamic>> categories) {

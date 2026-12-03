@@ -1,5 +1,5 @@
 import 'package:flutter/material.dart';
-import 'common.dart';
+import '../widgets/common.dart';
 import '../core/app_theme.dart';
 
 class PresentationScreen extends StatelessWidget {

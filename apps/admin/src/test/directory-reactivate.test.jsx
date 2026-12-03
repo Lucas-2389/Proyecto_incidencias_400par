@@ -3,8 +3,8 @@ import { afterEach, expect, it, vi } from 'vitest';
 import Directory from '../pages/Directory';
 
 const { api } = vi.hoisted(() => ({ api: { request: vi.fn() } }));
-vi.mock('../session', () => ({ useSession: () => ({ api, session: { user: { roles: ['SuperAdministrador'] } } }) }));
-vi.mock('../DistrictField', () => ({ default: () => null }));
+vi.mock('../lib/session', () => ({ useSession: () => ({ api, session: { user: { roles: ['SuperAdministrador'] } } }) }));
+vi.mock('../components/territory/DistrictField', () => ({ default: () => null }));
 afterEach(() => { cleanup(); vi.resetAllMocks(); });
 
 it('ofrece publicar solo los inactivos, llama al endpoint y recarga la lista', async () => {

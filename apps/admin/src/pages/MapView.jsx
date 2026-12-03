@@ -3,17 +3,17 @@ import { useEffect, useMemo, useState } from 'react';
 import { divIcon } from 'leaflet';
 import { Link } from 'react-router-dom';
 import { MapContainer, Marker, Popup, TileLayer, Tooltip, useMap, useMapEvents } from 'react-leaflet';
-import SiteReferences, { entityOptions } from '../SiteReferences';
+import SiteReferences, { entityOptions } from '../components/organization/SiteReferences';
 import { currentRange, OSM_TILE_URL, DISTRICT_BOUNDARIES } from '../config';
-import DistrictField from '../DistrictField';
-import DistrictBoundaries from '../DistrictBoundaries';
+import DistrictField from '../components/territory/DistrictField';
+import DistrictBoundaries from '../components/territory/DistrictBoundaries';
 import { queryString } from '../api/client';
-import { statusLabels, priorityLabels } from '../incidentLabels';
-import { useSession } from '../session';
-import { ErrorBoundaryContent, Field, Notice, Panel, friendlyDate, useRemote } from '../ui';
-import { mapPeriod } from '../mapPeriod';
+import { statusLabels, priorityLabels } from '../lib/incidentLabels';
+import { useSession } from '../lib/session';
+import { ErrorBoundaryContent, Field, Notice, Panel, friendlyDate, useRemote } from '../components/shared/ui';
+import { mapPeriod } from '../lib/mapPeriod';
 import 'leaflet/dist/leaflet.css';
-import '../leaflet-icons';
+import '../lib/leaflet-icons';
 
 const markerStyles = {
   fire: ['fire', 'fire'],

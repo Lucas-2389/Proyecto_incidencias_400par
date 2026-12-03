@@ -1,5 +1,5 @@
 import { Button } from '@/components/ui/button';
-import { Notice, useRemote } from './ui';
+import { Notice, useRemote } from '../shared/ui';
 
 const fields = [['isConscious', 'Está consciente'], ['isBreathing', 'Está respirando'], ['hasBleeding', 'Tiene sangrado']];
 

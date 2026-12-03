@@ -1,6 +1,6 @@
 import { cleanup, fireEvent, render, screen } from '@testing-library/react';
 import { afterEach, expect, it, vi } from 'vitest';
-import { ActionPanel, ConfirmationDialog, Pagination } from '../AdminUI';
+import { ActionPanel, ConfirmationDialog, Pagination } from '../components/shared/AdminUI';
 afterEach(cleanup);
 it('abre el editor únicamente bajo demanda y conserva un control accesible',()=>{
  render(<ActionPanel title="Registro" actionLabel="Registrar"><label>Nombre<input/></label></ActionPanel>);

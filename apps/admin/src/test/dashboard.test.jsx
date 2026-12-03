@@ -5,7 +5,7 @@ import Dashboard from '../pages/Dashboard';
 
 const { api } = vi.hoisted(() => ({ api: { request: vi.fn(async path => path.startsWith('/ops/stats')
   ? { total: 7, byStatus: {}, averageAssignmentMinutes: null } : []) } }));
-vi.mock('../session', () => ({ useSession: () => ({ api }) }));
+vi.mock('../lib/session', () => ({ useSession: () => ({ api }) }));
 
 beforeEach(() => {
   api.request.mockReset().mockImplementation(async path => path.startsWith('/ops/stats')

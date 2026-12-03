@@ -1,8 +1,8 @@
 import { render, screen, fireEvent, cleanup } from '@testing-library/react';
 import { afterEach, expect, it, vi } from 'vitest';
-import RegionalDistrictField from '../RegionalDistrictField';
+import RegionalDistrictField from '../components/territory/RegionalDistrictField';
 const {api}=vi.hoisted(()=>({api:{request:vi.fn(async path=>path.includes('reference-boundaries')?{features:[{properties:{code:'050101',name:'AYACUCHO',provinceCode:'0501',provinceName:'HUAMANGA'}},{properties:{code:'050201',name:'CANGALLO',provinceCode:'0502',provinceName:'CANGALLO'}}]}:[{id:71,code:'050101',name:'Ayacucho'},{id:1,code:'DEMO-CA',name:'DEMO Carmen Alto'}])}}));
-vi.mock('../session',()=>({useSession:()=>({api})}));
+vi.mock('../lib/session',()=>({useSession:()=>({api})}));
 afterEach(cleanup);
 it('selecciona por UBIGEO registrado y distingue referencias pendientes de datos DEMO',async()=>{
  const onChange=vi.fn();render(<RegionalDistrictField value="" onChange={onChange}/>);

@@ -23,7 +23,7 @@ beforeEach(() => {
   return [];
   });
 });
-vi.mock('../session', () => ({ useSession: () => ({ api }) }));
+vi.mock('../lib/session', () => ({ useSession: () => ({ api }) }));
 
 it.each(['units', 'personnel'])('limita sedes al editar %s y restaura todas al crear', async (kind) => {
   const resource = { ...units[0], name: 'Persona de prueba', active: true };

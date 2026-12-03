@@ -1,11 +1,11 @@
 import { act, cleanup, fireEvent, render, renderHook, screen, waitFor } from '@testing-library/react';
 import { MemoryRouter } from 'react-router-dom';
 import { afterEach, beforeEach, expect, it, vi } from 'vitest';
-import Notifications from '../Notifications';
-import { ErrorBoundaryContent, useRemote } from '../ui';
+import Notifications from '../components/layout/Notifications';
+import { ErrorBoundaryContent, useRemote } from '../components/shared/ui';
 
 const { api } = vi.hoisted(() => ({ api:{request:vi.fn()} }));
-vi.mock('../session',()=>({useSession:()=>({api})}));
+vi.mock('../lib/session',()=>({useSession:()=>({api})}));
 afterEach(()=>{cleanup();vi.clearAllMocks();});
 beforeEach(()=>{api.request.mockReset();api.request.mockResolvedValue([]);});
 const renderNotices=()=>render(<MemoryRouter><Notifications/></MemoryRouter>);

@@ -1,12 +1,12 @@
 import { afterEach, expect, it, vi } from 'vitest';
 import { cleanup, fireEvent, render, screen } from '@testing-library/react';
-import ReferralFlow from '../ReferralFlow';
+import ReferralFlow from '../components/incidents/ReferralFlow';
 
 const { api, session } = vi.hoisted(() => ({
   api: { request: vi.fn() },
   session: { user: { roles: ['Operador'] } },
 }));
-vi.mock('../session', () => ({ useSession: () => ({ api, session }) }));
+vi.mock('../lib/session', () => ({ useSession: () => ({ api, session }) }));
 
 afterEach(() => { cleanup(); api.request.mockReset(); });
 

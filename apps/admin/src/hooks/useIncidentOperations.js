@@ -1,5 +1,5 @@
 import { useCallback, useEffect, useRef, useState } from 'react';
-import { useSession } from './session';
+import { useSession } from '../lib/session';
 
 export function useIncidentOperations(id) {
   const { api } = useSession();

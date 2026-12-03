@@ -3,8 +3,8 @@ import { Input } from '@/components/ui/input';
 import { Button } from '@/components/ui/button';
 import { useState } from 'react';
 import { Link, Navigate } from 'react-router-dom';
-import { useSession } from '../session';
-import { Field, Notice } from '../ui';
+import { useSession } from '../lib/session';
+import { Field, Notice } from '../components/shared/ui';
 
 export default function Login() {
   const { login, session, sessionNotice } = useSession();

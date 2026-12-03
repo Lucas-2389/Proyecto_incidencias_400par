@@ -1,5 +1,5 @@
 import { createContext, useContext, useMemo, useState } from 'react';
-import { createApiClient } from './api/client';
+import { createApiClient } from '../api/client';
 
 const SessionContext = createContext(null);
 

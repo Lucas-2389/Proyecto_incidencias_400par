@@ -2,8 +2,8 @@ import { fireEvent, render, screen, cleanup } from '@testing-library/react';
 import { afterEach, expect, it, vi } from 'vitest';
 import { SiteForm } from '../pages/Organization';
 const {api}=vi.hoisted(()=>({api:{request:vi.fn(async()=>[])}}));
-vi.mock('../session',()=>({useSession:()=>({api,session:{user:{roles:['SuperAdministrador']}}})}));
-vi.mock('../RegionalDistrictField',()=>({default:()=> <div>Selector territorial</div>}));
+vi.mock('../lib/session',()=>({useSession:()=>({api,session:{user:{roles:['SuperAdministrador']}}})}));
+vi.mock('../components/territory/RegionalDistrictField',()=>({default:()=> <div>Selector territorial</div>}));
 afterEach(cleanup);
 it('solo permite guardar cambios válidos y permite cancelar desde la misma fila',()=>{
  const onCancel=vi.fn();render(<SiteForm hideMap site={{id:'site',institutionId:'i',name:'Sede central',location:{latitude:-13.16,longitude:-74.22}}} institutions={[{id:'i',name:'Municipalidad'}]} onSaved={vi.fn()} onCancel={onCancel}/>);

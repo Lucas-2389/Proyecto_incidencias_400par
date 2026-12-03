@@ -1,4 +1,4 @@
-import { priorityLabels } from './incidentLabels';
+import { priorityLabels } from '../../lib/incidentLabels';
 
 export default function PriorityBadge({ priority, unknownLabel = 'Prioridad no informada' }) {
   const label = priorityLabels[priority];

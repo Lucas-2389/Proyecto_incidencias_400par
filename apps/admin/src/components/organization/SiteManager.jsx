@@ -1,12 +1,12 @@
 import { Table, TableHeader, TableBody, TableRow, TableHead, TableCell } from '@/components/ui/table';
 import { Button } from '@/components/ui/button';
 import { lazy, Suspense, useState } from 'react';
-import { ConfirmationDialog, FilterBar, Pagination } from './AdminUI';
-import { useSession } from './session';
-import { Field, Notice, Panel, Empty, ErrorBoundaryContent, useRemote } from './ui';
+import { ConfirmationDialog, FilterBar, Pagination } from '../shared/AdminUI';
+import { useSession } from '../../lib/session';
+import { Field, Notice, Panel, Empty, ErrorBoundaryContent, useRemote } from '../shared/ui';
 import SiteReferenceRegistry from './SiteReferenceRegistry';
-import { SiteForm, ReferralCenterSettings } from './pages/Organization';
-const LocationPicker = lazy(() => import('./LocationPicker'));
+import { SiteForm, ReferralCenterSettings } from '../../pages/Organization';
+const LocationPicker = lazy(() => import('../territory/LocationPicker'));
 
 function SaveConfirmation({ message, onClose }) { return <ConfirmationDialog title={message} onClose={onClose} success><p>La información se guardó correctamente.</p></ConfirmationDialog>; }
 function DiscardConfirmation({ onConfirm, onCancel }) { return <ConfirmationDialog title="¿Descartar los cambios?" onClose={onCancel} onConfirm={onConfirm} confirmLabel="Descartar y volver"><p>Tienes ajustes sin guardar. Puedes seguir editando o volver sin conservarlos.</p></ConfirmationDialog>; }

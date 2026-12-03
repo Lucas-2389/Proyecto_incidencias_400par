@@ -5,11 +5,11 @@ import { useState } from 'react';
 import { Link } from 'react-router-dom';
 import { queryString } from '../api/client';
 import { currentRange, METROPOLITAN_DISTRICTS } from '../config';
-import { mapPeriod } from '../mapPeriod';
-import { Empty, ErrorBoundaryContent, Field, Notice, Panel, friendlyDate, useRemote } from '../ui';
-import { entityLabels, readableEvent, statusLabels } from '../incidentLabels';
-import { FilterBar } from '../AdminUI';
-import DistrictField from '../DistrictField';
+import { mapPeriod } from '../lib/mapPeriod';
+import { Empty, ErrorBoundaryContent, Field, Notice, Panel, friendlyDate, useRemote } from '../components/shared/ui';
+import { entityLabels, readableEvent, statusLabels } from '../lib/incidentLabels';
+import { FilterBar } from '../components/shared/AdminUI';
+import DistrictField from '../components/territory/DistrictField';
 
 const emptyFilters = { entityType: '', entityId: '', institutionId: '', siteId: '', districtId: '', q: '', action: '' };
 const fieldLabels = { name: 'Nombre', email: 'Correo', phone: 'Teléfono', contactPhone: 'Teléfono de contacto',

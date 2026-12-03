@@ -1,6 +1,6 @@
 import { Marker, Tooltip, MapContainer, TileLayer, useMapEvents } from 'react-leaflet';
-import './leaflet-icons';
-import { OSM_TILE_URL } from './config';
+import '../../lib/leaflet-icons';
+import { OSM_TILE_URL } from '../../config';
 import 'leaflet/dist/leaflet.css';
 
 function PickPoint({ onPick }) {

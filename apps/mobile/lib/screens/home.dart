@@ -3,7 +3,7 @@ import 'dart:io';
 
 import '../core/pending.dart';
 import '../core/app_theme.dart';
-import 'common.dart';
+import '../widgets/common.dart';
 
 class HomeScreen extends StatefulWidget {
   const HomeScreen({

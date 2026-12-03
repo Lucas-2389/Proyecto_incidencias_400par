@@ -8,7 +8,7 @@ import Dashboard from '../pages/Dashboard';
 import { IncidentList } from '../pages/Incidents';
 
 const { api, session } = vi.hoisted(() => ({ api: { request: vi.fn() }, session: { user: { roles: ['SuperAdministrador'] } } }));
-vi.mock('../session', () => ({ useSession: () => ({ api, session }) }));
+vi.mock('../lib/session', () => ({ useSession: () => ({ api, session }) }));
 const districts = ['Ayacucho', 'Carmen Alto', 'San Juan Bautista', 'Jesús Nazareno', 'Andrés Avelino Cáceres Dorregaray']
   .map((name, index) => ({ id: index + 1, name }));
 const event = { id: 100, action: 'directory.update', recordType: 'directory', entityName: 'Central de emergencias',

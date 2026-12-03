@@ -1,7 +1,7 @@
 import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from '@/components/ui/table';
 import { Button } from '@/components/ui/button';
 import { ChevronLeft, ChevronRight } from 'lucide-react';
-import { Empty } from '../../ui';
+import { Empty } from './ui';
 import { useState } from 'react';
 
 export function DataTable({ columns, rows, rowKey = 'id', empty = 'No hay registros para estos filtros.', label = 'Listado', pageSize = 12, paginate = true }) {

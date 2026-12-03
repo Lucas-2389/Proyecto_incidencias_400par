@@ -4,16 +4,16 @@ import { DataTable } from '@/components/shared/DataTable';
 import { Button } from '@/components/ui/button';
 import { lazy, Suspense, useEffect, useState } from 'react';
 import { useSearchParams } from 'react-router-dom';
-import { useSession } from '../session';
+import { useSession } from '../lib/session';
 import { queryString } from '../api/client';
-import { Empty, ErrorBoundaryContent, Field, Notice, Panel, Pill, useRemote } from '../ui';
-import { institutionLabels } from '../incidentLabels';
-import DistrictField from '../DistrictField';
-import SiteReferenceRegistry from '../SiteReferenceRegistry';
-import SiteManager from '../SiteManager';
-import RegionalDistrictField from '../RegionalDistrictField';
-import { ActionPanel, ConfirmationDialog, FilterBar, FormActions, Pagination } from '../AdminUI';
-const LocationPicker = lazy(() => import('../LocationPicker'));
+import { Empty, ErrorBoundaryContent, Field, Notice, Panel, Pill, useRemote } from '../components/shared/ui';
+import { institutionLabels } from '../lib/incidentLabels';
+import DistrictField from '../components/territory/DistrictField';
+import SiteReferenceRegistry from '../components/organization/SiteReferenceRegistry';
+import SiteManager from '../components/organization/SiteManager';
+import RegionalDistrictField from '../components/territory/RegionalDistrictField';
+import { ActionPanel, ConfirmationDialog, FilterBar, FormActions, Pagination } from '../components/shared/AdminUI';
+const LocationPicker = lazy(() => import('../components/territory/LocationPicker'));
 
 const territorialLabels = { pending: 'Distrito pendiente', resolved: 'Distrito confirmado por ubicación',
   outside_coverage: 'Ubicación fuera de los límites cargados', boundary: 'En límite compartido',

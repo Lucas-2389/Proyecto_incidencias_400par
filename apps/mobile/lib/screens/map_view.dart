@@ -7,7 +7,7 @@ import '../core/app_theme.dart';
 import '../core/config.dart';
 import '../core/public_favorites.dart';
 import '../core/territory.dart';
-import 'common.dart';
+import '../widgets/common.dart';
 import 'public_incident.dart';
 
 IconData categoryIcon(String? code) => switch (code) {

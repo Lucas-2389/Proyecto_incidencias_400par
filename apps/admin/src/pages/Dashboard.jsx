@@ -4,12 +4,12 @@ import { Link } from 'react-router-dom';
 import { Clock3, Siren } from 'lucide-react';
 import { currentRange } from '../config';
 import { queryString } from '../api/client';
-import { ErrorBoundaryContent, Panel, StateBadge, useRemote } from '../ui';
-import { priorityLabels, statusLabels } from '../incidentLabels';
-import PriorityBadge from '../PriorityBadge';
-import DistrictField from '../DistrictField';
-import { FilterBar } from '../AdminUI';
-import { useSession } from '../session';
+import { ErrorBoundaryContent, Panel, StateBadge, useRemote } from '../components/shared/ui';
+import { priorityLabels, statusLabels } from '../lib/incidentLabels';
+import PriorityBadge from '../components/incidents/PriorityBadge';
+import DistrictField from '../components/territory/DistrictField';
+import { FilterBar } from '../components/shared/AdminUI';
+import { useSession } from '../lib/session';
 
 // Etapas reales del ciclo de vida, en orden: la franja muestra dónde está cada incidente.
 const STAGES = ['reported', 'verifying', 'assigned', 'en_route', 'attending', 'resolved', 'closed'];

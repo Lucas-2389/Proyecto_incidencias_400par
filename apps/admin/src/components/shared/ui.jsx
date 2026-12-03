@@ -11,7 +11,7 @@ import { Badge } from '@/components/ui/badge';
 import { Skeleton } from '@/components/ui/skeleton';
 import { Field as UIField, FieldLabel, FieldDescription } from '@/components/ui/field';
 import { CircleCheck, TriangleAlert, Info, Inbox } from 'lucide-react';
-import { useSession } from './session';
+import { useSession } from '../../lib/session';
 
 export function useRemote(path, dependencies = []) {
   const { api } = useSession();

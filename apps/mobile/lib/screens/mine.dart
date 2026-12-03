@@ -2,7 +2,7 @@ import 'package:flutter/material.dart';
 import 'dart:typed_data';
 
 import '../core/api.dart';
-import 'common.dart';
+import '../widgets/common.dart';
 
 class MineScreen extends StatefulWidget {
   const MineScreen({super.key, required this.api});

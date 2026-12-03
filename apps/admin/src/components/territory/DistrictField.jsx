@@ -1,6 +1,6 @@
 import { Button } from '@/components/ui/button';
-import { METROPOLITAN_DISTRICTS } from './config';
-import { Field, Notice, useRemote } from './ui';
+import { METROPOLITAN_DISTRICTS } from '../../config';
+import { Field, Notice, useRemote } from '../shared/ui';
 
 export default function DistrictField({ value, onChange, required = false, emptyLabel, label = 'Distrito' }) {
   const districts = useRemote(METROPOLITAN_DISTRICTS);

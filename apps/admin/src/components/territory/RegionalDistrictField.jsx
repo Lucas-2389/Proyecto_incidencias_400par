@@ -1,7 +1,7 @@
 import { Button } from '@/components/ui/button';
 import { useState } from 'react';
-import { Field, Notice, useRemote } from './ui';
-import { LockIcon } from './pages/Organization';
+import { Field, Notice, useRemote } from '../shared/ui';
+import { LockIcon } from '../../pages/Organization';
 
 export default function RegionalDistrictField({ value, onChange, label = 'Distrito', required = false, emptyLabel = 'Seleccionar distrito' }) {
   const catalog = useRemote('/territory/ayacucho/reference-boundaries');

@@ -1,8 +1,8 @@
 import { Button } from '@/components/ui/button';
 import { useState } from 'react';
-import { useSession } from './session';
-import { Field, Notice, Panel, useRemote } from './ui';
-import { institutionLabels } from './incidentLabels';
+import { useSession } from '../../lib/session';
+import { Field, Notice, Panel, useRemote } from '../shared/ui';
+import { institutionLabels } from '../../lib/incidentLabels';
 
 function ReviewLocation({ reference, onSaved }) {
   const { api } = useSession();

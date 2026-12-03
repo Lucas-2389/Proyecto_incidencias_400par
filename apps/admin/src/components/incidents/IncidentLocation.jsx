@@ -1,9 +1,9 @@
 import { useEffect, useState } from 'react';
-import { useSession } from './session';
+import { useSession } from '../../lib/session';
 import { MapContainer, Marker, TileLayer, Tooltip } from 'react-leaflet';
-import { OSM_TILE_URL } from './config';
-import { Notice } from './ui';
-import './leaflet-icons';
+import { OSM_TILE_URL } from '../../config';
+import { Notice } from '../shared/ui';
+import '../../lib/leaflet-icons';
 import 'leaflet/dist/leaflet.css';
 
 export default function IncidentLocation({ location }) {

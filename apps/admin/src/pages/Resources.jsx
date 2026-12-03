@@ -1,10 +1,10 @@
 import { Table, TableHeader, TableBody, TableRow, TableHead, TableCell } from '@/components/ui/table';
 import { Button } from '@/components/ui/button';
 import { useEffect, useRef, useState } from 'react';
-import { useSession } from '../session';
-import { Empty, ErrorBoundaryContent, Field, Notice, Panel, Pill, StateBadge, useRemote } from '../ui';
-import { ActionPanel, ConfirmationDialog, FilterBar, FormActions, Pagination } from '../AdminUI';
-import { unitLabels } from '../incidentLabels';
+import { useSession } from '../lib/session';
+import { Empty, ErrorBoundaryContent, Field, Notice, Panel, Pill, StateBadge, useRemote } from '../components/shared/ui';
+import { ActionPanel, ConfirmationDialog, FilterBar, FormActions, Pagination } from '../components/shared/AdminUI';
+import { unitLabels } from '../lib/incidentLabels';
 
 
 function ResourceTable({ kind, title }) {

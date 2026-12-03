@@ -2,9 +2,9 @@ import { cleanup, fireEvent, render, screen, waitFor } from '@testing-library/re
 import { afterEach, expect, it, vi } from 'vitest';
 import { DataTable } from '../components/shared/DataTable';
 import InstitutionName from '../components/shared/InstitutionName';
-import { Field } from '../ui';
-import { ConfirmationDialog } from '../AdminUI';
-vi.mock('../session',()=>({useSession:()=>({api:{request:vi.fn()}})}));
+import { Field } from '../components/shared/ui';
+import { ConfirmationDialog } from '../components/shared/AdminUI';
+vi.mock('../lib/session',()=>({useSession:()=>({api:{request:vi.fn()}})}));
 afterEach(cleanup);
 it('la tabla pagina sin perder identificadores ni exponer páginas completas',()=>{
  const rows=Array.from({length:13},(_,i)=>({id:i,name:`Registro ${i}`}));render(<DataTable rows={rows} columns={[{key:'name',label:'Nombre'}]} label="Prueba"/>);

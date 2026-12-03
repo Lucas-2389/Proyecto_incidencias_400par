@@ -2,7 +2,7 @@ import 'package:flutter/material.dart';
 import 'package:url_launcher/url_launcher.dart';
 import '../core/api.dart';
 import '../core/national_contacts_cache.dart';
-import 'common.dart';
+import '../widgets/common.dart';
 import '../core/app_theme.dart';
 import 'district_selector.dart';
 

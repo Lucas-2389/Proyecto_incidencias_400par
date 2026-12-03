@@ -1,7 +1,7 @@
 import { Button } from '@/components/ui/button';
 import { useState } from 'react';
-import { useSession } from './session';
-import { Empty, Field, Notice, Panel, Pill, friendlyDate, useRemote } from './ui';
+import { useSession } from '../../lib/session';
+import { Empty, Field, Notice, Panel, Pill, friendlyDate, useRemote } from '../shared/ui';
 
 const institutions = { municipalidad: 'Municipalidad', pnp: 'PNP', samu: 'SAMU', bomberos: 'Bomberos' };
 const statuses = { pending_center: 'Pendiente en central', sent: 'Enviado al destino', accepted: 'Aceptado', rejected: 'Rechazado' };

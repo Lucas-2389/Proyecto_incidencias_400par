@@ -3,7 +3,7 @@ import 'package:shared_preferences/shared_preferences.dart';
 
 /// Números nacionales de respaldo para la primera apertura sin Internet.
 /// Fuente: páginas oficiales de gob.pe (PNP, Municipalidad de Huamanga y MIMP),
-/// consultadas el 02/12/2026; ver docs/03-validacion/FUENTES_OFICIALES.md.
+/// consultadas el 02/12/2026; ver docs/06-anexos/FUENTES_OFICIALES.md.
 const nationalContactsFallback = <Map<String, dynamic>>[
   {'name': 'Policía Nacional', 'phone': '105', 'scope': 'national'},
   {'name': 'Bomberos', 'phone': '116', 'scope': 'national'},

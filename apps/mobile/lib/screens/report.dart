@@ -13,7 +13,7 @@ import '../core/api.dart';
 import '../core/config.dart';
 import '../core/pending.dart';
 import '../core/public_favorites.dart';
-import 'common.dart';
+import '../widgets/common.dart';
 import 'mine.dart' show incidentStatus;
 import 'public_incident.dart';
 import '../core/app_theme.dart';

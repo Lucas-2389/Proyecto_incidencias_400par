@@ -3,20 +3,20 @@ import { Button } from '@/components/ui/button';
 import { lazy, Suspense, useEffect, useRef, useState } from 'react';
 import { Link, useNavigate, useParams, useSearchParams } from 'react-router-dom';
 import { toast } from 'sonner';
-import { useSession } from '../session';
-import { priorityLabels, readableEvent, readableValue, sourceLabels, statusLabels, verificationLabels, unitLabels } from '../incidentLabels';
+import { useSession } from '../lib/session';
+import { priorityLabels, readableEvent, readableValue, sourceLabels, statusLabels, verificationLabels, unitLabels } from '../lib/incidentLabels';
 import { queryString } from '../api/client';
-import { Empty, ErrorBoundaryContent, Field, Notice, Panel, Pill, StageProgress, StateBadge, friendlyDate, useRemote } from '../ui';
+import { Empty, ErrorBoundaryContent, Field, Notice, Panel, Pill, StageProgress, StateBadge, friendlyDate, useRemote } from '../components/shared/ui';
 
-import IncidentTriage from '../IncidentTriage';
-import PriorityBadge from '../PriorityBadge';
-import DistrictField from '../DistrictField';
-import { useIncidentOperations } from '../useIncidentOperations';
-import { useDispatchOperators } from '../useDispatchOperators';
-import { FilterBar, FormActions, Pagination } from '../AdminUI';
-import ReferralFlow from '../ReferralFlow';
+import IncidentTriage from '../components/incidents/IncidentTriage';
+import PriorityBadge from '../components/incidents/PriorityBadge';
+import DistrictField from '../components/territory/DistrictField';
+import { useIncidentOperations } from '../hooks/useIncidentOperations';
+import { useDispatchOperators } from '../hooks/useDispatchOperators';
+import { FilterBar, FormActions, Pagination } from '../components/shared/AdminUI';
+import ReferralFlow from '../components/incidents/ReferralFlow';
 
-const IncidentLocation = lazy(() => import('../IncidentLocation'));
+const IncidentLocation = lazy(() => import('../components/incidents/IncidentLocation'));
 
 const statuses = ['reported', 'verifying', 'assigned', 'en_route', 'attending', 'resolved', 'closed'];
 const nextStatus = { reported: 'verifying', assigned: 'en_route', en_route: 'attending', attending: 'resolved', resolved: 'closed' };

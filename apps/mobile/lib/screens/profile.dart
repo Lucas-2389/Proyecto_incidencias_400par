@@ -1,6 +1,6 @@
 import 'package:flutter/material.dart';
 import '../core/api.dart';
-import 'common.dart';
+import '../widgets/common.dart';
 
 class ProfileScreen extends StatefulWidget {
   const ProfileScreen({super.key, required this.api});
