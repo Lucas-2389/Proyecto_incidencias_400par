@@ -48,6 +48,26 @@ function ResourceTable({ kind, title }) {
     catch (issue) { setError(issue.message); }
     finally { actionPending.current = false; setSaving(false); }
   }
+  // Cambios de estado que la API permite: unidades por transición, personal con el campo active.
+  async function changeState(item, body, message) {
+    if (actionPending.current) return;
+    actionPending.current = true; setSaving(true); setError(''); setNotice('');
+    try {
+      const path = kind === 'units' ? `/resources/units/${item.id}/status` : `/resources/personnel/${item.id}`;
+      await api.request(path, { method: 'PATCH', body: JSON.stringify(body) });
+      setNotice(`✓ ${message}`); await records.reload();
+    } catch (issue) { setError(issue.message); }
+    finally { actionPending.current = false; setSaving(false); }
+  }
+  function stateActions(item) {
+    if (kind !== 'units') return item.active
+      ? <Button variant="destructive" size="sm" disabled={saving} onClick={() => setDeleting(item.id)}>Desactivar</Button>
+      : <Button variant="outline" size="sm" disabled={saving} onClick={() => changeState(item, { active: true }, `${item.code} vuelve a estar activo.`)}>Reactivar</Button>;
+    if (item.status === 'out_of_service') return <Button variant="outline" size="sm" disabled={saving} onClick={() => changeState(item, { status: 'available', note: 'Reactivada desde el panel' }, `${item.code} vuelve a estar disponible.`)}>Reactivar</Button>;
+    if (item.status === 'maintenance') return <><Button variant="outline" size="sm" disabled={saving} onClick={() => changeState(item, { status: 'available', note: 'Mantenimiento terminado' }, `${item.code} está disponible.`)}>Marcar disponible</Button> <Button variant="destructive" size="sm" disabled={saving} onClick={() => setDeleting(item.id)}>Desactivar</Button></>;
+    if (item.status === 'available') return <><Button variant="ghost" size="sm" disabled={saving} onClick={() => changeState(item, { status: 'maintenance', note: 'Enviada a mantenimiento desde el panel' }, `${item.code} pasó a mantenimiento.`)}>Mantenimiento</Button> <Button variant="destructive" size="sm" disabled={saving} onClick={() => setDeleting(item.id)}>Desactivar</Button></>;
+    return <small className="muted-note">En servicio: no se puede desactivar</small>;
+  }
   function edit(item) {
     setDeleting(null); setSelectedId(''); setEditorOpen(true);
     setEditing(item.id); setSiteId(item.siteId); setCode(item.code); setType(item.type ?? ''); setName(item.name ?? ''); setError(''); setNotice('Editando el registro: modifica los campos y pulsa Guardar cambios.');
@@ -72,7 +92,7 @@ function ResourceTable({ kind, title }) {
     {selected && <section className="admin-selection" aria-label="Detalle del recurso"><div className="admin-record-heading"><h3>{selected.code}</h3><Button type="button" variant="outline" size="lg" onClick={()=>setSelectedId('')}>Cerrar detalle</Button></div><dl className="kv"><dt>{kind==='units'?'Tipo':'Nombre'}</dt><dd>{selected.type??selected.name}</dd><dt>Sede</dt><dd>{(sites.data??[]).find(item=>item.id===selected.siteId)?.name??'Sede no disponible'}</dd><dt>Estado</dt><dd>{kind==='units'?unitLabels[selected.status]??'Por confirmar':selected.active?'Activo':'Inactivo'}</dd></dl><Button type="button" size="lg" onClick={()=>edit(selected)}>Editar este recurso</Button></section>}
     {deleting && <ConfirmationDialog title="¿Desactivar este recurso?" onClose={()=>setDeleting(null)} onConfirm={()=>deactivate(deleting)} confirmLabel="Confirmar desactivación" busy={saving}><p>Dejará de estar disponible para nuevas asignaciones. Su historial se conserva.</p></ConfirmationDialog>}
     <div className="notice info" role="status">{kind === 'units' ? `${(records.data ?? []).filter(item => item.status === 'available').length} disponibles · ${(records.data ?? []).filter(item => ['assigned', 'en_route', 'attending', 'returning'].includes(item.status)).length} en servicio · ${(records.data ?? []).length} unidades en tu ámbito` : `${(records.data ?? []).filter(item => item.active).length} personas activas`} · Actualización cada 15 segundos <Button type="button" variant="ghost" size="sm" onClick={() => records.reload()}>Actualizar ahora</Button></div><ErrorBoundaryContent error={!records.data ? records.error : ''} loading={records.loading && !records.data}>{matching.length ? <div className="table-wrap"><Table><TableHeader><TableRow><TableHead>Código</TableHead><TableHead>{kind === 'units' ? 'Tipo' : 'Nombre'}</TableHead><TableHead>Sede</TableHead><TableHead>Estado</TableHead><TableHead>Acciones</TableHead></TableRow></TableHeader><TableBody>
-      {matching.slice((currentPage-1)*10,currentPage*10).map((item) => <TableRow key={item.id}><TableCell><strong>{item.code}</strong></TableCell><TableCell>{kind === 'units' ? item.type : item.name}</TableCell><TableCell>{(sites.data ?? []).find((entry) => entry.id === item.siteId)?.name ?? 'Sede no disponible'}</TableCell><TableCell><StateBadge status={kind==='units'?item.status:item.active?'active':'inactive'}>{kind === 'units' ? unitLabels[item.status] ?? 'Estado por confirmar' : item.active ? 'Activo' : 'Inactivo'}</StateBadge></TableCell><TableCell><Button type="button" variant="ghost" size="sm" onClick={()=>setSelectedId(item.id)}>Ver detalle</Button> <Button variant="ghost" size="sm" onClick={() => edit(item)}>Editar</Button> <Button variant="destructive" size="sm" disabled={item.active === false || item.status === 'out_of_service'} onClick={() => setDeleting(item.id)}>Desactivar</Button></TableCell></TableRow>)}
+      {matching.slice((currentPage-1)*10,currentPage*10).map((item) => <TableRow key={item.id}><TableCell><strong>{item.code}</strong></TableCell><TableCell>{kind === 'units' ? item.type : item.name}</TableCell><TableCell>{(sites.data ?? []).find((entry) => entry.id === item.siteId)?.name ?? 'Sede no disponible'}</TableCell><TableCell><StateBadge status={kind==='units'?item.status:item.active?'active':'inactive'}>{kind === 'units' ? unitLabels[item.status] ?? 'Estado por confirmar' : item.active ? 'Activo' : 'Inactivo'}</StateBadge></TableCell><TableCell><Button type="button" variant="ghost" size="sm" onClick={()=>setSelectedId(item.id)}>Ver detalle</Button> <Button variant="ghost" size="sm" onClick={() => edit(item)}>Editar</Button> {stateActions(item)}</TableCell></TableRow>)}
     </TableBody></Table></div> : <Empty />}</ErrorBoundaryContent><Pagination page={currentPage} pages={pages} count={matching.length} onChange={setPage} label={kind==='units'?'unidades':'personas'}/></Panel>;
 }
 

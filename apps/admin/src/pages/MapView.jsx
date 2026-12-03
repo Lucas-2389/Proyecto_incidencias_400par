@@ -9,6 +9,7 @@ import DistrictField from '../DistrictField';
 import DistrictBoundaries from '../DistrictBoundaries';
 import { queryString } from '../api/client';
 import { statusLabels, priorityLabels } from '../incidentLabels';
+import { useSession } from '../session';
 import { ErrorBoundaryContent, Field, Notice, Panel, friendlyDate, useRemote } from '../ui';
 import { mapPeriod } from '../mapPeriod';
 import 'leaflet/dist/leaflet.css';
@@ -118,6 +119,9 @@ function groupNearby(incidents, zoom) {
 }
 
 export default function MapView() {
+  const { session } = useSession();
+  // Solo quien administra instituciones puede abrir la revisión de referencias.
+  const canReviewReferences = (session?.user?.roles ?? []).some(role => ['SuperAdministrador', 'AdministradorInstitucional'].includes(role));
   const [categorySearch,setCategorySearch] = useState('');
   const [defaultRange, setDefaultRange] = useState(() => currentRange(7));
   const [from, setFrom] = useState('');
@@ -207,7 +211,7 @@ export default function MapView() {
           </select></Field><Button type="button" variant="outline" size="lg" disabled={!referenceSite} onClick={centerSite}>Ver sede</Button></>}
         </div>
         <p className="map-note">Activa solo lo que necesites. Acerca el mapa con el cursor sobre el lugar que quieres explorar; cambiar una capa no mueve la vista.</p>
-        {(documented.data ?? []).some(site => site.status === 'pending_location') && <p className="map-note">{documented.data.filter(site => site.status === 'pending_location').length} referencias con ubicación pendiente. <Link to="/instituciones">Revisar referencias institucionales →</Link></p>}
+        {(documented.data ?? []).some(site => site.status === 'pending_location') && <p className="map-note">{documented.data.filter(site => site.status === 'pending_location').length} referencias con ubicación pendiente. {canReviewReferences && <Link to="/instituciones">Revisar referencias institucionales</Link>}</p>}
         {documented.error && <Notice kind="error">No se pudieron consultar las referencias documentales. <Button type="button" onClick={documented.reload}>Reintentar referencias documentales</Button></Notice>}
         <label className="check"><input type="checkbox" checked={includeDemoSites} onChange={event => { setIncludeDemoSites(event.target.checked); setReferenceSiteId(''); }} /> Incluir sedes de simulación</label>
         {!visibleSites.length && <p className="map-note">No hay sedes con ubicación disponible en esta selección. Puedes consultar las referencias pendientes o activar las sedes de simulación para probar el mapa.</p>}

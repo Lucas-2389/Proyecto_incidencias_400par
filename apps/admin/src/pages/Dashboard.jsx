@@ -1,5 +1,5 @@
 import { DataTable } from '@/components/shared/DataTable';
-import { useMemo, useState } from 'react';
+import { useEffect, useMemo, useState } from 'react';
 import { Link } from 'react-router-dom';
 import { Clock3, Siren } from 'lucide-react';
 import { currentRange } from '../config';
@@ -24,6 +24,15 @@ export default function Dashboard() {
   const filters = queryString({ ...range, districtId });
   const stats = useRemote(`/ops/stats${filters}`);
   const incidents = useRemote(`/ops/incidents${filters}`);
+  // Las cifras se renuevan solas cada 30 s mientras la pestaña está visible, como la bandeja.
+  useEffect(() => {
+    const timer = setInterval(() => {
+      if (document.hidden) return;
+      stats.reload({ background: true });
+      incidents.reload({ background: true });
+    }, 30000);
+    return () => clearInterval(timer);
+  }, [stats.reload, incidents.reload]);
   const byStatus = stats.data?.byStatus ?? {};
   const total = stats.data?.total ?? 0;
   const inProgress = (byStatus.assigned ?? 0) + (byStatus.en_route ?? 0) + (byStatus.attending ?? 0);
