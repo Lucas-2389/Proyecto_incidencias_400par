@@ -193,125 +193,146 @@ class _CitizenShellState extends State<CitizenShell>
     _ => ProfileScreen(api: widget.api),
   };
   @override
-  Widget build(BuildContext context) => Scaffold(
-    appBar: AppBar(
-      title: Text(titles[selected]),
-      bottom: const PreferredSize(
-        preferredSize: Size.fromHeight(3),
-        child: StageSignature(),
-      ),
-      actions: [
-        if (widget.api.signedIn)
-          IconButton(
-            tooltip: 'Mis reportes y fotos',
-            icon: const Icon(Icons.photo_library_outlined),
-            onPressed: () => _navigate(7),
-          ),
-        Padding(
-          padding: const EdgeInsets.only(right: 12),
-          child: Center(
-            child: ActionChip(
-              tooltip: 'Abrir perfil',
-              onPressed: () => _navigate(6),
-              avatar: const Icon(Icons.circle, size: 10, color: AppColors.blue),
-              label: Text(
-                widget.api.signedIn
-                    ? (widget.api.user?['name']?.toString() ?? 'Ciudadano')
-                    : 'Sin cuenta',
-              ),
-            ),
-          ),
+  Widget build(BuildContext context) => PopScope(
+    canPop: selected == 0,
+    onPopInvokedWithResult: (didPop, result) {
+      if (!didPop && selected != 0) _navigate(0);
+    },
+    child: Scaffold(
+      appBar: AppBar(
+        leading: selected >= 4
+            ? IconButton(
+                tooltip: 'Inicio',
+                icon: const Icon(Icons.arrow_back),
+                onPressed: () => _navigate(0),
+              )
+            : null,
+        title: FittedBox(
+          fit: BoxFit.scaleDown,
+          alignment: Alignment.centerLeft,
+          child: Text(titles[selected], maxLines: 1),
         ),
-      ],
-    ),
-    drawer: Drawer(
-      child: SafeArea(
-        child: Column(
-          children: [
-            Container(
-              width: double.infinity,
-              padding: const EdgeInsets.all(24),
-              decoration: const BoxDecoration(color: AppColors.blue),
-              child: const Column(
-                crossAxisAlignment: CrossAxisAlignment.start,
-                children: [
-                  Icon(
-                    Icons.health_and_safety_rounded,
-                    size: 42,
-                    color: Colors.white,
-                  ),
-                  SizedBox(height: 12),
-                  Text(
-                    'Incidencias',
-                    style: TextStyle(
-                      color: Colors.white,
-                      fontWeight: FontWeight.bold,
-                      fontSize: 24,
-                    ),
-                  ),
-                  Text(
-                    'Ayacucho · Piloto de prueba',
-                    style: TextStyle(color: Colors.white70),
-                  ),
-                ],
-              ),
+        bottom: const PreferredSize(
+          preferredSize: Size.fromHeight(3),
+          child: StageSignature(),
+        ),
+        actions: [
+          if (widget.api.signedIn)
+            IconButton(
+              tooltip: 'Mis reportes y fotos',
+              icon: const Icon(Icons.photo_library_outlined),
+              onPressed: () => _navigate(7),
             ),
-            const Divider(),
-            Expanded(
-              child: ListView.builder(
-                itemCount: widget.api.signedIn
-                    ? titles.length
-                    : titles.length - 1,
-                itemBuilder: (context, index) => ListTile(
-                  leading: Icon(
-                    [
-                      Icons.home_outlined,
-                      Icons.add_location_alt_outlined,
-                      Icons.map_outlined,
-                      Icons.call_outlined,
-                      Icons.warning_amber_outlined,
-                      Icons.info_outline,
-                      Icons.person_outline,
-                      Icons.history,
-                    ][index],
-                  ),
-                  title: Text(titles[index]),
-                  selected: selected == index,
-                  onTap: () {
-                    Navigator.pop(context);
-                    _navigate(index);
-                  },
+          Padding(
+            padding: const EdgeInsets.only(right: 12),
+            child: Center(
+              child: ActionChip(
+                tooltip: 'Abrir perfil',
+                onPressed: () => _navigate(6),
+                avatar: const Icon(
+                  Icons.circle,
+                  size: 10,
+                  color: AppColors.blue,
+                ),
+                label: Text(
+                  widget.api.signedIn
+                      ? (widget.api.user?['name']?.toString() ?? 'Ciudadano')
+                      : 'Sin cuenta',
                 ),
               ),
             ),
-          ],
-        ),
+          ),
+        ],
       ),
-    ),
-    body: SafeArea(child: currentPage()),
-    bottomNavigationBar: selected < 4
-        ? NavigationBar(
-            selectedIndex: selected,
-            onDestinationSelected: _navigate,
-            destinations: const [
-              NavigationDestination(
-                icon: Icon(Icons.home_outlined),
-                label: 'Inicio',
+      drawer: Drawer(
+        child: SafeArea(
+          child: Column(
+            children: [
+              Container(
+                width: double.infinity,
+                padding: const EdgeInsets.all(24),
+                decoration: const BoxDecoration(color: AppColors.blue),
+                child: const Column(
+                  crossAxisAlignment: CrossAxisAlignment.start,
+                  children: [
+                    Icon(
+                      Icons.health_and_safety_rounded,
+                      size: 42,
+                      color: Colors.white,
+                    ),
+                    SizedBox(height: 12),
+                    Text(
+                      'Incidencias',
+                      style: TextStyle(
+                        color: Colors.white,
+                        fontWeight: FontWeight.bold,
+                        fontSize: 24,
+                      ),
+                    ),
+                    Text(
+                      'Ayacucho · Piloto de prueba',
+                      style: TextStyle(color: Colors.white70),
+                    ),
+                  ],
+                ),
               ),
-              NavigationDestination(
-                icon: Icon(Icons.add_location_alt_outlined),
-                label: 'Reportar',
-              ),
-              NavigationDestination(
-                icon: Icon(Icons.map_outlined),
-                label: 'Mapa',
-              ),
-              NavigationDestination(
-                icon: Icon(Icons.call_outlined),
-                label: 'Contactos',
+              const Divider(),
+              Expanded(
+                child: ListView.builder(
+                  itemCount: widget.api.signedIn
+                      ? titles.length
+                      : titles.length - 1,
+                  itemBuilder: (context, index) => ListTile(
+                    leading: Icon(
+                      [
+                        Icons.home_outlined,
+                        Icons.add_location_alt_outlined,
+                        Icons.map_outlined,
+                        Icons.call_outlined,
+                        Icons.warning_amber_outlined,
+                        Icons.info_outline,
+                        Icons.person_outline,
+                        Icons.history,
+                      ][index],
+                    ),
+                    title: Text(titles[index]),
+                    selected: selected == index,
+                    onTap: () {
+                      Navigator.pop(context);
+                      _navigate(index);
+                    },
+                  ),
+                ),
               ),
             ],
-          )
-        : null,
+          ),
+        ),
+      ),
+      body: SafeArea(child: currentPage()),
+      bottomNavigationBar: selected < 4
+          ? NavigationBar(
+              selectedIndex: selected,
+              onDestinationSelected: _navigate,
+              destinations: const [
+                NavigationDestination(
+                  icon: Icon(Icons.home_outlined),
+                  label: 'Inicio',
+                ),
+                NavigationDestination(
+                  icon: Icon(Icons.add_location_alt_outlined),
+                  label: 'Reportar',
+                ),
+                NavigationDestination(
+                  icon: Icon(Icons.map_outlined),
+                  label: 'Mapa',
+                ),
+                NavigationDestination(
+                  icon: Icon(Icons.call_outlined),
+                  label: 'Contactos',
+                ),
+              ],
+            )
+          : null,
+    ),
   );
 }
