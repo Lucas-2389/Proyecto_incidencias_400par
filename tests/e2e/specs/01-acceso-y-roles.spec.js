@@ -14,7 +14,7 @@ test('credenciales inválidas no abren el panel', async ({ page }) => {
 test('administración institucional recorre sus módulos y no ve los de sistema', async ({ page }) => {
   await login(page, 'admin-pnp@demo.invalid');
   const nav = page.locator('#admin-navigation');
-  for (const module of ['Incidentes', 'Mapa', 'Instituciones', 'Unidades', 'Personal', 'Contactos de emergencia', 'Historial', 'Dashboard']) {
+  for (const module of ['Incidentes', 'Mapa', 'Sedes y accesos', 'Unidades', 'Personal', 'Contactos de emergencia', 'Historial', 'Dashboard']) {
     await openModule(page, module);
   }
   await expect(nav.getByRole('link', { name: 'Auditoría' })).toHaveCount(0);

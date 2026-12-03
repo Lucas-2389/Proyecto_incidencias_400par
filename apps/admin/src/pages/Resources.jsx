@@ -25,10 +25,12 @@ function ResourceTable({ kind, title }) {
   const [statusFilter,setStatusFilter] = useState('');
   const [page,setPage] = useState(1);
   const [editing, setEditing] = useState(null);
+  const [editingInstitutionId, setEditingInstitutionId] = useState(null);
   const [deleting, setDeleting] = useState(null);
   const actionPending = useRef(false);
   useEffect(() => { const timer = setInterval(() => { if (!document.hidden) records.reload({background:true}); }, 15000); return () => clearInterval(timer); }, [records.reload]);
-  const site = (sites.data ?? []).find((item) => item.id === siteId);
+  const editorSites = (sites.data ?? []).filter((item) => !editing || item.institutionId === editingInstitutionId);
+  const site = editorSites.find((item) => item.id === siteId);
   async function create(event) {
     event.preventDefault(); if (actionPending.current) return; setError(''); setNotice('');
     if (!site) return setError('Selecciona una sede disponible antes de guardar.');
@@ -70,16 +72,16 @@ function ResourceTable({ kind, title }) {
   }
   function edit(item) {
     setDeleting(null); setSelectedId(''); setEditorOpen(true);
-    setEditing(item.id); setSiteId(item.siteId); setCode(item.code); setType(item.type ?? ''); setName(item.name ?? ''); setError(''); setNotice('Editando el registro: modifica los campos y pulsa Guardar cambios.');
+    setEditingInstitutionId(item.institutionId); setEditing(item.id); setSiteId(item.siteId); setCode(item.code); setType(item.type ?? ''); setName(item.name ?? ''); setError(''); setNotice('Editando el registro: modifica los campos y pulsa Guardar cambios.');
   }
   const matching=(records.data??[]).filter(item=>(!siteFilter || item.siteId===siteFilter) && (!statusFilter || (kind==='units' ? item.status===statusFilter : String(Boolean(item.active))===statusFilter)) && `${item.code} ${item.type??item.name??''}`.toLocaleLowerCase().includes(search.toLocaleLowerCase()));
   const pages=Math.max(1,Math.ceil(matching.length/10)); const currentPage=Math.min(page,pages);
   const selected=(records.data??[]).find(item=>item.id===selectedId);
-  function resetEditor() { setEditing(null);setCode('');setName('');setType('');setSiteId('');setError(''); }
+  function resetEditor() { setEditingInstitutionId(null);setEditing(null);setCode('');setName('');setType('');setSiteId('');setError(''); }
   return <Panel title={title} eyebrow="Recursos institucionales"><Notice kind="error">{error}</Notice><Notice kind={notice.startsWith('Editando el registro:') ? 'info' : 'success'}>{notice}</Notice>
     <Notice kind="error">{records.data ? records.error : ''}</Notice>
     <ActionPanel title={editing ? 'Editar recurso' : 'Registrar recurso'} actionLabel={kind==='units'?'Registrar unidad':'Registrar persona'} open={editorOpen} onToggle={open=>{if(!saving){resetEditor();setEditorOpen(open);}}}>
-    <form className="form-grid compact" onChange={() => setNotice('')} onSubmit={create}><Field label="Sede"><select required value={siteId} onChange={(e) => setSiteId(e.target.value)}><option value="">Seleccionar</option>{(sites.data ?? []).map((item) => <option key={item.id} value={item.id}>{item.name}</option>)}</select></Field>
+    <form className="form-grid compact" onChange={() => setNotice('')} onSubmit={create}><Field label="Sede"><select required value={siteId} onChange={(e) => setSiteId(e.target.value)}><option value="">Seleccionar</option>{editorSites.map((item) => <option key={item.id} value={item.id}>{item.name}</option>)}</select></Field>
       <Field label="Identificación del recurso" hint={kind === 'units' ? 'Usa la placa o un nombre interno, por ejemplo: Ambulancia 01.' : 'Usa el código de personal de tu institución.'}><input required placeholder={kind === 'units' ? 'Ej. Ambulancia 01' : 'Ej. Personal 01'} value={code} onChange={(e) => setCode(e.target.value)} /></Field>
       {kind === 'units' ? <Field label="Tipo"><input required value={type} onChange={(e) => setType(e.target.value)} /></Field>
         : <Field label="Nombre"><input required value={name} onChange={(e) => setName(e.target.value)} /></Field>}

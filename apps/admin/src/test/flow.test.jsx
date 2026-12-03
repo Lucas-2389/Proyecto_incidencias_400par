@@ -1,5 +1,5 @@
 import { afterEach, beforeEach, expect, it, vi } from 'vitest';
-import { fireEvent, render, screen, waitFor } from '@testing-library/react';
+import { fireEvent, render, screen, waitFor, within } from '@testing-library/react';
 import { MemoryRouter } from 'react-router-dom';
 import App from '../App';
 
@@ -96,6 +96,10 @@ it('administrador institucional ve la bandeja sin la acción de registrar llamad
   fireEvent.change(screen.getByLabelText('Contraseña'), { target: { value: 'test-password' } });
   fireEvent.click(screen.getByRole('button', { name: 'Ingresar' }));
   await screen.findByRole('navigation', { name: 'Navegación principal' });
+  expect(screen.getByRole('link', { name: 'Sedes y accesos' })).toHaveAttribute('href', '/instituciones');
+  expect(screen.queryByRole('link', { name: 'Instituciones', exact: true })).not.toBeInTheDocument();
+  fireEvent.click(screen.getByRole('link', { name: 'Sedes y accesos' }));
+  expect(await within(screen.getByRole('navigation', { name: 'Ruta actual' })).findByText('Sedes y accesos')).toBeInTheDocument();
   fireEvent.click(screen.getByRole('navigation', { name: 'Navegación principal' }).querySelector('a[href="/incidentes"]'));
   await screen.findByRole('heading', { name: 'Bandeja de incidentes' });
   expect(screen.queryByRole('button', { name: /Registrar llamada/ })).not.toBeInTheDocument();
@@ -110,6 +114,7 @@ it('operador hace login, abre bandeja, asigna sede y avanza estado sin ver admin
   await screen.findByRole('navigation', { name: 'Navegación principal' });
   expect(screen.queryByRole('link', { name: /Personal/ })).not.toBeInTheDocument();
   fireEvent.click(screen.getByRole('navigation', { name: 'Navegación principal' }).querySelector('a[href="/incidentes"]'));
+  await screen.findByRole('heading', { name: 'Bandeja de incidentes' });
   await screen.findByText('DEMO-AY-001');
   fireEvent.click(screen.getByRole('link', { name: /Incendio.*DEMO-AY-001/ }));
   await screen.findByRole('heading', { name: 'Derivación sugerida' });
@@ -132,8 +137,12 @@ it('superadministrador supervisa sin menús ni acciones operativas', async () =>
   expect(screen.queryByRole('link', { name: /Unidades/ })).not.toBeInTheDocument();
   expect(screen.queryByRole('link', { name: /Personal/ })).not.toBeInTheDocument();
   expect(screen.getByRole('link', { name: /Instituciones/ })).toBeInTheDocument();
+  expect(screen.queryByRole('link', { name: 'Sedes y accesos' })).not.toBeInTheDocument();
+  fireEvent.click(screen.getByRole('link', { name: 'Instituciones', exact: true }));
+  expect(await within(screen.getByRole('navigation', { name: 'Ruta actual' })).findByText('Instituciones')).toBeInTheDocument();
   expect(screen.getByRole('link', { name: /Contactos de emergencia/ })).toHaveAttribute('href', '/directorio');
   fireEvent.click(screen.getByRole('navigation', { name: 'SUPERVISIÓN' }).querySelector('a[href="/incidentes"]'));
+  await screen.findByRole('heading', { name: 'Bandeja de incidentes' });
   await screen.findByText('DEMO-AY-001');
   fireEvent.click(screen.getByRole('link', { name: /Incendio.*DEMO-AY-001/ }));
   await screen.findByRole('heading', { name: 'Asignaciones visibles' });

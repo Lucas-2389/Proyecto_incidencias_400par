@@ -1,5 +1,5 @@
 import { expect, it, vi, beforeEach } from 'vitest';
-import { fireEvent, render, screen, waitFor } from '@testing-library/react';
+import { fireEvent, render, screen, waitFor, within } from '@testing-library/react';
 import { Resources } from '../pages/Resources';
 import History from '../pages/History';
 
@@ -24,6 +24,38 @@ beforeEach(() => {
   });
 });
 vi.mock('../session', () => ({ useSession: () => ({ api }) }));
+
+it.each(['units', 'personnel'])('limita sedes al editar %s y restaura todas al crear', async (kind) => {
+  const resource = { ...units[0], name: 'Persona de prueba', active: true };
+  const sites = [
+    { id: 'site-1', institutionId: 'institution-1', name: 'Base central' },
+    { id: 'site-2', institutionId: 'institution-1', name: 'Base secundaria' },
+    { id: 'site-3', institutionId: 'institution-2', name: 'Otra institución' },
+  ];
+  api.request.mockImplementation(async (path, options) => {
+    if (options?.method) return {};
+    if (path === '/admin/sites') return sites;
+    if (path === `/resources/${kind}`) return [resource];
+    return [];
+  });
+  render(<Resources kind={kind} />);
+  fireEvent.click(await screen.findByRole('button', { name: 'Editar' }));
+  const select = screen.getByLabelText('Sede');
+  await waitFor(() => expect(within(select).getAllByRole('option').map(option => option.textContent))
+    .toEqual(['Seleccionar', 'Base central', 'Base secundaria']));
+  expect(select).toHaveValue('site-1');
+  fireEvent.change(select, { target: { value: 'site-2' } });
+  expect(within(select).queryByRole('option', { name: 'Otra institución' })).not.toBeInTheDocument();
+  fireEvent.click(screen.getByRole('button', { name: 'Guardar cambios' }));
+  await screen.findByText(/✓ Cambios guardados/);
+  expect(api.request).toHaveBeenCalledWith(`/resources/${kind}/unit-1`, expect.objectContaining({
+    method: 'PATCH', body: JSON.stringify({ institutionId: 'institution-1', siteId: 'site-2', code: 'AMB-01',
+      ...(kind === 'units' ? { type: 'Ambulancia' } : { name: 'Persona de prueba' }) }),
+  }));
+  fireEvent.click(screen.getByRole('button', { name: kind === 'units' ? 'Registrar unidad' : 'Registrar persona' }));
+  expect(within(screen.getByLabelText('Sede')).getAllByRole('option').map(option => option.textContent))
+    .toEqual(['Seleccionar', 'Base central', 'Base secundaria', 'Otra institución']);
+});
 
 it('traduce disponibilidad y cancelar desactivación no envía una petición', async () => {
   render(<Resources kind="units" />);

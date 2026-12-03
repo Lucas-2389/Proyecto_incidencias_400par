@@ -53,7 +53,7 @@ function Shell({ children }) {
     ['/', '◫', 'Dashboard', operational],
     ['/incidentes', '▤', 'Incidentes', operational],
     ['/mapa', '◎', 'Mapa', operational],
-    ['/instituciones', '▣', 'Instituciones', administrative],
+    ['/instituciones', '▣', 'Sedes y accesos', administrative],
     ['/unidades', '▰', 'Unidades', administrative],
     ['/personal', '♙', 'Personal', administrative],
     ['/directorio', '☎', 'Contactos de emergencia', administrative],
@@ -64,7 +64,7 @@ function Shell({ children }) {
     {superAdmin ? sections.map(([section, items]) => <div key={section}><div className="sidebar-label">{section}</div><nav aria-label={section}>{items.map(([path, label]) => <NavLink key={path} to={path} end={path === '/'} title={label} data-path={path} className={({ isActive }) => `nav-item ${isActive ? 'active' : ''}`}><span className="nav-icon"><NavigationIcon path={path} /></span><span className="nav-label">{label}</span></NavLink>)}</nav></div>) : <><div className="sidebar-label">PLATAFORMA</div><nav aria-label="Navegación principal">{links.filter(([, , , roles]) => hasRole(session, ...roles)).map(([path, icon, label]) => <NavLink key={path} to={path} end={path === '/'} title={label} data-path={path} className={({ isActive }) => `nav-item ${isActive ? 'active' : ''}`}><span className="nav-icon"><NavigationIcon path={path} /></span><span className="nav-label">{label}</span></NavLink>)}</nav></>}
     <div className="sidebar-footer"><div className="pilot">Gestión de incidencias</div><small>Ayacucho · Acceso institucional</small></div></aside>
     {navigationOpen && <Button type="button" className="admin-nav-backdrop" aria-label="Cerrar navegación" onClick={()=>setNavigationOpen(false)}/>}
-    <div className="main-area"><header className="topbar"><span className="topbar-signature" aria-hidden="true"/><Button type="button" variant="outline" size="lg" className="admin-nav-toggle" aria-label={navigationOpen ? 'Cerrar menú' : 'Abrir menú'} aria-expanded={navigationOpen} aria-controls="admin-navigation" onClick={()=>setNavigationOpen(!navigationOpen)}><svg width="20" height="20" viewBox="0 0 24 24" stroke="currentColor" strokeWidth="2" fill="none" aria-hidden="true"><path d="M4 6h16M4 12h16M4 18h16"/></svg>Menú</Button><SectionHeader collapsed={collapsed} onToggle={()=>setCollapsed(!collapsed)}/><div className="topbar-actions"><Notifications /><AccountMenu /></div></header><main id="admin-main" tabIndex={-1}>{children}</main></div>
+    <div className="main-area"><header className="topbar"><span className="topbar-signature" aria-hidden="true"/><Button type="button" variant="outline" size="lg" className="admin-nav-toggle" aria-label={navigationOpen ? 'Cerrar menú' : 'Abrir menú'} aria-expanded={navigationOpen} aria-controls="admin-navigation" onClick={()=>setNavigationOpen(!navigationOpen)}><svg width="20" height="20" viewBox="0 0 24 24" stroke="currentColor" strokeWidth="2" fill="none" aria-hidden="true"><path d="M4 6h16M4 12h16M4 18h16"/></svg>Menú</Button><SectionHeader institutionsLabel={superAdmin ? 'Instituciones' : 'Sedes y accesos'} collapsed={collapsed} onToggle={()=>setCollapsed(!collapsed)}/><div className="topbar-actions"><Notifications /><AccountMenu /></div></header><main id="admin-main" tabIndex={-1}>{children}</main></div>
     <Toaster position="top-right" richColors closeButton duration={3500} />
   </div>;
 }
