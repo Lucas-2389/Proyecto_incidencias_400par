@@ -21,7 +21,7 @@ integration('derivación institucional, cobertura autorizada y reserva concurren
   await pool.execute('INSERT INTO user_roles (user_id, role_id) VALUES (?, ?)', [actor.id, role.id]);
   const token = (await login(pool, authConfig, { email, password })).accessToken;
   const [[category]] = await pool.execute("SELECT id FROM incident_categories WHERE code = 'traffic_accident'");
-  const [siteRows] = await pool.execute("SELECT s.id, s.institution_id AS institutionId, i.type FROM sites s JOIN institutions i ON i.id = s.institution_id WHERE i.is_demo = TRUE AND s.name IN ('DEMO Comisaría PNP Ayacucho A', 'DEMO SAMU Ayacucho', 'DEMO Compañía de Bomberos Ayacucho n.º 63', 'DEMO Base Serenazgo Huamanga') AND s.is_demo = TRUE");
+  const [siteRows] = await pool.execute("SELECT s.id, s.institution_id AS institutionId, i.type FROM sites s JOIN institutions i ON i.id = s.institution_id WHERE i.is_demo = TRUE AND s.name IN ('Comisaría PNP Ayacucho A', 'SAMU Ayacucho', 'Compañía de Bomberos Ayacucho n.º 63', 'Base Serenazgo Huamanga') AND s.is_demo = TRUE");
   const sites = new Map(siteRows.map((row) => [row.type, row]));
   for (const type of ['pnp', 'samu', 'bomberos', 'municipalidad']) assert.ok(sites.has(type));
   const [[institutionalAdminRole]] = await pool.execute("SELECT id FROM roles WHERE code = 'AdministradorInstitucional'");
