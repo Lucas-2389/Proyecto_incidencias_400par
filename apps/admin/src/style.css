@@ -7321,3 +7321,14 @@ html:has(.site-manager) {
     border-radius: 0;
   }
 }
+
+/* Keep the academic pilot notice visible with collapsed navigation. */
+.ops-shell[data-collapsed=true] .sidebar-footer { display: block; }
+.ops-shell[data-collapsed=true] .sidebar-footer .pilot,
+.ops-shell[data-collapsed=true] .sidebar-footer small:not(.academic-pilot) { display: none; }
+.sidebar-footer .academic-pilot {
+  display: block;
+  white-space: normal;
+  overflow-wrap: anywhere;
+  margin-top: 8px;
+}

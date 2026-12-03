@@ -96,6 +96,7 @@ it('administrador institucional ve la bandeja sin la acción de registrar llamad
   fireEvent.change(screen.getByLabelText('Contraseña'), { target: { value: 'test-password' } });
   fireEvent.click(screen.getByRole('button', { name: 'Ingresar' }));
   await screen.findByRole('navigation', { name: 'Navegación principal' });
+  expect(screen.getByText('Piloto académico. No reemplaza las líneas 105, 106 ni 116.')).toBeInTheDocument();
   expect(screen.getByRole('link', { name: 'Sedes y accesos' })).toHaveAttribute('href', '/instituciones');
   expect(screen.queryByRole('link', { name: 'Instituciones', exact: true })).not.toBeInTheDocument();
   fireEvent.click(screen.getByRole('link', { name: 'Sedes y accesos' }));
@@ -112,6 +113,7 @@ it('operador hace login, abre bandeja, asigna sede y avanza estado sin ver admin
   fireEvent.change(screen.getByLabelText('Contraseña'), { target: { value: 'test-password' } });
   fireEvent.click(screen.getByRole('button', { name: 'Ingresar' }));
   await screen.findByRole('navigation', { name: 'Navegación principal' });
+  expect(screen.getByText('Piloto académico. No reemplaza las líneas 105, 106 ni 116.')).toBeInTheDocument();
   expect(screen.queryByRole('link', { name: /Personal/ })).not.toBeInTheDocument();
   fireEvent.click(screen.getByRole('navigation', { name: 'Navegación principal' }).querySelector('a[href="/incidentes"]'));
   await screen.findByRole('heading', { name: 'Bandeja de incidentes' });

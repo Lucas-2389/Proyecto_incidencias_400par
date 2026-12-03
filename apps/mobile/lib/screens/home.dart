@@ -376,7 +376,7 @@ class _HomeScreenState extends State<HomeScreen> {
               icon: Icons.shield_outlined,
               color: AppColors.contacts,
               message:
-                  'Entorno local de evaluación. Los reportes llegan al panel de esta PC. Para una emergencia real, llama al servicio correspondiente.',
+                  'Piloto académico de la plataforma de incidencias de Ayacucho. Ante una emergencia real llama al 105, 106 o 116.',
             ),
           ],
         ),

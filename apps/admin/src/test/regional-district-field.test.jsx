@@ -12,7 +12,9 @@ it('selecciona por UBIGEO registrado y distingue referencias pendientes de datos
  fireEvent.change(screen.getByLabelText('Distrito'),{target:{value:'71'}});expect(onChange).toHaveBeenLastCalledWith('71');
  fireEvent.change(screen.getByLabelText('Provincia'),{target:{value:'0502'}});
  expect(screen.getByRole('option',{name:'CANGALLO · pendiente de registrar'})).toBeDisabled();
+ expect(screen.getByRole('option',{name:'Huamanga · referencias'})).toHaveValue('demo');
  fireEvent.change(screen.getByLabelText('Provincia'),{target:{value:'demo'}});
+ expect(screen.getByRole('group',{name:'Referencias sin UBIGEO oficial'})).toBeInTheDocument();
  expect(screen.getByRole('option',{name:'DEMO Carmen Alto'})).not.toBeDisabled();
  expect(api.request.mock.calls.some(([path])=>path.includes('scope='))).toBe(false);
 });

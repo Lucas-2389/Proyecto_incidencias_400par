@@ -117,22 +117,22 @@ it('conserva el mapa y los controles mientras se actualiza un filtro de categor�
 it('muestra sedes solo al activar su entidad y permite ocultarlas', async () => {
   render(<MemoryRouter><MapView /></MemoryRouter>);
   await screen.findByRole('img', { name: 'Mapa' });
-  expect(screen.getByText(/No hay sedes sin indicador de simulación/)).toBeInTheDocument();
+  expect(screen.getByText(/No hay sedes disponibles con los filtros actuales/)).toBeInTheDocument();
   for (const entity of ['Municipalidades', 'PNP', 'SAMU', 'Bomberos']) {
     expect(screen.getByRole('button', { name: `${entity} · 0`, exact: true })).toBeEnabled();
   }
   fireEvent.click(screen.getByRole('button', { name: 'PNP · 0', exact: true }));
   expect(screen.getByText(/Alguna entidad seleccionada no tiene ubicaciones/)).toBeInTheDocument();
   fireEvent.click(screen.getByText('Información de las referencias'));
-  fireEvent.click(screen.getByLabelText('Incluir sedes de simulación'));
+  fireEvent.click(screen.getByLabelText('Incluir ubicaciones referenciales'));
   const municipality = screen.getByRole('button', { name: /Municipalidades · 1/ });
   expect(municipality).toHaveAttribute('aria-pressed', 'false');
-  expect(screen.queryByText('Sede de simulación: ubicación de prueba')).not.toBeInTheDocument();
+  expect(screen.queryByText('Ubicación referencial')).not.toBeInTheDocument();
   fireEvent.click(municipality);
-  expect(screen.getByText('Sede de simulación: ubicación de prueba')).toBeInTheDocument();
+  expect(screen.getByText('Ubicación referencial')).toBeInTheDocument();
   fireEvent.click(screen.getByRole('button', { name: 'Ocultar sedes' }));
   expect(municipality).toHaveAttribute('aria-pressed', 'false');
-  expect(screen.queryByText('Sede de simulación: ubicación de prueba')).not.toBeInTheDocument();
+  expect(screen.queryByText('Ubicación referencial')).not.toBeInTheDocument();
 });
 
 it('ofrece solo tipos con reportes y mantiene los otros tipos activos al filtrar', async () => {

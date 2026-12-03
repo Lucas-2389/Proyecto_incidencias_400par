@@ -202,24 +202,24 @@ export default function MapView() {
         </Button>)}{enabledEntities.length > 0 && <Button type="button" variant="secondary" size="lg" onClick={() => setEnabledEntities([])}>Ocultar sedes</Button>}
           <Button type="button" variant="secondary" size="lg" onClick={() => { setEnabledEntities([]); setShowReports(false); setShowBoundaries(false); }}>Limpiar capas</Button>
         </div>
-        {enabledEntities.some(type => !visibleSites.some(site => site.institutionType === type)) && <p className="map-note" role="status">Alguna entidad seleccionada no tiene ubicaciones disponibles en esta zona. Activa «Incluir sedes de simulación» para ver los ejemplos; las referencias reales pendientes requieren verificar sus coordenadas.</p>}
+        {enabledEntities.some(type => !visibleSites.some(site => site.institutionType === type)) && <p className="map-note" role="status">Alguna entidad seleccionada no tiene ubicaciones disponibles en esta zona. Activa «Incluir ubicaciones referenciales» para consultar más ubicaciones; las referencias pendientes requieren verificar sus coordenadas.</p>}
         <div className="map-position-controls"><Field label="Provincia de referencia"><select value={provinceCode} onChange={event => { setProvinceCode(event.target.value); setReferenceSiteId(''); }}>
           <option value="">Toda la región Ayacucho</option>{provinces.map(([code, name]) => <option key={code} value={code}>{name}</option>)}
         </select></Field><Button type="button" variant="outline" size="lg" disabled={!regional.data && !boundaries.data} onClick={centerZone}>Centrar zona</Button>
           {visibleSites.length > 0 && <><Field label="Sede para centrar"><select value={referenceSiteId} onChange={event => setReferenceSiteId(event.target.value)}><option value="">Elegir una sede registrada</option>
-            {referenceSites.filter(site => !provinceCode || site.districtCode?.startsWith(provinceCode)).map(site => <option key={site.id} value={site.id}>{site.name}{site.isDemo ? ' · Simulación' : ''}</option>)}
+            {referenceSites.filter(site => !provinceCode || site.districtCode?.startsWith(provinceCode)).map(site => <option key={site.id} value={site.id}>{site.name}</option>)}
           </select></Field><Button type="button" variant="outline" size="lg" disabled={!referenceSite} onClick={centerSite}>Ver sede</Button></>}
         </div>
         <p className="map-note">Activa solo lo que necesites. Acerca el mapa con el cursor sobre el lugar que quieres explorar; cambiar una capa no mueve la vista.</p>
         {(documented.data ?? []).some(site => site.status === 'pending_location') && <p className="map-note">{documented.data.filter(site => site.status === 'pending_location').length} referencias con ubicación pendiente. {canReviewReferences && <Link to="/instituciones">Revisar referencias institucionales</Link>}</p>}
         {documented.error && <Notice kind="error">No se pudieron consultar las referencias documentales. <Button type="button" onClick={documented.reload}>Reintentar referencias documentales</Button></Notice>}
-        <label className="check"><input type="checkbox" checked={includeDemoSites} onChange={event => { setIncludeDemoSites(event.target.checked); setReferenceSiteId(''); }} /> Incluir sedes de simulación</label>
-        {!visibleSites.length && <p className="map-note">No hay sedes con ubicación disponible en esta selección. Puedes consultar las referencias pendientes o activar las sedes de simulación para probar el mapa.</p>}
+        <label className="check"><input type="checkbox" checked={includeDemoSites} onChange={event => { setIncludeDemoSites(event.target.checked); setReferenceSiteId(''); }} /> Incluir ubicaciones referenciales</label>
+        {!visibleSites.length && <p className="map-note">No hay sedes con ubicación disponible en esta selección. Puedes consultar las referencias pendientes o activar las ubicaciones referenciales para consultarlas en el mapa.</p>}
         <details className="map-source-details"><summary>Información de las referencias</summary>
-          <p className="map-note">Sedes registradas, incluidos ejemplos de simulación; no es un directorio oficial completo. La provincia filtra estas referencias, sin ampliar el acceso a reportes.</p>
+          <p className="map-note">Sedes registradas, incluidas ubicaciones referenciales; no es un directorio oficial completo. La provincia filtra estas referencias, sin ampliar el acceso a reportes.</p>
           {regional.data && <p className="map-note">Región: {regional.data.features.length} distritos · {provinces.length} provincias · Fuente INDECI · Cartografía referencial, sin valor de demarcación legal.</p>}
         </details>
-        {!references.loading && !references.error && !referenceSites.length && <Notice>No hay sedes sin indicador de simulación registradas para mostrar. Registra y valida las ubicaciones institucionales antes de utilizarlas como referencias reales.</Notice>}
+        {!references.loading && !references.error && !referenceSites.length && <Notice>No hay sedes disponibles con los filtros actuales. Registra y valida las ubicaciones institucionales antes de utilizarlas como referencias reales.</Notice>}
         {regional.error && <Notice kind="error">No se pudo cargar la referencia regional. <Button type="button" onClick={regional.reload}>Reintentar referencia regional</Button></Notice>}
         {references.error && <Notice kind="error">No se pudieron cargar las sedes. <Button type="button" onClick={references.reload}>Reintentar sedes</Button></Notice>}
       </div>
@@ -298,7 +298,7 @@ function OperationalMap({ filters, revision, categories, categoryId, setCategory
                 {group.map((item) => <div className="incident-map-popup-item" key={item.id}>
                   <span className="eyebrow">{categoryById.get(item.categoryId)?.name ?? 'Incidente'}</span>
                   <strong>{item.reference}</strong><span>{statusLabels[item.status] ?? item.status} · Prioridad {priorityLabels[item.priority] ?? 'por revisar'}</span>
-                  {item.isDemo && <span className="incident-demo-label">Simulación de evaluación · Sin emergencia real</span>}
+
                   <Link to={`/incidentes/${item.id}`}>Ver detalle →</Link>
                 </div>)}
               </div></Popup>

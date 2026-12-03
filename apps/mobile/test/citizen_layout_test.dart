@@ -52,6 +52,11 @@ void main() {
       ),
     );
     await tester.pumpAndSettle();
+    expect(
+      find.text('Piloto académico de la plataforma de incidencias de Ayacucho. Ante una emergencia real llama al 105, 106 o 116.'),
+      findsOneWidget,
+    );
+    expect(find.textContaining('Entorno local de evaluación'), findsNothing);
     final context = tester.element(find.text('Crear reporte'));
     expect(Theme.of(context).colorScheme.primary, AppColors.blue);
     await tester.ensureVisible(find.text('Teléfonos de emergencia'));

@@ -37,6 +37,6 @@ export default function Login() {
       <Field label="Correo institucional"><Input type="email" autoComplete="username" required value={email} onChange={(e) => setEmail(e.target.value)} /></Field>
       <Field label="Contraseña"><div className="login-password"><Input aria-label="Contraseña" type={visible?'text':'password'} autoComplete="current-password" required value={password} onChange={(e) => setPassword(e.target.value)}/><Button type="button" variant="ghost" size="icon" aria-label={visible?'Ocultar contraseña':'Mostrar contraseña'} aria-pressed={visible} onClick={()=>setVisible(!visible)}>{visible?<EyeOff/>:<Eye/>}</Button></div></Field>
       <Notice kind="error">{error}</Notice><Button size="lg" disabled={busy}>{busy ? 'Ingresando…' : 'Ingresar'}</Button>
-    </form><small><ShieldCheck aria-hidden="true"/> Acceso exclusivo para personal autorizado</small>
+    </form><small><ShieldCheck aria-hidden="true"/> Acceso exclusivo para personal autorizado</small><small>Piloto académico. No reemplaza las líneas 105, 106 ni 116.</small>
   </div></div>;
 }
