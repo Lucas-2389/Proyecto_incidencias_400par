@@ -38,6 +38,7 @@ docs/
 - [Revisión documental de esta entrega](03-validacion/REVISION_DOCUMENTAL.md).
 - [Autoevaluación frente a la rúbrica del curso](03-validacion/EVALUACION_RUBRICA.md).
 - [Fuentes oficiales de instituciones, sedes y contactos de emergencia](03-validacion/FUENTES_OFICIALES.md).
+- [Evaluación del sistema por actor](03-validacion/EVALUACION_ACTORES.md).
 - [Índice histórico](04-historial/README.md).
 
 Los changes y sus tareas se mantienen en [OpenSpec](../openspec/), en su estructura original para conservar la trazabilidad y compatibilidad con la herramienta. No son documentos adicionales que el docente necesite leer para comprender el SDD.
