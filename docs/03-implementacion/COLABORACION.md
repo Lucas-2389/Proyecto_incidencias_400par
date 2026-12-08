@@ -66,7 +66,7 @@ Ejecutar solo una de las variantes. El script crea `.env`, `apps/api/.env` y `ap
 
 La API carga su propio `.env`, no el de Compose. Las variables heredadas de la terminal tienen prioridad; usar una terminal sin configuración de Aiven/producción. Los valores `VITE_` llegan al navegador y no deben contener secretos.
 
-Alternativa manual: copiar las tres plantillas `.env.example` y sustituir sus marcadores. `MYSQL_PASSWORD` debe coincidir con `DB_PASSWORD` y `MYSQL_PORT` con `DB_PORT`. `JWT_SECRET` requiere al menos 32 caracteres aleatorios y `DEMO_PASSWORD` al menos 12. No copiar los secretos del propietario.
+Alternativa manual: copiar las tres plantillas `.env.example` y sustituir sus marcadores. `MYSQL_PASSWORD` debe coincidir con `DB_PASSWORD` y `MYSQL_PORT` con `DB_PORT`. `JWT_SECRET` requiere al menos 32 caracteres aleatorios y `DEMO_PASSWORD` al menos 8. No copiar los secretos del propietario.
 
 ## 4. Primera instalación: dependencias y base local
 

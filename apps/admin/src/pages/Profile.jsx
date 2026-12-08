@@ -100,7 +100,7 @@ export default function Profile() {
     if (changePending.current) return;
     const errors = {};
     if (!currentPassword) errors.current = 'Escribe tu contraseña actual.';
-    if (newPassword.length < 12 || newPassword.length > 128) errors.new = 'Usa entre 12 y 128 caracteres.';
+    if (newPassword.length < 8 || newPassword.length > 128) errors.new = 'Usa entre 8 y 128 caracteres.';
     if (newPassword !== confirmation) errors.confirmation = 'Las contraseñas no coinciden.';
     setPasswordErrors(errors);
     setPasswordError('');
@@ -150,7 +150,7 @@ export default function Profile() {
         </div>
         <section id="seguridad" ref={security} tabIndex={-1} className="profile-security" aria-label="Seguridad">
           <Panel title="Seguridad">
-            <h3>Cambiar contraseña</h3><p>Usa entre 12 y 128 caracteres. Al confirmar el cambio, deberás iniciar sesión nuevamente en tus dispositivos.</p>
+            <h3>Cambiar contraseña</h3><p>Usa entre 8 y 128 caracteres. Al confirmar el cambio, deberás iniciar sesión nuevamente en tus dispositivos.</p>
             <form className="stack" onSubmit={changePassword} noValidate>
               <fieldset className="password-fields" disabled={changing}>
                 <PasswordField id="current-password" label="Contraseña actual" autoComplete="current-password" value={currentPassword} onChange={(event) => setCurrentPassword(event.target.value)} error={passwordErrors.current} />

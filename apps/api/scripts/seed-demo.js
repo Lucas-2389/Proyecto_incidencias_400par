@@ -67,8 +67,8 @@ async function findOrCreate(connection, selectSql, selectParams, insertSql, inse
 }
 
 async function seedDemo(connection, password) {
-  if (typeof password !== 'string' || password.length < 12) {
-    throw new Error('DEMO_PASSWORD debe tener al menos 12 caracteres');
+  if (typeof password !== 'string' || password.length < 8) {
+    throw new Error('DEMO_PASSWORD debe tener al menos 8 caracteres');
   }
   const [[lock]] = await connection.query("SELECT GET_LOCK('incidencias_demo_seed', 30) AS acquired");
   if (lock.acquired !== 1) throw new Error('No se pudo obtener el bloqueo del seed DEMO');
@@ -228,7 +228,7 @@ async function main() {
   const target = process.argv.find((arg) => arg.startsWith('--target='))?.split('=')[1];
   if (target !== 'test' && target !== 'app') throw new Error('Indica --target=test o --target=app explícitamente');
   const password = process.env.DEMO_PASSWORD;
-  if (!password || password.length < 12) throw new Error('DEMO_PASSWORD debe tener al menos 12 caracteres');
+  if (!password || password.length < 8) throw new Error('DEMO_PASSWORD debe tener al menos 8 caracteres');
   const database = target === 'test'
     ? loadTestDatabaseConfig()
     : createConnectionOptions(loadConfig().database);

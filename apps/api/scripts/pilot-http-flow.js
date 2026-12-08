@@ -30,7 +30,7 @@ async function main() {
       return result;
     }
     const password = process.env.DEMO_PASSWORD;
-    assert.ok(password && password.length >= 12, 'Se requiere DEMO_PASSWORD local');
+    assert.ok(password && password.length >= 8, 'Se requiere DEMO_PASSWORD local');
     const citizen = await call('POST', '/auth/login', { body: { email: 'citizen@demo.invalid', password } });
     const admin = await call('POST', '/auth/login', { body: { email: 'superadmin@demo.invalid', password } });
     const citizenToken = citizen.accessToken;

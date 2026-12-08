@@ -12,6 +12,7 @@ module.exports = {
     'src/config/index.js',
     'src/incidents/report.js',
     'src/auth/authorization.js',
+    'src/auth/password.js',
   ],
   coverageDirectory: 'coverage',
   coverageReporters: ['text', 'text-summary', 'lcov', 'json-summary'],

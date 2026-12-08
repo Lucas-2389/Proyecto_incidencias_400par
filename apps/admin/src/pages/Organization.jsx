@@ -144,7 +144,7 @@ function SiteUsers({ site, createdNow }) {
     <ActionPanel title="Registrar cuenta" actionLabel="Crear cuenta para esta sede" open={userFormOpen} onToggle={setUserFormOpen}><form className="form-grid compact" onSubmit={create}>
       <Field label="Nombre del usuario"><input required maxLength={150} value={values.name} onChange={(event) => update('name', event.target.value)} /></Field>
       <Field label="Correo de acceso"><input required type="email" value={values.email} onChange={(event) => update('email', event.target.value)} /></Field>
-      <Field label="Contraseña inicial" hint="Entre 12 y 128 caracteres."><input required type="password" autoComplete="new-password" minLength={12} maxLength={128} value={values.password} onChange={(event) => update('password', event.target.value)} /></Field>
+      <Field label="Contraseña inicial" hint="Entre 8 y 128 caracteres."><input required type="password" autoComplete="new-password" minLength={8} maxLength={128} value={values.password} onChange={(event) => update('password', event.target.value)} /></Field>
       <Field label="Rol"><select value={session.user.roles.includes('SuperAdministrador') ? 'AdministradorInstitucional' : values.role} onChange={(event) => update('role', event.target.value)}>{!session.user.roles.includes('SuperAdministrador') && <option value="Operador">Operador</option>}
         {session.user.roles.includes('SuperAdministrador') && <option value="AdministradorInstitucional">Administrador institucional</option>}
       </select></Field>

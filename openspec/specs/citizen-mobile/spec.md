@@ -56,7 +56,7 @@ Los nuevos reportes de un ciudadano SHALL autocompletar el teléfono guardado en
 - **THEN** el formulario usa únicamente el contacto aplicable a la identidad actual y evita reutilizar el teléfono privado de otra cuenta
 
 ### Requirement: Cambio autenticado de contraseña
-El ciudadano SHALL cambiar su contraseña mediante la contraseña actual y una nueva contraseña de 12 a 128 caracteres, con confirmación coincidente en el formulario. Un cambio exitoso SHALL invalidar todas las sesiones existentes y solicitar un nuevo ingreso.
+El ciudadano SHALL cambiar su contraseña mediante la contraseña actual y una nueva contraseña de 8 a 128 caracteres, con confirmación coincidente en el formulario. Un cambio exitoso SHALL invalidar todas las sesiones existentes y solicitar un nuevo ingreso.
 
 #### Scenario: Cambio exitoso
 - **WHEN** la contraseña actual es correcta y la nueva cumple la política y su confirmación
