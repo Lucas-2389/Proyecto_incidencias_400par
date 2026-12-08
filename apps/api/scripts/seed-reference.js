@@ -1,4 +1,6 @@
 const mysql = require('mysql2/promise');
+
+const ruleTargetLabels = { pnp: 'PNP', samu: 'SAMU', bomberos: 'Bomberos', municipalidad: 'Municipalidad' };
 const { loadConfig } = require('../src/config');
 const { loadTestDatabaseConfig } = require('./integration-config');
 const { createConnectionOptions } = require('../src/db/pool');
@@ -65,10 +67,17 @@ async function seedReference(connection) {
           'SELECT id FROM routing_rules WHERE category_id = ? AND subcategory_id IS NULL AND institution_type = ? LIMIT 1',
           [category.id, institutionType],
         );
+        const reason = `Derivación por categoría: ${name} → ${ruleTargetLabels[institutionType] ?? institutionType}`;
         if (existing.length === 0) {
           await connection.execute(
             'INSERT INTO routing_rules (category_id, institution_type, reason, is_demo) VALUES (?, ?, ?, TRUE)',
-            [category.id, institutionType, `Regla DEMO: ${name} → ${institutionType}`],
+            [category.id, institutionType, reason],
+          );
+        } else {
+          // Renombra solo el texto que generó este mismo seed; no toca reglas redactadas por un administrador.
+          await connection.execute(
+            "UPDATE routing_rules SET reason = ? WHERE id = ? AND reason LIKE 'Regla DEMO:%'",
+            [reason, existing[0].id],
           );
         }
       }

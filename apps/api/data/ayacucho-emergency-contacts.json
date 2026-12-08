@@ -1,0 +1,210 @@
+{
+  "scope": "Contactos de emergencia nacionales y del área metropolitana de Huamanga (Ayacucho, Carmen Alto, San Juan Bautista, Jesús Nazareno y Andrés Avelino Cáceres Dorregaray)",
+  "consultedOn": "2026-12-02",
+  "method": "Lectura directa de las páginas oficiales 'Contacto y números de emergencia' en gob.pe con un navegador. Cada número se transcribe tal como lo publica la entidad; no se agregan números de terceros ni de resúmenes de búsqueda.",
+  "sources": {
+    "pnp": "https://www.gob.pe/institucion/pnp/contacto-y-numeros-de-emergencias",
+    "munihuamanga": "https://www.gob.pe/institucion/munihuamanga/contacto-y-numeros-de-emergencias",
+    "municarmenalto": "https://www.gob.pe/institucion/municarmenalto/contacto-y-numeros-de-emergencias",
+    "munisanjuanbautista": "https://www.gob.pe/institucion/munisanjuanbautista-ayacucho/contacto-y-numeros-de-emergencias",
+    "munijesusnazareno": "https://www.gob.pe/institucion/munijesusnazareno/contacto-y-numeros-de-emergencias",
+    "muniandresavelinocaceres": "https://www.gob.pe/institucion/muniandresavelinocaceresdorregaray/contacto-y-numeros-de-emergencias",
+    "linea100": "https://www.gob.pe/busquedas?term=Linea%20100%20violencia",
+    "pnpProntuario": "https://www.gob.pe/institucion/pnp/informes-publicaciones/6664125-prontuario-telefonico-de-la-region-policial-ayacucho"
+  },
+  "contacts": [
+    {
+      "name": "Policía Nacional del Perú",
+      "phone": "105",
+      "scope": "national",
+      "source": "pnp"
+    },
+    {
+      "name": "Bomberos",
+      "phone": "116",
+      "scope": "national",
+      "source": "pnp"
+    },
+    {
+      "name": "SAMU",
+      "phone": "106",
+      "scope": "national",
+      "source": "munihuamanga"
+    },
+    {
+      "name": "Emergencia Policía de Carreteras",
+      "phone": "110",
+      "scope": "national",
+      "source": "pnp"
+    },
+    {
+      "name": "Defensa Civil",
+      "phone": "115",
+      "scope": "national",
+      "source": "pnp"
+    },
+    {
+      "name": "Línea 100 (violencia familiar y sexual)",
+      "phone": "100",
+      "scope": "national",
+      "source": "linea100",
+      "notes": "Servicio del Programa Nacional Warmi Ñan (MIMP), vigente según nota de prensa del 10/09/2026 en gob.pe."
+    },
+    {
+      "name": "Serenazgo Huamanga",
+      "phone": "066-314002",
+      "scope": "local",
+      "districtCode": "050101",
+      "source": "munihuamanga"
+    },
+    {
+      "name": "Serenazgo Huamanga (celular)",
+      "phone": "942886685",
+      "scope": "local",
+      "districtCode": "050101",
+      "source": "munihuamanga"
+    },
+    {
+      "name": "Comisaría PNP Ayacucho «A»",
+      "phone": "980121593",
+      "scope": "local",
+      "districtCode": "050101",
+      "source": "munihuamanga",
+      "notes": "Mismo número en el prontuario PNP (980-121-593) y en la página de la Municipalidad de Huamanga."
+    },
+    {
+      "name": "Comisaría PNP Ayacucho «A» (fijo)",
+      "phone": "066 319466",
+      "scope": "local",
+      "districtCode": "050101",
+      "source": "munihuamanga"
+    },
+    {
+      "name": "SAMU Ayacucho",
+      "phone": "066490530",
+      "scope": "local",
+      "districtCode": "050101",
+      "source": "munihuamanga"
+    },
+    {
+      "name": "Bomberos Ayacucho",
+      "phone": "066 315827",
+      "scope": "local",
+      "districtCode": "050101",
+      "source": "munihuamanga"
+    },
+    {
+      "name": "Serenazgo Carmen Alto",
+      "phone": "999748436",
+      "scope": "local",
+      "districtCode": "050104",
+      "source": "municarmenalto"
+    },
+    {
+      "name": "Comisaría PNP Carmen Alto «B»",
+      "phone": "964778499",
+      "scope": "local",
+      "districtCode": "050104",
+      "source": "municarmenalto",
+      "notes": "Mismo número en el prontuario PNP (964-778-499) y en la página de Carmen Alto."
+    },
+    {
+      "name": "Bomberos San Juan",
+      "phone": "066-302219",
+      "scope": "local",
+      "districtCode": "050104",
+      "source": "municarmenalto",
+      "notes": "Publicado por Carmen Alto como 'Bomberos (San Juan)'."
+    },
+    {
+      "name": "Central de Serenazgo San Juan Bautista",
+      "phone": "904355056",
+      "scope": "local",
+      "districtCode": "050110",
+      "source": "munisanjuanbautista"
+    },
+    {
+      "name": "Central de Serenazgo San Juan Bautista (2)",
+      "phone": "912810611",
+      "scope": "local",
+      "districtCode": "050110",
+      "source": "munisanjuanbautista"
+    },
+    {
+      "name": "Policía Nacional del Perú (San Juan Bautista)",
+      "phone": "066319466",
+      "scope": "local",
+      "districtCode": "050110",
+      "source": "munisanjuanbautista"
+    },
+    {
+      "name": "Policía Nacional del Perú (San Juan Bautista, celular)",
+      "phone": "958892549",
+      "scope": "local",
+      "districtCode": "050110",
+      "source": "munisanjuanbautista"
+    },
+    {
+      "name": "Dirección Desconcentrada INDECI Ayacucho",
+      "phone": "966915613",
+      "scope": "local",
+      "districtCode": "050110",
+      "source": "munisanjuanbautista"
+    },
+    {
+      "name": "Bomberos San Juan",
+      "phone": "066-302219",
+      "scope": "local",
+      "districtCode": "050110",
+      "source": "municarmenalto",
+      "notes": "Número publicado por Carmen Alto como 'Bomberos (San Juan)'; se lista también en San Juan Bautista."
+    },
+    {
+      "name": "Serenazgo Jesús Nazareno (24 horas)",
+      "phone": "966616632",
+      "scope": "local",
+      "districtCode": "050115",
+      "source": "munijesusnazareno"
+    },
+    {
+      "name": "Serenazgo Andrés Avelino Cáceres",
+      "phone": "066-280863",
+      "scope": "local",
+      "districtCode": "050116",
+      "source": "muniandresavelinocaceres"
+    },
+    {
+      "name": "Central de Serenazgo Andrés Avelino Cáceres",
+      "phone": "997081404",
+      "scope": "local",
+      "districtCode": "050116",
+      "source": "muniandresavelinocaceres"
+    },
+    {
+      "name": "Comisaría PNP Familia Ayacucho «M»",
+      "phone": "966-831-065",
+      "scope": "local",
+      "districtCode": "050101",
+      "source": "pnpProntuario"
+    },
+    {
+      "name": "Comisaría PNP Rural Chacco «E»",
+      "phone": "942-899-983",
+      "scope": "local",
+      "districtCode": "050115",
+      "source": "pnpProntuario"
+    },
+    {
+      "name": "Región Policial Ayacucho (central)",
+      "phone": "980-122-437",
+      "scope": "local",
+      "districtCode": "050116",
+      "source": "pnpProntuario",
+      "notes": "Teléfono central de la REGPOL Ayacucho, también indicado como CEOPOL en el prontuario."
+    }
+  ],
+  "notAvailable": [
+    "La PNP no lista sus comisarías de Ayacucho en el buscador de sedes de gob.pe; la fuente institucional es su Prontuario Telefónico de la Región Policial Ayacucho (11/04/2025). El prontuario no incluye una comisaría en San Juan Bautista.",
+    "Jesús Nazareno y Andrés Avelino Cáceres no publican números de comisaría, SAMU ni bomberos en su página de contacto."
+  ]
+}

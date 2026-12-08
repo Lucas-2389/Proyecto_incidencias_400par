@@ -1,13 +1,15 @@
 import 'package:flutter/material.dart';
 import 'package:flutter_map/flutter_map.dart';
 import 'package:latlong2/latlong.dart';
+import 'package:url_launcher/url_launcher.dart';
 
 import '../core/api.dart';
 import '../core/app_theme.dart';
 import '../core/config.dart';
+import '../core/phone.dart';
 import '../core/public_favorites.dart';
 import '../core/territory.dart';
-import 'common.dart';
+import '../widgets/common.dart';
 import 'public_incident.dart';
 
 IconData categoryIcon(String? code) => switch (code) {
@@ -29,6 +31,42 @@ IconData categoryIcon(String? code) => switch (code) {
   'other_security' => Icons.security,
   _ => Icons.warning_amber,
 };
+
+/// Cómo se muestra cada tipo de sede y a qué línea nacional se llama ante una emergencia.
+class SiteKind {
+  const SiteKind(this.label, this.icon, this.color, this.phone);
+  final String label;
+  final IconData icon;
+  final Color color;
+  final String? phone;
+
+  static SiteKind of(String? type) => switch (type) {
+    'pnp' => const SiteKind(
+      'Policía Nacional',
+      Icons.local_police,
+      Color(0xFF2E7D32),
+      '105',
+    ),
+    'bomberos' => const SiteKind(
+      'Bomberos',
+      Icons.local_fire_department,
+      Color(0xFFC62828),
+      '116',
+    ),
+    'samu' => const SiteKind(
+      'SAMU',
+      Icons.medical_services,
+      Color(0xFFD81B60),
+      '106',
+    ),
+    _ => const SiteKind(
+      'Municipalidad',
+      Icons.account_balance,
+      Color(0xFF5B4BC4),
+      null,
+    ),
+  };
+}
 
 class MapViewScreen extends StatefulWidget {
   const MapViewScreen({super.key, required this.api, required this.favorites});
@@ -54,6 +92,194 @@ class _MapViewScreenState extends State<MapViewScreen> {
   String? interval;
   String? error;
   String? favoritesError;
+  // Lugar que el usuario tocó en el mapa: se marca con un pin y se describe en una tarjeta flotante.
+  LatLng? selectedPoint;
+  String? selectedPlace;
+  int placeRequest = 0;
+  void clearPlace() => setState(() {
+    placeRequest++;
+    selectedPoint = null;
+    selectedPlace = null;
+  });
+  Future<void> describePoint(LatLng point) async {
+    final current = ++placeRequest;
+    setState(() {
+      selectedPoint = point;
+      selectedPlace = 'Consultando ubicación…';
+    });
+    try {
+      final result = await widget.api.request(
+        'GET',
+        '/territory/resolve?latitude=${point.latitude}&longitude=${point.longitude}',
+        auth: false,
+      );
+      if (!mounted || current != placeRequest) return;
+      setState(
+        () => selectedPlace = result['district'] == null
+            ? 'Distrito pendiente de confirmar. Ubicación pública aproximada.'
+            : 'Distrito: ${result['district']['name']} · Ubicación pública aproximada',
+      );
+    } catch (_) {
+      if (mounted && current == placeRequest)
+        setState(
+          () => selectedPlace =
+              'No se pudo consultar el lugar. Toca de nuevo el mapa.',
+        );
+    }
+  }
+
+  // Sedes de emergencia con ubicación revisada (PNP, Bomberos, SAMU y municipalidades).
+  List<Map<String, dynamic>> sites = [];
+  bool showSites = true;
+  String? sitesError;
+  Future<void> loadSites() async {
+    try {
+      final result = await widget.api.request(
+        'GET',
+        '/public/sites',
+        auth: false,
+      );
+      if (!mounted) return;
+      setState(() {
+        sites = List<Map<String, dynamic>>.from(result['sites'] as List);
+        sitesError = null;
+      });
+    } catch (_) {
+      if (mounted)
+        setState(() => sitesError = 'No se pudieron cargar las sedes.');
+    }
+  }
+
+  Future<void> openDirections(Map<String, dynamic> site) async {
+    final uri = Uri.parse(
+      'https://www.google.com/maps/dir/?api=1&destination=${site['latitude']},${site['longitude']}',
+    );
+    var opened = false;
+    try {
+      opened = await launchUrl(uri, mode: LaunchMode.externalApplication);
+    } catch (_) {
+      /* El sistema puede rechazar el enlace. */
+    }
+    if (!opened && mounted) {
+      ScaffoldMessenger.of(context).showSnackBar(
+        const SnackBar(
+          content: Text('No se pudo abrir la aplicación de mapas.'),
+        ),
+      );
+    }
+  }
+
+  Future<void> showSite(
+    Map<String, dynamic> site,
+  ) => showModalBottomSheet<void>(
+    context: context,
+    showDragHandle: true,
+    builder: (sheetContext) {
+      final kind = SiteKind.of(site['institutionType'] as String?);
+      return SafeArea(
+        child: Padding(
+          padding: const EdgeInsets.fromLTRB(20, 0, 20, 16),
+          child: Column(
+            mainAxisSize: MainAxisSize.min,
+            crossAxisAlignment: CrossAxisAlignment.stretch,
+            children: [
+              ListTile(
+                contentPadding: EdgeInsets.zero,
+                leading: CircleAvatar(
+                  backgroundColor: kind.color,
+                  child: Icon(kind.icon, color: Colors.white),
+                ),
+                title: Text(
+                  site['name'] as String,
+                  style: const TextStyle(fontWeight: FontWeight.w800),
+                ),
+                subtitle: Text(
+                  [
+                    kind.label,
+                    site['address'],
+                    site['districtName'],
+                  ].whereType<String>().join(' · '),
+                ),
+              ),
+              if (kind.phone != null)
+                FilledButton.icon(
+                  style: FilledButton.styleFrom(
+                    backgroundColor: kind.color,
+                    minimumSize: const Size.fromHeight(52),
+                  ),
+                  onPressed: () {
+                    Navigator.pop(sheetContext);
+                    confirmAndCall(
+                      context,
+                      name: kind.label,
+                      phone: kind.phone!,
+                    );
+                  },
+                  icon: const Icon(Icons.call),
+                  label: Text('Emergencia: llamar al ${kind.phone}'),
+                )
+              else
+                const Text(
+                  'Ante una emergencia llama al 105 (Policía), 116 (Bomberos) o 106 (SAMU).',
+                ),
+              const SizedBox(height: 8),
+              OutlinedButton.icon(
+                style: OutlinedButton.styleFrom(
+                  minimumSize: const Size.fromHeight(48),
+                ),
+                onPressed: () {
+                  Navigator.pop(sheetContext);
+                  openDirections(site);
+                },
+                icon: const Icon(Icons.directions),
+                label: const Text('Cómo llegar'),
+              ),
+              const SizedBox(height: 8),
+              Text(
+                'Ubicación revisada con una fuente oficial. Confirma la dirección antes de acudir.',
+                style: Theme.of(sheetContext).textTheme.bodySmall,
+              ),
+            ],
+          ),
+        ),
+      );
+    },
+  );
+
+  List<Marker> siteMarkers() => [
+    for (final site in sites)
+      Marker(
+        point: LatLng(
+          (site['latitude'] as num).toDouble(),
+          (site['longitude'] as num).toDouble(),
+        ),
+        width: 48,
+        height: 48,
+        child: Builder(
+          builder: (_) {
+            final kind = SiteKind.of(site['institutionType'] as String?);
+            return Semantics(
+              button: true,
+              label: '${kind.label}: ${site['name']}',
+              child: Material(
+                key: Key('siteMarker-${site['id']}'),
+                color: kind.color,
+                shape: const CircleBorder(
+                  side: BorderSide(color: Colors.white, width: 2),
+                ),
+                elevation: 3,
+                child: InkWell(
+                  customBorder: const CircleBorder(),
+                  onTap: () => showSite(site),
+                  child: Icon(kind.icon, color: Colors.white, size: 20),
+                ),
+              ),
+            );
+          },
+        ),
+      ),
+  ];
+
   bool loading = true;
   bool catalogsLoaded = false;
   int generation = 0;
@@ -62,6 +288,7 @@ class _MapViewScreenState extends State<MapViewScreen> {
     super.initState();
     load();
     loadBoundaries();
+    loadSites();
     widget.favorites.load().catchError((Object _) {
       if (mounted) {
         setState(
@@ -215,7 +442,10 @@ class _MapViewScreenState extends State<MapViewScreen> {
       });
     } catch (issue) {
       if (mounted && current == generation) {
-        setState(() => error = 'No se pudo conectar con la PC. Revisa la conexión y pulsa Reintentar.');
+        setState(
+          () => error =
+              'No se pudo cargar el mapa. Revisa tu conexión a Internet y pulsa Reintentar.',
+        );
       }
     } finally {
       if (mounted && current == generation) setState(() => loading = false);
@@ -303,6 +533,12 @@ class _MapViewScreenState extends State<MapViewScreen> {
     await showModalBottomSheet<void>(
       context: context,
       isScrollControlled: true,
+      isDismissible: true,
+      enableDrag: true,
+      showDragHandle: true,
+      constraints: BoxConstraints(
+        maxHeight: MediaQuery.sizeOf(context).height * 0.75,
+      ),
       builder: (_) => PublicIncidentSheet(
         api: widget.api,
         id: selected!['id'] as String,
@@ -452,181 +688,267 @@ class _MapViewScreenState extends State<MapViewScreen> {
             constraints: BoxConstraints(
               maxHeight: constraints.maxHeight * 0.60,
             ),
-            child: SingleChildScrollView(physics: const AlwaysScrollableScrollPhysics(), child: ExpansionTile(
-              title: const Text('Filtrar reportes'),
-              subtitle: Text('${incidents.length} reportes · categoría, distrito y fechas'),
-              children: [filters()],
-            )),
+            child: SingleChildScrollView(
+              physics: const AlwaysScrollableScrollPhysics(),
+              child: ExpansionTile(
+                title: const Text('Filtrar reportes'),
+                subtitle: Text(
+                  '${incidents.length} reportes · categoría, distrito y fechas',
+                ),
+                children: [filters()],
+              ),
+            ),
           ),
           if (loading) const LinearProgressIndicator(),
-          if (districtError != null)
-            Padding(
-              padding: const EdgeInsets.symmetric(horizontal: 16),
-              child: Row(
-                children: [
-                  Expanded(child: Text(districtError!)),
-                  TextButton(
-                    onPressed: loadDistricts,
-                    child: const Text('Reintentar'),
-                  ),
-                ],
-              ),
-            ),
-          if (error != null)
-            Padding(
-              padding: const EdgeInsets.symmetric(horizontal: 16),
-              child: Row(
-                children: [
-                  Expanded(child: Text(error!)),
-                  TextButton(onPressed: load, child: const Text('Reintentar')),
-                ],
-              ),
-            ),
-          if (!loading && error == null && incidents.isEmpty)
-            const Padding(
-              padding: EdgeInsets.all(8),
-              child: Text('Sin incidentes para estos filtros.'),
-            ),
           Expanded(
-            child: FlutterMap(
-              mapController: mapController,
-              options: MapOptions(
-                initialCenter: const LatLng(-13.16, -74.22),
-                initialZoom: 12,
-                onMapReady: () {
-                  mapReady = true;
-                  fitDistrict();
-                },
-              ),
+            child: Stack(
               children: [
-                TileLayer(
-                  urlTemplate: AppConfig.tileUrl,
-                  userAgentPackageName: 'org.incidencias.mobile',
-                ),
-                PolygonLayer(polygons: districtPolygons()),
-                MarkerLayer(
-                  markers: groups.entries.map((entry) {
-                    final group = entry.value;
-                    final incident = group.first;
-                    final location = incident['location'] as Map;
-                    final label = group.length > 1
-                        ? '${group.length} incidentes. Elegir reporte'
-                        : '${publicCategory(incident['categoryId'] as int?, categories)}. ${incident['reference']}';
-                    return Marker(
-                      point: LatLng(
-                        (location['latitude'] as num).toDouble(),
-                        (location['longitude'] as num).toDouble(),
+                Positioned.fill(
+                  child: FlutterMap(
+                    mapController: mapController,
+                    options: MapOptions(
+                      onTap: (_, point) => describePoint(point),
+                      initialCenter: const LatLng(-13.16, -74.22),
+                      initialZoom: 12,
+                      onMapReady: () {
+                        mapReady = true;
+                        fitDistrict();
+                      },
+                    ),
+                    children: [
+                      TileLayer(
+                        urlTemplate: AppConfig.tileUrl,
+                        userAgentPackageName: 'org.incidencias.mobile',
                       ),
-                      width: 52,
-                      height: 52,
-                      child: Semantics(
-                        button: true,
-                        label: label,
-                        child: Tooltip(
-                          message: label,
-                          child: Material(
-                            color: AppColors.blue,
-                            shape: const CircleBorder(),
-                            child: InkWell(
-                              key: Key('mapMarker-${incident['id']}'),
-                              customBorder: const CircleBorder(),
-                              onTap: () => select(group),
-                              child: Stack(
-                                clipBehavior: Clip.none,
-                                children: [
-                                  Center(
-                                    child: Icon(
-                                      group.length > 1
-                                          ? Icons.layers_outlined
-                                          : categoryIcon(
-                                              codeFor(
-                                                incident['categoryId'] as int?,
+                      PolygonLayer(polygons: districtPolygons()),
+                      if (showSites) MarkerLayer(markers: siteMarkers()),
+                      MarkerLayer(
+                        markers: groups.entries.map((entry) {
+                          final group = entry.value;
+                          final incident = group.first;
+                          final location = incident['location'] as Map;
+                          final label = group.length > 1
+                              ? '${group.length} incidentes. Elegir reporte'
+                              : '${publicCategory(incident['categoryId'] as int?, categories)}. ${incident['reference']}';
+                          return Marker(
+                            point: LatLng(
+                              (location['latitude'] as num).toDouble(),
+                              (location['longitude'] as num).toDouble(),
+                            ),
+                            width: 52,
+                            height: 52,
+                            child: Semantics(
+                              button: true,
+                              label: label,
+                              child: Tooltip(
+                                message: label,
+                                child: Material(
+                                  color: AppColors.blue,
+                                  shape: const CircleBorder(),
+                                  child: InkWell(
+                                    key: Key('mapMarker-${incident['id']}'),
+                                    customBorder: const CircleBorder(),
+                                    onTap: () => select(group),
+                                    child: Stack(
+                                      clipBehavior: Clip.none,
+                                      children: [
+                                        Center(
+                                          child: Icon(
+                                            group.length > 1
+                                                ? Icons.layers_outlined
+                                                : categoryIcon(
+                                                    codeFor(
+                                                      incident['categoryId']
+                                                          as int?,
+                                                    ),
+                                                  ),
+                                            color: Colors.white,
+                                          ),
+                                        ),
+                                        if (group.length > 1)
+                                          Positioned(
+                                            right: -2,
+                                            top: -4,
+                                            child: Container(
+                                              padding:
+                                                  const EdgeInsets.symmetric(
+                                                    horizontal: 6,
+                                                    vertical: 2,
+                                                  ),
+                                              decoration: BoxDecoration(
+                                                color: AppColors.ink,
+                                                borderRadius:
+                                                    BorderRadius.circular(10),
+                                                border: Border.all(
+                                                  color: Colors.white,
+                                                  width: 2,
+                                                ),
+                                              ),
+                                              child: Text(
+                                                '${group.length}',
+                                                style: const TextStyle(
+                                                  color: Colors.white,
+                                                  fontWeight: FontWeight.w800,
+                                                  fontSize: 12,
+                                                ),
                                               ),
                                             ),
-                                      color: Colors.white,
+                                          ),
+                                      ],
                                     ),
                                   ),
-                                  if (group.length > 1)
-                                    Positioned(
-                                      right: -2,
-                                      top: -4,
-                                      child: Container(
-                                        padding: const EdgeInsets.symmetric(
-                                          horizontal: 6,
-                                          vertical: 2,
-                                        ),
-                                        decoration: BoxDecoration(
-                                          color: AppColors.ink,
-                                          borderRadius: BorderRadius.circular(
-                                            10,
-                                          ),
-                                          border: Border.all(
-                                            color: Colors.white,
-                                            width: 2,
-                                          ),
-                                        ),
-                                        child: Text(
-                                          '${group.length}',
-                                          style: const TextStyle(
-                                            color: Colors.white,
-                                            fontWeight: FontWeight.w800,
-                                            fontSize: 12,
-                                          ),
-                                        ),
-                                      ),
-                                    ),
-                                ],
+                                ),
                               ),
                             ),
+                          );
+                        }).toList(),
+                      ),
+                      if (selectedPoint != null)
+                        MarkerLayer(
+                          markers: [
+                            Marker(
+                              point: selectedPoint!,
+                              width: 44,
+                              height: 44,
+                              alignment: Alignment.topCenter,
+                              child: const ExcludeSemantics(
+                                child: Icon(
+                                  Icons.location_on,
+                                  color: AppColors.alerts,
+                                  size: 44,
+                                ),
+                              ),
+                            ),
+                          ],
+                        ),
+                      const RichAttributionWidget(
+                        attributions: [
+                          TextSourceAttribution('© OpenStreetMap contributors'),
+                        ],
+                      ),
+                    ],
+                  ),
+                ),
+                // Avisos de estado flotando arriba: no cambian el tamaño del mapa.
+                Positioned(
+                  top: 12,
+                  left: 12,
+                  right: 12,
+                  child: Column(
+                    children: [
+                      Align(
+                        alignment: Alignment.centerRight,
+                        child: Padding(
+                          padding: const EdgeInsets.only(bottom: 8),
+                          child: FilterChip(
+                            key: const Key('sitesToggle'),
+                            selected: showSites,
+                            showCheckmark: false,
+                            avatar: const Icon(Icons.local_police, size: 18),
+                            backgroundColor: Colors.white,
+                            selectedColor: const Color(0xFFE6F2EA),
+                            elevation: 3,
+                            label: Text(
+                              sites.isEmpty
+                                  ? 'Sedes de emergencia'
+                                  : 'Sedes de emergencia (${sites.length})',
+                            ),
+                            onSelected: (value) =>
+                                setState(() => showSites = value),
                           ),
                         ),
                       ),
-                    );
-                  }).toList(),
+                      if (sitesError != null)
+                        _MapNotice(message: sitesError!, onRetry: loadSites),
+                      if (districtError != null)
+                        _MapNotice(
+                          message: districtError!,
+                          onRetry: loadDistricts,
+                        ),
+                      if (error != null)
+                        _MapNotice(message: error!, onRetry: load),
+                      if (!loading && error == null && incidents.isEmpty)
+                        const _MapNotice(
+                          message: 'Sin incidentes para estos filtros.',
+                        ),
+                    ],
+                  ),
                 ),
-                const RichAttributionWidget(
-                  attributions: [
-                    TextSourceAttribution('© OpenStreetMap contributors'),
-                  ],
+                // Lugar elegido o una pista breve, siempre dentro del mapa.
+                Positioned(
+                  left: 12,
+                  right: 12,
+                  bottom: 28,
+                  child: selectedPlace == null
+                      ? const Center(
+                          child: _MapNotice(
+                            icon: Icons.touch_app_outlined,
+                            message: 'Toca el mapa para ver el distrito',
+                          ),
+                        )
+                      : Material(
+                          color: Colors.white,
+                          elevation: 6,
+                          shadowColor: Colors.black26,
+                          borderRadius: BorderRadius.circular(16),
+                          child: ListTile(
+                            leading: const Icon(
+                              Icons.location_on,
+                              color: AppColors.alerts,
+                            ),
+                            title: const Text(
+                              'Lugar seleccionado',
+                              style: TextStyle(fontWeight: FontWeight.w800),
+                            ),
+                            subtitle: Text(selectedPlace!),
+                            trailing: IconButton(
+                              tooltip: 'Cerrar',
+                              icon: const Icon(Icons.close),
+                              onPressed: clearPlace,
+                            ),
+                          ),
+                        ),
                 ),
               ],
-            ),
-          ),
-          ConstrainedBox(
-            constraints: BoxConstraints(
-              maxHeight: constraints.maxHeight * 0.15,
-            ),
-            child: SingleChildScrollView(
-              child: Padding(
-                padding: const EdgeInsets.all(8),
-                child: Wrap(
-                  spacing: 12,
-                  runSpacing: 8,
-                  children: [
-                    const Text('Ubicaciones aproximadas'),
-                    for (final category in categories.where(
-                      (item) => incidents.any(
-                        (incident) => incident['categoryId'] == item['id'],
-                      ),
-                    ))
-                      Row(
-                        mainAxisSize: MainAxisSize.min,
-                        children: [
-                          Icon(
-                            categoryIcon(category['code'] as String?),
-                            size: 20,
-                          ),
-                          const SizedBox(width: 4),
-                          Flexible(child: Text(category['name'] as String)),
-                        ],
-                      ),
-                  ],
-                ),
-              ),
             ),
           ),
         ],
       ),
     );
   }
+}
+
+/// Aviso compacto que flota sobre el mapa.
+class _MapNotice extends StatelessWidget {
+  const _MapNotice({
+    required this.message,
+    this.onRetry,
+    this.icon = Icons.info_outline,
+  });
+  final String message;
+  final VoidCallback? onRetry;
+  final IconData icon;
+  @override
+  Widget build(BuildContext context) => Padding(
+    padding: const EdgeInsets.only(bottom: 8),
+    child: Material(
+      color: Colors.white,
+      elevation: 4,
+      shadowColor: Colors.black26,
+      borderRadius: BorderRadius.circular(24),
+      child: Padding(
+        padding: const EdgeInsets.symmetric(horizontal: 14, vertical: 6),
+        child: Row(
+          mainAxisSize: MainAxisSize.min,
+          children: [
+            Icon(icon, size: 18, color: AppColors.blue),
+            const SizedBox(width: 8),
+            Flexible(child: Text(message)),
+            if (onRetry != null)
+              TextButton(onPressed: onRetry, child: const Text('Reintentar')),
+          ],
+        ),
+      ),
+    ),
+  );
 }

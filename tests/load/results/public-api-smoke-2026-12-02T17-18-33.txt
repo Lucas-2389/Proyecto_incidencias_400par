@@ -1,0 +1,24 @@
+Prueba: public-api · perfil: smoke
+Solicitudes: 300 (9.9/s)
+Errores HTTP: 0.00 %
+Checks correctos: 100.00 %
+Latencia: media 1.6 ms · p(90) 2.8 ms · p(95) 3.3 ms · máx 12.5 ms
+Usuarios virtuales máximos: 4
+
+Latencia p(95) por endpoint:
+  public_alerts: 3.7 ms
+  districts: 3.4 ms
+  health: 2.5 ms
+  public_incidents: 2.3 ms
+  public_directory: 3.9 ms
+
+Umbrales:
+  OK    http_req_duration{endpoint:districts} p(95)<800
+  OK    http_req_duration{endpoint:health} p(95)<800
+  OK    http_req_duration p(95)<800
+  OK    http_req_duration p(99)<1500
+  OK    http_req_failed rate<0.01
+  OK    http_req_duration{endpoint:public_incidents} p(95)<1000
+  OK    http_req_duration{endpoint:public_directory} p(95)<800
+  OK    checks rate>0.99
+  OK    http_req_duration{endpoint:public_alerts} p(95)<800

@@ -1,6 +1,6 @@
 const { randomUUID } = require('node:crypto');
 const { HttpError } = require('../http/errors');
-const { requireObject, requireText } = require('../http/validation');
+const { requireObject, requireText, requireInteger } = require('../http/validation');
 const { hasInstitutionScope } = require('../auth/authorization');
 const { sendBestEffort } = require('../notifications/sender');
 const { assignmentNext, assignmentStages, aggregateStatus } = require('./stages');
@@ -51,6 +51,51 @@ async function verifyIncident(pool, incidentId, actor, body, correlationId) {
       { verificationStatus, priority: priority || incident.priority, reason });
     await connection.commit();
     return { id: incidentId, verificationStatus, priority: priority || incident.priority };
+  } catch (error) { await connection.rollback(); throw error; }
+  finally { connection.release(); }
+}
+
+const triageFields = { isConscious: 'is_conscious', isBreathing: 'is_breathing', hasBleeding: 'has_bleeding' };
+
+// El operador completa por teléfono lo que el ciudadano no supo responder en la app.
+async function updateTriage(pool, incidentId, actor, body, correlationId) {
+  const input = requireObject(body);
+  const reason = requireText(input.reason, 'reason', { max: 1000 });
+  const changes = {};
+  for (const field of Object.keys(triageFields)) {
+    if (input[field] === undefined) continue;
+    if (input[field] !== null && typeof input[field] !== 'boolean') throw new HttpError(422, 'VALIDATION_ERROR', `Campo inválido: ${field}`);
+    changes[field] = input[field];
+  }
+  if (input.affectedPeople !== undefined) {
+    changes.affectedPeople = input.affectedPeople === null ? null : requireInteger(input.affectedPeople, 'affectedPeople', { max: 100000 });
+  }
+  if (!Object.keys(changes).length) throw new HttpError(422, 'VALIDATION_ERROR', 'Sin datos de triaje');
+  const connection = await pool.getConnection();
+  try {
+    await connection.beginTransaction();
+    const [[incident]] = await connection.execute(
+      `SELECT status, is_conscious AS isConscious, is_breathing AS isBreathing, has_bleeding AS hasBleeding,
+       affected_people AS affectedPeople FROM incidents WHERE id = ? FOR UPDATE`, [incidentId]);
+    if (!incident) throw new HttpError(404, 'NOT_FOUND', 'Reporte no encontrado');
+    if (incident.status === 'closed') throw new HttpError(409, 'CONFLICT', 'Reporte cerrado');
+    const before = {
+      isConscious: incident.isConscious === null ? null : Boolean(incident.isConscious),
+      isBreathing: incident.isBreathing === null ? null : Boolean(incident.isBreathing),
+      hasBleeding: incident.hasBleeding === null ? null : Boolean(incident.hasBleeding),
+      affectedPeople: incident.affectedPeople,
+    };
+    const after = { ...before, ...changes };
+    await connection.execute(
+      'UPDATE incidents SET is_conscious = ?, is_breathing = ?, has_bleeding = ?, affected_people = ? WHERE id = ?',
+      [after.isConscious, after.isBreathing, after.hasBleeding, after.affectedPeople, incidentId]);
+    await connection.execute(
+      // El detalle completo queda en auditoría; el historial solo guarda el motivo (sus valores son VARCHAR(60)).
+      'INSERT INTO incident_history (incident_id, actor_user_id, event_type, note) VALUES (?, ?, ?, ?)',
+      [incidentId, actor.user.id, 'triage.updated', reason]);
+    await recordAudit(connection, actor.user.id, correlationId, 'incident.triage', incidentId, before, { ...after, reason });
+    await connection.commit();
+    return { id: incidentId, ...after };
   } catch (error) { await connection.rollback(); throw error; }
   finally { connection.release(); }
 }
@@ -132,4 +177,4 @@ async function advanceIncident(pool, incidentId, actor, body, correlationId, not
   finally { connection.release(); }
 }
 
-module.exports = { verifyIncident, advanceIncident, assignmentNext, assignmentStages };
+module.exports = { verifyIncident, updateTriage, advanceIncident, assignmentNext, assignmentStages };

@@ -1,6 +1,6 @@
 import 'package:flutter/material.dart';
 import '../core/api.dart';
-import 'common.dart';
+import '../widgets/common.dart';
 
 class ProfileScreen extends StatefulWidget {
   const ProfileScreen({super.key, required this.api});
@@ -46,7 +46,11 @@ class _ProfileScreenState extends State<ProfileScreen> {
       password.clear();
     } catch (issue) {
       if (mounted) {
-        setState(() => error = issue.toString());
+        setState(
+          () => error = register && issue is ApiException && issue.status == 409
+              ? 'No se pudo crear la cuenta con ese correo. Si ya te registraste antes, toca «Ya tengo cuenta» e inicia sesión; si no, usa otro correo.'
+              : issue.toString(),
+        );
       }
     } finally {
       if (mounted) {
@@ -452,7 +456,7 @@ class _AccountPasswordFieldState extends State<AccountPasswordField> {
     enableSuggestions: false,
     decoration: InputDecoration(
       labelText: widget.label,
-      helperText: widget.isNew ? 'Entre 12 y 128 caracteres' : null,
+      helperText: widget.isNew ? 'Entre 8 y 128 caracteres' : null,
       suffixIcon: IconButton(
         tooltip: obscured
             ? 'Mostrar ${widget.label.toLowerCase()}'
@@ -469,8 +473,8 @@ class _AccountPasswordFieldState extends State<AccountPasswordField> {
           if (value == null || value.isEmpty) {
             return 'Escribe tu contraseña';
           }
-          if (widget.isNew && (value.length < 12 || value.length > 128)) {
-            return 'Usa entre 12 y 128 caracteres';
+          if (widget.isNew && (value.length < 8 || value.length > 128)) {
+            return 'Usa entre 8 y 128 caracteres';
           }
           return null;
         },

@@ -43,7 +43,7 @@ La primera página entrega las cabeceras `X-Audit-Snapshot` y `X-Has-More`, expu
 
 `RUN_MYSQL_INTEGRATION=1 node --test test/admin-clarity.test.js` recorre los cinco distritos con reportes móviles y telefónicos, mapas, métricas, usuarios y contactos. Comprueba una posición pública aproximada que cruza un límite real, filtrado antes de 200 resultados, páginas de auditoría, ámbitos cruzados y reversión ante fallo de auditoría.
 
-Este paquete inicia el backend Node.js + Express. Implementa las rutas técnicas y funcionales del piloto descritas en [OpenAPI](../../packages/contracts/openapi.yaml). El diseño vigente está en el [SDD](../../docs/01-entrega/SDD.md) y el procedimiento del servicio publicado en [operación Render](../../docs/02-guias/OPERACION_RENDER.md). El plan V1 original se conserva únicamente como antecedente histórico.
+Este paquete inicia el backend Node.js + Express. Implementa las rutas técnicas y funcionales del piloto descritas en [OpenAPI](../../packages/contracts/openapi.yaml). El diseño vigente está en el [SDD](../../docs/02-diseno/SDD.md) y el procedimiento del servicio publicado en [operación Render](../../docs/05-despliegue/OPERACION_RENDER.md). El plan V1 original se conserva únicamente como antecedente histórico.
 
 ## Configuración de la API
 
@@ -159,7 +159,7 @@ Remove-Variable secret
 
 Si el archivo ya contiene `JWT_SECRET`, **reemplazar** su valor; no agregar una segunda definición. Configurar `DEV_MAILBOX_DIR=.local/mailbox` para recuperación durante desarrollo. El buzón guarda el token en archivos JSON locales de acceso restringido; no copiar esos archivos a Git ni a registros. En un despliegue real se sustituirá este transporte de desarrollo por un servicio de correo autorizado.
 
-Tras aplicar migraciones y seeds explícitos a la base seleccionada, la API expone `POST /api/v1/auth/register`, `/login`, `/refresh`, `/logout`, `/password-reset/request` y `/password-reset/confirm`. El registro exige nombre, correo, contraseña de 12 a 128 caracteres y `acceptedTerms: true`. Login devuelve JWT de acceso de 15 minutos y refresh opaco de 30 días. El refresh rota y revoca el token anterior. La solicitud de recuperación devuelve el mismo HTTP 202 para correos existentes o desconocidos; el token de recuperación dura 30 minutos y solo sirve una vez. Login y solicitud de recuperación devuelven HTTP 429 al superar sus límites por dirección y correo. Los errores no incluyen contraseñas ni tokens.
+Tras aplicar migraciones y seeds explícitos a la base seleccionada, la API expone `POST /api/v1/auth/register`, `/login`, `/refresh`, `/logout`, `/password-reset/request` y `/password-reset/confirm`. El registro exige nombre, correo, contraseña de 8 a 128 caracteres y `acceptedTerms: true`. Login devuelve JWT de acceso de 15 minutos y refresh opaco de 30 días. El refresh rota y revoca el token anterior. La solicitud de recuperación devuelve el mismo HTTP 202 para correos existentes o desconocidos; el token de recuperación dura 30 minutos y solo sirve una vez. Login y solicitud de recuperación devuelven HTTP 429 al superar sus límites por dirección y correo. Los errores no incluyen contraseñas ni tokens.
 
 Las cuentas `@demo.invalid` se crean **solo** mediante `db:seed:demo:test` o `db:seed:demo:app`, con la contraseña local `DEMO_PASSWORD` de la primera ejecución. No hay una contraseña DEMO en el repositorio. El seed es idempotente y una repetición no restablece contraseñas. Para comprobar autenticación sin tocar la base operativa, usar `incidencias_full_test` migrada y sembrada:
 
@@ -181,7 +181,7 @@ $env:DB_TEST_NAME = 'incidencias_full_test'
 npm --prefix apps/api run db:migrate:test
 npm --prefix apps/api run db:migrate:test # Debe aplicar 0 migraciones en la segunda ejecución.
 npm --prefix apps/api run db:seed:reference:test
-$demoSecret = Read-Host 'Clave local para usuarios DEMO (mínimo 12 caracteres)' -AsSecureString
+$demoSecret = Read-Host 'Clave local para usuarios DEMO (mínimo 8 caracteres)' -AsSecureString
 $env:DEMO_PASSWORD = ConvertFrom-SecureString $demoSecret -AsPlainText
 Remove-Variable demoSecret
 npm --prefix apps/api run db:seed:demo:test

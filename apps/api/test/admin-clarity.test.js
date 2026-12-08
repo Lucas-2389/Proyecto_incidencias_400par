@@ -12,6 +12,13 @@ const integration = process.env.RUN_MYSQL_INTEGRATION === '1' ? test : test.skip
 
 integration('cinco distritos conectan registro, mapas, métricas, cuentas, contactos e historial', async () => {
   const pool = mysql.createPool({ ...loadTestDatabaseConfig(), connectionLimit: 5 });
+  pool.on('connection', (connection) => connection.query("SET time_zone = '+00:00'"));
+  const clearPageFixtures = async () => {
+    await pool.execute(`DELETE l FROM incident_locations l JOIN incidents i ON i.id = l.incident_id
+      WHERE i.reference LIKE 'PAGE-%' AND i.description = 'Otro distrito'`);
+    await pool.execute("DELETE FROM incidents WHERE reference LIKE 'PAGE-%' AND description = 'Otro distrito'");
+  };
+  await clearPageFixtures();
   const authConfig = { jwtSecret: 'clarity-test-secret-longer-than-thirty-two-characters' };
   const password = 'clarity-test-password-only';
   let failAudit = false;
@@ -41,6 +48,9 @@ integration('cinco distritos conectan registro, mapas, métricas, cuentas, conta
     const [[superRole]] = await pool.execute("SELECT id FROM roles WHERE code = 'SuperAdministrador'");
     await pool.execute('INSERT INTO user_roles (user_id, role_id) VALUES (?, ?)', [superUser.id, superRole.id]);
     const superToken = (await login(pool, authConfig, { email: superEmail, password })).accessToken;
+    const citizenEmail = `citizen-${randomUUID()}@example.invalid`;
+    await registerCitizen(pool, { name: 'Ciudadano de prueba', email: citizenEmail, password, acceptedTerms: true });
+    const citizenToken = (await login(pool, authConfig, { email: citizenEmail, password })).accessToken;
     const request = (route, { token = superToken, method = 'GET', body } = {}) => fetch(`${base}${route}`, {
       method, headers: { ...(token ? { authorization: `Bearer ${token}` } : {}),
         ...(body ? { 'content-type': 'application/json', 'Idempotency-Key': randomUUID() } : {}) },
@@ -53,8 +63,10 @@ integration('cinco distritos conectan registro, mapas, métricas, cuentas, conta
       return result;
     }
     const institution = await create('/admin/institutions', { name: `Organización ${randomUUID()}`, type: 'municipalidad' });
+    let institutionAdminToken;
     const [category] = await pool.execute("INSERT INTO incident_categories (code, name, family) VALUES (?, 'Categoría territorial de prueba', 'security')", [`clarity_${randomUUID().slice(0, 8)}`]);
     const categoryId = category.insertId;
+    await pool.execute("INSERT INTO routing_rules (category_id, institution_type, reason) VALUES (?, 'municipalidad', 'Cobertura temporal de prueba')", [categoryId]);
     const districts = await (await request('/territory/districts?scope=ayacucho-metropolitan', { token: null })).json();
     assert.equal(districts.length, 5);
     const cases = [];
@@ -64,20 +76,30 @@ integration('cinco distritos conectan registro, mapas, métricas, cuentas, conta
       const site = await create('/admin/sites', { institutionId: institution.id, districtId: district.id, name: `Sede ${district.name}`, location: point });
       assert.equal(site.districtId, district.id);
       assert.equal(site.territoryStatus, 'resolved');
+      await pool.execute(`INSERT INTO site_coverage_zones (site_id, name, area)
+        SELECT ?, ?, area FROM district_boundaries WHERE district_id = ?`,
+      [site.id, `Cobertura de prueba ${district.name}`, district.id]);
+      if (!institutionAdminToken) {
+        const adminEmail = `institution-admin-${randomUUID()}@example.invalid`;
+        const admin = await create('/admin/users', { name: 'Administradora institucional', email: adminEmail, password,
+          role: 'AdministradorInstitucional', institutionId: institution.id, siteId: site.id });
+        institutionAdminToken = (await login(pool, authConfig, { email: adminEmail, password })).accessToken;
+        await pool.execute('UPDATE institution_memberships SET site_id = NULL WHERE user_id = ?', [admin.id]);
+      }
       const email = `operator-${randomUUID()}@example.invalid`;
       const operator = await create('/admin/users', { name: `Operador ${district.name}`, email, password,
-        role: 'Operador', institutionId: institution.id, siteId: site.id });
+        role: 'Operador', institutionId: institution.id, siteId: site.id }, institutionAdminToken);
       const operatorToken = (await login(pool, authConfig, { email, password })).accessToken;
       const phone = await create('/ops/incidents/phone', { institutionId: institution.id, siteId: site.id, categoryId,
-        description: `Reporte telefónico ${district.name}`, location: point });
-      const mobile = await create('/incidents', { categoryId, description: `Reporte móvil ${district.name}`, location: point });
+        description: `Reporte telefónico ${district.name}`, location: point }, operatorToken);
+      const mobile = await create('/incidents', { categoryId, description: `Reporte móvil ${district.name}`, location: point }, citizenToken);
       for (const incident of [phone, mobile]) {
         const [[stored]] = await pool.execute('SELECT district_id, territory_status FROM incident_locations WHERE incident_id = ?', [incident.id]);
         assert.equal(stored.district_id, district.id);
         assert.equal(stored.territory_status, 'resolved');
       }
       await create(`/ops/incidents/${phone.id}/assignments`, { institutionId: institution.id, siteId: site.id,
-        operatorUserId: operator.id, reason: 'Derivación territorial de prueba' });
+        operatorUserId: operator.id, reason: 'Derivación territorial de prueba' }, institutionAdminToken);
       const contact = await create('/admin/directory', { name: `Contacto ${district.name}`, phone: '066123456',
         scope: 'local', institutionId: institution.id, siteId: site.id, districtId: district.id });
       cases.push({ district, site, phone, mobile, operator, operatorToken, contact, point });
@@ -95,14 +117,15 @@ integration('cinco distritos conectan registro, mapas, métricas, cuentas, conta
       assert.deepEqual(publicMap.incidents.map((incident) => incident.id).sort(), [item.phone.id, item.mobile.id].sort());
       assert.ok(publicMap.incidents.every((incident) => incident.location.approximate));
       const operatorMap = await (await request(`/ops/map?${filter}`, { token: item.operatorToken })).json();
-      assert.deepEqual(operatorMap.incidents.map((incident) => incident.id), [item.phone.id]);
+      assert.deepEqual(operatorMap.incidents.map((incident) => incident.id).sort(), [item.phone.id, item.mobile.id].sort());
       const contacts = await (await request(`/public/directory?districtId=${item.district.id}`, { token: null })).json();
       assert.ok(contacts.some((contact) => contact.id === item.contact.id && contact.siteName === item.site.name));
       assert.ok(!contacts.some((contact) => cases.some((other) => other.district.id !== item.district.id && other.contact.id === contact.id)));
     }
 
-    await create(`/ops/incidents/${cases[0].mobile.id}/assignments`, { institutionId: institution.id, siteId: cases[0].site.id, reason: 'Primera atención visible' });
-    await create(`/ops/incidents/${cases[0].mobile.id}/assignments`, { institutionId: institution.id, siteId: cases[1].site.id, reason: 'Atención concurrente visible' });
+    await create(`/ops/incidents/${cases[0].mobile.id}/assignments`, { institutionId: institution.id, siteId: cases[0].site.id, reason: 'Primera atención visible' }, institutionAdminToken);
+    assert.equal((await request(`/ops/incidents/${cases[0].mobile.id}/assignments`, { method: 'POST', token: institutionAdminToken,
+      body: { institutionId: institution.id, siteId: cases[1].site.id, reason: 'Intento en otro distrito' } })).status, 403);
     const averageStats = await (await request(`/ops/stats?${range}&districtId=${cases[0].district.id}`)).json();
     const [[average]] = await pool.execute(`SELECT AVG(TIMESTAMPDIFF(SECOND, i.created_at, a.assigned_at) / 60) AS minutes
       FROM institution_assignments a JOIN incidents i ON i.id = a.incident_id WHERE i.id IN (?, ?)`, [cases[0].phone.id, cases[0].mobile.id]);
@@ -131,6 +154,7 @@ integration('cinco distritos conectan registro, mapas, métricas, cuentas, conta
     assert.ok(borderList.incidents.some((incident) => incident.id === borderReport.id));
 
     // More than one unfiltered page must not hide the selected district.
+    assert.notEqual(cases[0].district.id, cases[1].district.id);
     for (let index = 0; index < 201; index += 1) {
       const id = randomUUID();
       await pool.execute("INSERT INTO incidents (id, reference, category_id, source, description, occurred_at, created_at) VALUES (?, ?, ?, 'PHONE', 'Otro distrito', UTC_TIMESTAMP(3), DATE_ADD(UTC_TIMESTAMP(3), INTERVAL 1 MINUTE))", [id, `PAGE-${id.slice(0, 24)}`, categoryId]);
@@ -152,7 +176,8 @@ integration('cinco distritos conectan registro, mapas, métricas, cuentas, conta
     const [[operatorRole]] = await pool.execute("SELECT id FROM roles WHERE code = 'Operador'");
     await pool.execute('INSERT INTO institution_memberships (user_id, institution_id, site_id, role_id) VALUES (?, ?, ?, ?)', [cases[0].operator.id, institution.id, cases[1].site.id, operatorRole.id]);
     assert.equal((await request(`/admin/users/${cases[0].operator.id}`, { method: 'PATCH', token: adminToken, body: { status: 'inactive' } })).status, 403);
-    assert.equal((await request(`/admin/users/${cases[0].operator.id}`, { method: 'PATCH', body: { name: 'Nombre actualizado' } })).status, 200);
+    assert.equal((await request(`/admin/users/${cases[0].operator.id}`, { method: 'PATCH', token: institutionAdminToken,
+      body: { name: 'Nombre actualizado' } })).status, 200);
 
     const contact = cases[0].contact;
     await request(`/admin/directory/${contact.id}`, { method: 'PATCH', body: { phone: '066654321' } });
@@ -180,7 +205,7 @@ integration('cinco distritos conectan registro, mapas, métricas, cuentas, conta
 
     failAudit = true;
     const failedEmail = `failed-${randomUUID()}@example.invalid`;
-    assert.equal((await request('/admin/users', { method: 'POST', body: { name: 'Fallo', email: failedEmail, password,
+    assert.equal((await request('/admin/users', { method: 'POST', token: institutionAdminToken, body: { name: 'Fallo', email: failedEmail, password,
       role: 'Operador', institutionId: institution.id, siteId: cases[0].site.id } })).status, 500);
     const [[failedUser]] = await pool.execute('SELECT COUNT(*) AS total FROM users WHERE email = ?', [failedEmail]);
     assert.equal(failedUser.total, 0);
@@ -191,11 +216,13 @@ integration('cinco distritos conectan registro, mapas, métricas, cuentas, conta
     const [[retainedSite]] = await pool.execute('SELECT name FROM sites WHERE id = ?', [cases[0].site.id]);
     assert.equal(retainedSite.name, cases[0].site.name);
     failAudit = false;
-    assert.equal((await request(`/admin/users/${cases[1].operator.id}`, { method: 'PATCH', body: { status: 'inactive' } })).status, 200);
+    assert.equal((await request(`/admin/users/${cases[1].operator.id}`, { method: 'PATCH', token: institutionAdminToken,
+      body: { status: 'inactive' } })).status, 200);
     assert.equal((await request('/ops/incidents', { token: cases[1].operatorToken })).status, 401);
     assert.equal((await request(`/admin/directory/${contact.id}`, { method: 'DELETE' })).status, 204);
     assert.ok(!(await (await request(`/public/directory?districtId=${cases[0].district.id}`, { token: null })).json()).some((entry) => entry.id === contact.id));
   } finally {
+    await clearPageFixtures();
     await new Promise((resolve) => server.close(resolve));
     if (loaded && !loaded.unchanged) await loadMetropolitanTerritory(pool, { rollback: true });
     await pool.end();

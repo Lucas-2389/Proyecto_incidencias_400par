@@ -34,3 +34,4 @@ apps/api/certs/
 *credentials*.json
 *service-account*.json
 android/local.properties
+tests/load/results/*.json

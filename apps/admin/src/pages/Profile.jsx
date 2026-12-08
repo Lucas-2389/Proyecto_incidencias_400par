@@ -1,15 +1,16 @@
+import { Button } from '@/components/ui/button';
 import { useEffect, useRef, useState } from 'react';
 import { useLocation, useNavigate } from 'react-router-dom';
-import { useSession } from '../session';
-import { roleLabels } from '../AccountMenu';
-import { ErrorBoundaryContent, Field, Notice, Panel } from '../ui';
+import { useSession } from '../lib/session';
+import { roleLabels } from '../components/layout/AccountMenu';
+import { ErrorBoundaryContent, Field, Notice, Panel } from '../components/shared/ui';
 
 function PasswordField({ id, label, value, onChange, error, autoComplete }) {
   const [visible, setVisible] = useState(false);
   return <div className="password-field">
     <Field label={label}><input id={id} type={visible ? 'text' : 'password'} autoComplete={autoComplete} required value={value}
       onChange={onChange} aria-invalid={Boolean(error)} aria-describedby={error ? `${id}-error` : undefined} /></Field>
-    <button type="button" className="text-button" aria-label={`${visible ? 'Ocultar' : 'Mostrar'} ${label.toLocaleLowerCase('es')}`} aria-pressed={visible} onClick={() => setVisible(!visible)}>{visible ? 'Ocultar' : 'Mostrar'}</button>
+    <Button type="button" variant="ghost" size="sm" aria-label={`${visible ? 'Ocultar' : 'Mostrar'} ${label.toLocaleLowerCase('es')}`} aria-pressed={visible} onClick={() => setVisible(!visible)}>{visible ? 'Ocultar' : 'Mostrar'}</Button>
     {error && <span id={`${id}-error`} className="field-error">{error}</span>}
   </div>;
 }
@@ -99,7 +100,7 @@ export default function Profile() {
     if (changePending.current) return;
     const errors = {};
     if (!currentPassword) errors.current = 'Escribe tu contraseña actual.';
-    if (newPassword.length < 12 || newPassword.length > 128) errors.new = 'Usa entre 12 y 128 caracteres.';
+    if (newPassword.length < 8 || newPassword.length > 128) errors.new = 'Usa entre 8 y 128 caracteres.';
     if (newPassword !== confirmation) errors.confirmation = 'Las contraseñas no coinciden.';
     setPasswordErrors(errors);
     setPasswordError('');
@@ -126,7 +127,7 @@ export default function Profile() {
     }
   }
   return <div className="page-stack profile-page">
-    <div className="page-intro"><span className="eyebrow">Cuenta institucional</span><h1>Mi perfil</h1><p>Gestiona tus datos personales y la seguridad de tu cuenta.</p></div>
+    <div className="page-intro"><span className="eyebrow">Cuenta institucional</span><h1>Mi perfil</h1></div>
     <ErrorBoundaryContent loading={loading} error={readError}>
       {profile && <>
         <div className="profile-grid">
@@ -137,7 +138,7 @@ export default function Profile() {
               <Field label="Teléfono (opcional)"><input type="tel" autoComplete="tel" maxLength={20} value={phone} onChange={(event) => { setPhone(event.target.value); setSaved(false); }} disabled={saving} aria-describedby={saveError ? 'profile-save-error' : undefined} /></Field>
               <div id="profile-save-error"><Notice kind="error">{saveError}</Notice></div>
               <Notice kind="success">{saved ? 'Datos personales guardados.' : ''}</Notice>
-              <button className="button primary" disabled={saving}>{saving ? 'Guardando…' : 'Guardar datos'}</button>
+              <Button size="lg" disabled={saving}>{saving ? 'Guardando…' : 'Guardar datos'}</Button>
             </form>
           </Panel>
           <Panel title="Información institucional">
@@ -149,7 +150,7 @@ export default function Profile() {
         </div>
         <section id="seguridad" ref={security} tabIndex={-1} className="profile-security" aria-label="Seguridad">
           <Panel title="Seguridad">
-            <h3>Cambiar contraseña</h3><p>Usa entre 12 y 128 caracteres. Al confirmar el cambio, deberás iniciar sesión nuevamente en tus dispositivos.</p>
+            <h3>Cambiar contraseña</h3><p>Usa entre 8 y 128 caracteres. Al confirmar el cambio, deberás iniciar sesión nuevamente en tus dispositivos.</p>
             <form className="stack" onSubmit={changePassword} noValidate>
               <fieldset className="password-fields" disabled={changing}>
                 <PasswordField id="current-password" label="Contraseña actual" autoComplete="current-password" value={currentPassword} onChange={(event) => setCurrentPassword(event.target.value)} error={passwordErrors.current} />
@@ -157,13 +158,13 @@ export default function Profile() {
                 <PasswordField id="confirm-password" label="Confirmar nueva contraseña" autoComplete="new-password" value={confirmation} onChange={(event) => setConfirmation(event.target.value)} error={passwordErrors.confirmation} />
               </fieldset>
               <Notice kind="error">{passwordError}</Notice>
-              <div className="profile-actions"><button className="button primary" disabled={changing || uncertain}>{changing ? 'Actualizando…' : 'Cambiar contraseña'}</button>{uncertain && <button className="button ghost" type="button" onClick={signOut}>Volver al ingreso</button>}</div>
+              <div className="profile-actions"><Button size="lg" disabled={changing || uncertain}>{changing ? 'Actualizando…' : 'Cambiar contraseña'}</Button>{uncertain && <Button variant="secondary" size="lg" type="button" onClick={signOut}>Volver al ingreso</Button>}</div>
             </form>
           </Panel>
         </section>
-        <div className="profile-actions"><button className="button ghost" onClick={signOut}>Cerrar sesión</button></div>
+        <div className="profile-actions"><Button variant="secondary" size="lg" onClick={signOut}>Cerrar sesión</Button></div>
       </>}
     </ErrorBoundaryContent>
-    {readError && <button className="button ghost" onClick={load}>Reintentar lectura</button>}
+    {readError && <Button variant="secondary" size="lg" onClick={load}>Reintentar lectura</Button>}
   </div>;
 }

@@ -19,6 +19,8 @@ function createConnectionOptions(databaseConfig) {
     database: databaseConfig.database,
     user: databaseConfig.user,
     password: databaseConfig.password,
+    // Sessions use UTC; mysql2 must also decode/encode temporal values as UTC.
+    timezone: 'Z',
     connectTimeout: databaseConfig.ssl ? 15000 : 3000,
     ...(ssl ? { ssl } : {}),
   };
@@ -26,12 +28,20 @@ function createConnectionOptions(databaseConfig) {
 
 function getPool(databaseConfig, createPool = mysql.createPool) {
   if (!pool) {
-    pool = createPool({
+    const createdPool = createPool({
       ...createConnectionOptions(databaseConfig),
-      connectionLimit: 10,
+      connectionLimit: databaseConfig.connectionLimit ?? 10,
       waitForConnections: true,
-      queueLimit: 50,
+      queueLimit: Math.max(50, (databaseConfig.connectionLimit ?? 10) * 5),
     });
+    if (typeof createdPool.on === 'function') {
+      createdPool.on('connection', (connection) => {
+        connection.query("SET time_zone = '+00:00'", (error) => {
+          if (error) connection.destroy();
+        });
+      });
+    }
+    pool = createdPool;
   }
   return pool;
 }

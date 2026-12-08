@@ -1,5 +1,6 @@
 const express = require('express');
 const { HttpError } = require('../http/errors');
+const { createTtlCache, sendCached } = require('../http/public-cache');
 
 function parseId(value, name) {
   if (value === undefined) return null;
@@ -56,6 +57,8 @@ function validateScope(value) {
 async function canonicalDistrictId(pool, value) {
   const districtId = parseId(value, 'districtId');
   if (districtId === null) return null;
+  const [[district]] = await pool.execute('SELECT id FROM districts WHERE id = ?', [districtId]);
+  if (district) return district.id;
   const [[alias]] = await pool.execute('SELECT district_id AS districtId FROM district_aliases WHERE legacy_id = ?', [districtId]);
   return alias?.districtId ?? districtId;
 }
@@ -67,6 +70,8 @@ async function lockTerritory(connection) {
 
 function createTerritoryRouter(pool) {
   const router = express.Router();
+  // La cartografía solo cambia al cargar una nueva versión con los scripts: 10 minutos de caché.
+  const cache = createTtlCache({ ttlMs: 600_000 });
   router.get('/ayacucho/reference-boundaries', (_req, res) => {
     res.set('Cache-Control', 'public, max-age=3600');
     res.sendFile(require('node:path').join(__dirname, '../../data/ayacucho-reference.geojson'), {
@@ -81,6 +86,7 @@ function createTerritoryRouter(pool) {
   router.get('/districts', async (req, res) => {
     const provinceId = parseId(req.query.provinceId, 'provinceId');
     const scope = validateScope(req.query.scope);
+    await sendCached(res, cache, `districts:${provinceId ?? ''}:${scope ?? ''}`, async () => {
     const [rows] = await pool.execute(
       `SELECT d.id, d.province_id AS provinceId, d.code, d.name, d.is_demo AS isDemo
        FROM districts d WHERE (? IS NULL OR d.province_id = ?)
@@ -88,10 +94,12 @@ function createTerritoryRouter(pool) {
        AND (? IS NULL OR EXISTS (SELECT 1 FROM territory_scope_districts t WHERE t.district_id = d.id AND t.scope = ?))
        ORDER BY d.name`, [provinceId, provinceId, scope, scope],
     );
-    res.json(rows.map(normalizeTerritory));
+    return rows.map(normalizeTerritory);
+    }, { maxAgeSeconds: 600 });
   });
   router.get('/districts/boundaries', async (req, res) => {
     validateScope(req.query.scope);
+    await sendCached(res, cache, 'boundaries', async () => {
     const [[version]] = await pool.execute(
       `SELECT v.id, v.metadata FROM territory_state t JOIN territory_versions v ON v.id = t.version_id WHERE t.scope = ?`, [metropolitanScope],
     );
@@ -109,14 +117,17 @@ function createTerritoryRouter(pool) {
           Math.max(...points.map(([x]) => x)), Math.max(...points.map(([, y]) => y))] };
     });
     const metadata = typeof version.metadata === 'string' ? JSON.parse(version.metadata) : version.metadata;
-    res.json({ ...metadata, type: 'FeatureCollection', version: version.id, features });
+    return { ...metadata, type: 'FeatureCollection', version: version.id, features };
+    }, { maxAgeSeconds: 600 });
   });
   for (const [path, sql, filter] of lists) {
     router.get(path, async (req, res) => {
       const id = filter === 'districtId' ? await canonicalDistrictId(pool, req.query[filter])
         : filter ? parseId(req.query[filter], filter) : null;
-      const [rows] = await pool.execute(sql, filter ? [id, id] : []);
-      res.json(rows.map(normalizeTerritory));
+      await sendCached(res, cache, `${path}:${id ?? ''}`, async () => {
+        const [rows] = await pool.execute(sql, filter ? [id, id] : []);
+        return rows.map(normalizeTerritory);
+      }, { maxAgeSeconds: 600 });
     });
   }
   router.get('/resolve', async (req, res) => {

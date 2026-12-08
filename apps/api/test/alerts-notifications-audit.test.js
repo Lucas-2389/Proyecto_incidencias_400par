@@ -41,7 +41,7 @@ integration('alertas vigentes, avisos por destinatario y auditoría por ámbito'
     users[key] = { ...user, token: (await login(pool, authConfig, { email, password })).accessToken };
   }
   const [[district]] = await pool.execute("SELECT id FROM districts WHERE code = 'DEMO-AYA-CENTRO'");
-  const [siteRows] = await pool.execute("SELECT s.id, s.institution_id AS institutionId, i.type FROM sites s JOIN institutions i ON i.id = s.institution_id WHERE i.is_demo = TRUE AND s.name IN ('DEMO Comisaría PNP Ayacucho A', 'DEMO SAMU Ayacucho', 'DEMO Compañía de Bomberos Ayacucho n.º 63', 'DEMO Base Serenazgo Huamanga') AND i.type IN ('pnp', 'bomberos')");
+  const [siteRows] = await pool.execute("SELECT s.id, s.institution_id AS institutionId, i.type FROM sites s JOIN institutions i ON i.id = s.institution_id WHERE i.is_demo = TRUE AND s.name IN ('Comisaría PNP Ayacucho A', 'SAMU Ayacucho', 'Compañía de Bomberos Ayacucho n.º 63', 'Base Serenazgo Huamanga') AND i.type IN ('pnp', 'bomberos')");
   const sites = new Map(siteRows.map((row) => [row.type, row]));
   await makeUser('super', 'SuperAdministrador');
   await makeUser('fireAdmin', 'AdministradorInstitucional', sites.get('bomberos').institutionId, sites.get('bomberos').id);
@@ -83,7 +83,7 @@ integration('alertas vigentes, avisos por destinatario y auditoría por ámbito'
     const changed = await request(`/admin/alerts/${active.id}`, 'fireAdmin', { method: 'PATCH', body: JSON.stringify({ title: 'Alerta actualizada' }) });
     assert.equal(changed.status, 200);
     assert.equal((await changed.json()).title, 'Alerta actualizada');
-    const assignmentResponse = await request(`/ops/incidents/${report.id}/assignments`, 'super', {
+    const assignmentResponse = await request(`/ops/incidents/${report.id}/assignments`, 'fireAdmin', {
       method: 'POST', body: JSON.stringify({ institutionId: sites.get('bomberos').institutionId,
         siteId: sites.get('bomberos').id, operatorUserId: users.operator.id }),
     });

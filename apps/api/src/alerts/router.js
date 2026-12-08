@@ -4,6 +4,7 @@ const { HttpError } = require('../http/errors');
 const { requireObject, requireText, requireInteger } = require('../http/validation');
 const { requireAuthentication, requireRoles } = require('../auth/authorization');
 const { canonicalDistrictId } = require('../territory/router');
+const { createTtlCache, sendCached, invalidateOnWrite } = require('../http/public-cache');
 
 const columns = `id, author_user_id AS authorUserId, district_id AS districtId, type,
   title, message, valid_from AS validFrom, valid_until AS validUntil,
@@ -94,7 +95,12 @@ async function audit(connection, auth, correlationId, action, alert, before = nu
 
 function createAlertsRouter(pool, authConfig) {
   const router = express.Router();
+  // Las alertas vencen por hora: TTL corto para que una alerta nueva o vencida se refleje pronto.
+  const cache = createTtlCache({ ttlMs: 30_000 });
+  router.use('/admin/alerts', invalidateOnWrite(cache));
   router.get('/public/alerts', async (req, res) => {
+    const rawDistrict = typeof req.query.districtId === 'string' ? req.query.districtId : '';
+    await sendCached(res, cache, `alerts:${rawDistrict}`, async () => {
     const districtId = await canonicalDistrictId(pool, req.query.districtId);
     const [rows] = await pool.execute(
       `SELECT ${columns} FROM alerts WHERE active = TRUE
@@ -102,7 +108,8 @@ function createAlertsRouter(pool, authConfig) {
        AND (district_id IS NULL OR (? IS NOT NULL AND district_id = ?))
        ORDER BY valid_from DESC, id DESC LIMIT 100`, [districtId, districtId],
     );
-    res.json(rows.map(normalize));
+    return rows.map(normalize);
+    }, { maxAgeSeconds: 30 });
   });
   const admin = [requireAuthentication(pool, authConfig), requireRoles('SuperAdministrador', 'AdministradorInstitucional')];
   router.get('/admin/alerts', ...admin, async (req, res) => {

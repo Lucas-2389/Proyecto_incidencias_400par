@@ -77,6 +77,16 @@ Future<void> openTriage(WidgetTester tester, TriageApi api) async {
   await tester.pumpAndSettle();
   expect(find.byKey(const Key('samuTriage')), findsNothing);
   await chooseCategory(tester, 'Emergencia médica');
+  expect(find.byKey(const Key('isConscious-null')), findsNothing);
+  await openQuestions(tester);
+}
+
+Future<void> openQuestions(WidgetTester tester) async {
+  if (find.byKey(const Key('isConscious-null')).evaluate().isNotEmpty) return;
+  await tester.ensureVisible(find.text('Preguntas opcionales'));
+  await tester.pumpAndSettle();
+  await tester.tap(find.text('Preguntas opcionales'));
+  await tester.pumpAndSettle();
 }
 
 void main() {
@@ -108,6 +118,7 @@ void main() {
       {'id': 20, 'categoryId': 2, 'name': 'Lesión', 'active': true},
     ]);
     await tester.pumpAndSettle();
+    await openQuestions(tester);
     expect(
       tester
           .widget<ChoiceChip>(find.byKey(const Key('isConscious-null')))
@@ -136,7 +147,7 @@ void main() {
         await tester.enterText(find.byKey(const Key('affectedCount')), invalid);
         form.validate();
         await tester.pump();
-        expect(find.text('Escribe un entero de 3 o más'), findsOneWidget);
+        expect(find.text('Escribe una cantidad de 3 o más'), findsOneWidget);
       }
       await tester.enterText(find.byKey(const Key('affectedCount')), '4');
       await tester.tap(find.byKey(const Key('isConscious-false')));
@@ -214,6 +225,7 @@ void main() {
       );
       await tester.pumpAndSettle();
       await chooseCategory(tester, 'Accidente de tránsito');
+      await openQuestions(tester);
       await tester.ensureVisible(find.byKey(const Key('hasBleeding-null')));
       expect(tester.takeException(), isNull);
       await tester.pumpWidget(const SizedBox.shrink());

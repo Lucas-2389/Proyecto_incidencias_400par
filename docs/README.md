@@ -1,43 +1,35 @@
 # Documentación del proyecto
 
-## Entrega académica — leer en este orden
+## Requisitos
 
-| Orden | Documento | Pregunta que responde |
-| --- | --- | --- |
-| 1 | [SRS — Requisitos](01-entrega/SRS.md) | ¿Qué debe resolver el sistema? |
-| 2 | [SDD — Diseño de software](01-entrega/SDD.md) | ¿Cómo está diseñada la solución? |
-| 3 | [Plan y verificación](01-entrega/PLAN_Y_VERIFICACION.md) | ¿Cómo se organiza y comprueba el trabajo? |
+- [SRS](01-requisitos/SRS.md): define alcance, actores, requisitos y criterios de aceptación.
 
-Esta es la ruta principal para el docente. El SDD contiene arquitectura, datos, componentes e interfaz; las tablas de requisitos y el trabajo pendiente se consultan por separado. Los documentos están preparados para revisión, sin afirmar aprobación académica.
+## Diseño
 
-## Organización
+- [SDD](02-diseno/SDD.md): explica arquitectura, diagramas, datos, interfaces, seguridad y despliegue.
+- [Arquitectura y patrones](02-diseno/ARQUITECTURA_Y_PATRONES.md): relaciona estilo arquitectónico, patrones y SOLID con el código.
+- [Mapa y referencias](02-diseno/MAPA_REFERENCIAS.md): documenta cartografía, procedencia, revisión de ubicaciones y límites de uso.
 
-```text
-docs/
-  01-entrega/       SRS, SDD y plan/verificación
-  02-guias/         Instalación, usuarios, convenciones y operación
-  03-validacion/    Evidencias fechadas e informe de esta revisión
-  04-historial/     Antecedentes que no describen necesariamente la versión actual
-```
+## Implementación
 
-## Guías de uso y desarrollo
+- [Especificaciones funcionales](03-implementacion/ESPECIFICACIONES_FUNCIONALES.md): relaciona comportamientos, aceptación y tareas técnicas.
+- [Convenciones](03-implementacion/CONVENCIONES.md): reúne las reglas de implementación.
+- [Colaboración](03-implementacion/COLABORACION.md): explica cómo preparar el entorno y trabajar con otra persona.
 
-- [Clonar y trabajar con un compañero](02-guias/COLABORACION.md).
-- [Usuarios, acceso y módulos](02-guias/USUARIOS.md).
-- [Mapa regional y sedes de referencia](02-guias/MAPA_REFERENCIAS.md).
-- [Convenciones de implementación](02-guias/CONVENCIONES.md).
-- [Operación y preparación de Render](02-guias/OPERACION_RENDER.md): revisar las fechas de sus comprobaciones.
-- Guías específicas: [API](../apps/api/README.md), [React](../apps/admin/README.md), [Android](../apps/mobile/README.md) y [migraciones](../apps/api/migrations/README.md).
-- [Contribuir](../CONTRIBUTING.md) y [contrato HTTP](../packages/contracts/openapi.yaml).
+## Pruebas
 
-## Validación y antecedentes
+- [Plan y verificación](04-pruebas/PLAN_Y_VERIFICACION.md): describe trazabilidad, suites, comandos y límites de la evidencia.
+- [Análisis de base de datos](04-pruebas/ANALISIS_BASE_DATOS.md): registra planes de consulta, mediciones locales e impacto de índices y caché.
+- [Evaluaciones](04-pruebas/EVALUACIONES.md): conserva resultados fechados del piloto, el mapa y la revisión por actor.
+- [Prueba manual](04-pruebas/PRUEBA_MANUAL.md): guía el recorrido del reporte a la atención institucional.
+- [Evaluación de la rúbrica](04-pruebas/EVALUACION_RUBRICA.md): contrasta la entrega con los criterios del curso.
 
-- [Validación del piloto](03-validacion/PILOTO.md).
-- [Evaluación local del mapa, sedes pendientes y ocho escenarios simulados](03-validacion/EVALUACION_MAPA.md).
-- [Informe del esquema Aiven](03-validacion/MIGRACIONES_AIVEN.md).
-- [Revisión documental de esta entrega](03-validacion/REVISION_DOCUMENTAL.md).
-- [Índice histórico](04-historial/README.md).
+## Despliegue
 
-Los changes y sus tareas se mantienen en [OpenSpec](../openspec/), en su estructura original para conservar la trazabilidad y compatibilidad con la herramienta. No son documentos adicionales que el docente necesite leer para comprender el SDD.
+- [Operación Render](05-despliegue/OPERACION_RENDER.md): detalla preparación y operación del perfil publicado.
+- [Migraciones Aiven](05-despliegue/MIGRACIONES_AIVEN.md): conserva el informe de compatibilidad e inspección del esquema.
+- [Usuarios](05-despliegue/USUARIOS.md): explica acceso, roles y módulos disponibles.
 
-El sistema es un piloto académico; no sustituye los canales oficiales de emergencia. No incluir `.env`, certificados, credenciales, APK ni dependencias en el paquete documental.
+## Anexos
+
+- [Fuentes oficiales](06-anexos/FUENTES_OFICIALES.md): reúne fuentes institucionales, sedes y contactos de emergencia.

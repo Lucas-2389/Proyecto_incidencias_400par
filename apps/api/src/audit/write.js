@@ -1,6 +1,6 @@
 const allowedFields = new Set(['id', 'name', 'email', 'phone', 'contactPhone', 'status', 'active', 'type', 'role',
   'institutionId', 'siteId', 'districtId', 'address', 'scope', 'location', 'latitude', 'longitude', 'territoryStatus',
-  'verificationMethod', 'locationSource', 'reviewedAt', 'districtCode']);
+  'verificationMethod', 'locationSource', 'reviewedAt', 'districtCode', 'isPrimary', 'institutionType']);
 
 function auditFields(value) {
   if (!value) return null;
