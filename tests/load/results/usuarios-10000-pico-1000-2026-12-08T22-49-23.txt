@@ -1,0 +1,18 @@
+Prueba: usuarios-10000 · perfil: pico-1000
+Solicitudes: 157723 (280.0/s)
+Errores HTTP: 0.00 %
+Checks correctos: 100.00 %
+Latencia: media 6.1 ms · p(90) 5.1 ms · p(95) 8.9 ms · máx 1025.4 ms
+Usuarios virtuales máximos: 1000
+Respuestas desde la caché pública: 100.0 %
+Abrir la app (3 consultas): p(95) 21.0 ms
+
+Latencia p(95) por endpoint:
+  public_incidents: 15.0 ms
+
+Umbrales:
+  OK    http_req_duration p(95)<800
+  OK    http_req_duration p(99)<1500
+  OK    http_req_duration{endpoint:public_incidents} p(95)<1000
+  OK    checks rate>0.99
+  OK    http_req_failed rate<0.01

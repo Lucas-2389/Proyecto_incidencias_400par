@@ -1,80 +1,64 @@
 # Plan de trabajo, trazabilidad y verificación
 
-Fecha de organización: 20 de octubre de 2026. Documento separado del SDD.
+Actualización documental: 8 de diciembre de 2026. Este plan describe las comprobaciones disponibles y separa la evidencia histórica de las ejecuciones pendientes. No registra una nueva campaña de pruebas ni una comprobación remota.
 
-## 1. Orden del trabajo y responsabilidad documental
+## 1. Responsabilidad documental
 
-| Momento | Documento | Contenido |
+| Etapa | Referencia | Para qué sirve |
 | --- | --- | --- |
-| Especificar | [SRS](../01-requisitos/SRS.md) | Necesidades, alcance, actores, reglas y criterios de aceptación. |
-| Diseñar | [SDD](../02-diseno/SDD.md) | Arquitectura, datos, componentes, interfaces y decisiones técnicas. |
-| Planificar e implementar | [OpenSpec changes](../../openspec/changes/) | Propuesta, specs de comportamiento, diseño del cambio y tareas verificables. |
-| Verificar | [Informes de pruebas](./) | Comandos realmente ejecutados, resultados, omisiones y limitaciones. |
+| Requisitos | [SRS](../01-requisitos/SRS.md) | Alcance, actores, reglas y aceptación. |
+| Diseño | [SDD](../02-diseno/SDD.md) | Arquitectura, diagramas, datos, interfaces, seguridad y despliegue. |
+| Implementación | [Especificaciones funcionales](../03-implementacion/ESPECIFICACIONES_FUNCIONALES.md) y [OpenSpec](../../openspec/) | Comportamiento verificable, diseño de cada cambio y tareas. |
+| Verificación | [Evaluaciones](EVALUACIONES.md) y [prueba manual](PRUEBA_MANUAL.md) | Resultados fechados, recorridos y limitaciones. |
 
-La separación se formaliza sobre un proyecto ya implementado; no se reescribe su cronología ni se inventa aprobación previa. SDD significa aquí Software Design Description; OpenSpec es el mecanismo de trabajo con especificaciones. El diseño se actualiza cuando un cambio aprobado altera la arquitectura.
+Las tareas se mantienen en los `tasks.md` de OpenSpec. Una actualización documental no cierra tareas ni acredita aprobación académica u operación institucional.
 
 ## 2. Trazabilidad resumida
 
-| Necesidad SRS | Diseño | Evidencia y trabajo |
+| Necesidad | Diseño | Comprobación |
 | --- | --- | --- |
-| RF-02, RF-06 a RF-10 | SDD 4.3, 4.4 y 5.1 | Specs de incident-reporting/citizen-mobile y pruebas de app/API. |
-| RF-03, RF-17, RF-24, RF-42 | SDD 4.1 y 6 | Specs identity-access/institutional-console/incident-evidence; pruebas de ámbito. |
-| RF-13 a RF-16, RF-23 | SDD 3 y 4.1 | Specs territorial-coverage/incident-dispatch. |
-| RF-20, RF-25 a RF-30 | SDD 3.3 y 4.1 | Specs operational-resources/incident-lifecycle y pruebas de despacho. |
-| RF-32 a RF-38 | SDD 4.4 y 5 | Specs geospatial-views/emergency-directory/alerts-notifications. |
-| RF-40, RNF-09 | SDD 4.1 y 6 | Spec audit-trail y pruebas de auditoría. |
-| RNF-05, RNF-20 | SDD 6 y 7 | [Informe Aiven](../05-despliegue/MIGRACIONES_AIVEN.md), pruebas TLS/Cloudinary. |
-| RNF-01, RNF-02, RNF-04 | SDD 7.3 | Objetivos futuros; escalamiento y prueba de carga pendientes de autorización y ejecución. |
+| Reporte, ubicación, foto y reintentos | SDD 3, 4.4 y 5.1 | API, Flutter y contrato; recorrido físico completo pendiente en la evidencia histórica. |
+| Identidad, roles y ámbito | SDD 4.1 y 6 | Pruebas de autorización y recorridos por actor. |
+| Cobertura, recursos, derivaciones y estados | SDD 4.2, 4.6 y 4.7 | Pruebas puras y MySQL aislado; E2E de panel. |
+| Mapa, directorio y alertas | SDD 4.5 y 7.4–7.7 | Proyección pública, permisos y referencias documentales. |
+| Persistencia, TLS y evidencias externas | SDD 3, 6 y 7 | [Informe Aiven](../05-despliegue/MIGRACIONES_AIVEN.md) y pruebas de adaptadores. |
+| Escalabilidad y caché | SDD 7.3.1 | Pruebas de caché, k6 y presupuesto de conexiones por instancia. |
 
-Las specs citadas pertenecen a [operational-mvp](../../openspec/changes/operational-mvp/). El change [prepare-v1-deployment](../../openspec/changes/archive/2026-12-02-prepare-v1-deployment/) ya está archivado. [Iteración 0](../../openspec/changes/archive/2026-10-05-close-iteration-0/) es el antecedente archivado de infraestructura base.
+Las specs vigentes están en `openspec/specs/` y los deltas activos en `openspec/changes/`. El cambio `operational-mvp` conserva su tarea 12.3 pendiente; los cambios archivados mantienen su evidencia original.
 
-## 3. Plan incremental y estado
+## 3. Suites y comandos reproducibles
 
-| Etapa | Tratamiento en la entrega |
+Ejecutar desde la raíz con dependencias instaladas. MySQL de integración debe usar una base aislada; una suite con omisiones no acredita acceso real a la base.
+
+| Comprobación | Comando o referencia | Alcance y límite |
+| --- | --- | --- |
+| API con node:test | `npm test --prefix apps/api` | Unitarias y HTTP; integración MySQL opcional con `RUN_MYSQL_INTEGRATION=1` y configuración de prueba. Revisar omisiones. |
+| API con Jest y cobertura | `npm run test:coverage --prefix apps/api` | 63 pruebas en `apps/api/jest`. GitHub Actions conserva `apps/api/coverage` como artefacto `api-coverage` durante 14 días. No sustituye integración MySQL. |
+| Panel con Vitest y Testing Library | `npm test --prefix apps/admin` | Componentes, interacción y permisos con servicios simulados. |
+| Compilación del panel | `npm run build --prefix apps/admin` | Compilación Vite; no sustituye un recorrido de navegador. |
+| Flutter | Desde `apps/mobile`: `flutter analyze` y `flutter test` | Análisis y pruebas de app; CI también compila el APK. |
+| Playwright E2E | Desde `tests/e2e`: `npm test` | Navegador y API con MySQL aislado. Preparación en [la guía E2E](../../tests/e2e/README.md); no ejecuta Flutter físico. |
+| Contrato OpenAPI | `npm run contract:check --prefix apps/api` | Comprueba el contrato versionado; Swagger UI en `/api/docs` y JSON en `/api/docs/openapi.json`. |
+| Carga k6 | [Guía de carga](../../tests/load/README.md) | Incluye `public-api.js`, `panel-api.js`, `usuarios-10000.js` y `progresivo-2000.js`. Revisar perfiles, variables, umbrales e informes antes de ejecutar. |
+| Formato | `git diff --check` | Detecta errores de espacios en el diff. |
+
+`usuarios-10000.js` modela una hipótesis de 1 000 usuarios simultáneos sobre una población de 10 000. `progresivo-2000.js` evalúa carga progresiva hasta 2 000 usuarios virtuales. Los resúmenes fechados están en `tests/load/results/`; su presencia no demuestra capacidad en Azure ni carga sostenida de escritura institucional.
+
+El workflow [ci.yml](../../.github/workflows/ci.yml) ejecuta compilación móvil, backend y panel, integración MySQL y E2E/carga. Conserva informes de E2E y carga aun ante fallos. La publicación y la aplicación de migraciones requieren un procedimiento separado; CI no despliega en Render ni Azure.
+
+## 4. Estado y límites al 8 de diciembre
+
+| Área | Estado documental |
 | --- | --- |
-| Iteración 0: entorno y conexión | Change archivado; conservar prueba y trazabilidad original. |
-| MVP: acceso institucional, recursos, incidentes, mapas y app | Implementación y pruebas registradas; revisar tareas aún abiertas antes de declarar cierre completo. |
-| Piloto publicado: API/panel, TLS y fotos externas | Diseño documentado con Render, Aiven y Cloudinary; evidencia fechada, no nueva comprobación remota. |
-| Simplificación ciudadana | Sin login móvil, foto opcional y contactos; conservar registro histórico de validación. |
-| Colaboración | Guía de clonación, configuración privada y revisión por pull request. |
-| Escalamiento horizontal | No iniciado; se preparará cuando el responsable lo indique. |
+| Piloto de octubre | API/MySQL 57/57, panel 4/4 y Flutter 6/6 en las ejecuciones registradas. El recorrido físico completo quedó pendiente. |
+| Mapa y referencias de noviembre | Resultados locales conservados por fecha en Evaluaciones; una referencia documental no es una sede operativa validada. |
+| Evaluación por actor | Informe del 2 de diciembre: 100 pruebas de panel, 50 de app, 88 de API y 5 escenarios E2E. No son resultados nuevos del día 8. |
+| Esquema | Inventario 001–017 en SDD 3.2; la 017 añade `(created_at, id)` para la bandeja sin filtro. Versionar el SQL no acredita aplicación productiva. |
+| Escalabilidad | Caché pública, `TRUST_PROXY` y `DB_CONNECTION_LIMIT` documentados. Azure con 1–3 instancias sigue siendo objetivo; toda conclusión de capacidad requiere informe y entorno. |
+| Operación real | Pendientes el recorrido físico completo y la validación institucional de sedes y coberturas antes de un piloto con datos reales. |
 
-Las tareas operativas viven exclusivamente en los `tasks.md` de cada change; no se duplican aquí como listas de casillas que puedan divergir. Solo marcar una tarea después de comprobarla. Los recorridos antiguos que dependían de login/historial ciudadano necesitan revisar su criterio mediante el flujo OpenSpec antes de cerrarse; no se consideran resueltos por quitar esas pantallas.
+## 5. Registro de evidencia
 
-## 4. Comprobaciones reproducibles
+Registrar fecha, revisión del código, entorno aislado, comando, resultado, omisiones y limitaciones. Separar pruebas simuladas, HTTP con MySQL y navegador o teléfono real. No incluir contraseñas, tokens ni datos personales.
 
-Desde la raíz, sin utilizar secretos ni fixtures contra la base operativa:
-
-```powershell
-npm --prefix apps/admin run build
-npm --prefix apps/api test
-npm --prefix apps/admin test
-npm --prefix apps/api run contract:check
-git diff --check
-```
-
-Para Android y pruebas con base aislada, consultar las guías de cada aplicación y [colaboración](../03-implementacion/COLABORACION.md). Las pruebas remotas son explícitas y pueden escribir datos; no ejecutarlas en producción por defecto. Una suite con integraciones omitidas no certifica acceso real a MySQL ni un recorrido visual Android→panel.
-
-## 5. Evidencias y límites
-
-- [Piloto](PILOTO.md): recorridos y limitaciones de las fechas indicadas, incluida la tarea visual aún pendiente en ese informe.
-- [Migraciones Aiven](../05-despliegue/MIGRACIONES_AIVEN.md): compatibilidad e inspección del esquema en la ejecución registrada.
-- [Reorganización documental](../06-anexos/REVISION_DOCUMENTAL.md): alcance, documentos consolidados y controles de esta entrega.
-
-No se atribuyen al 20 de octubre resultados de suites antiguas. Esta revisión de documentación no modifica código, permisos, cuentas, datos, tareas OpenSpec ni infraestructura.
-
-## 6. Revisión de interacción posterior al merge — 19 de noviembre de 2026
-
-Esta revisión posterior sí incluye código. El punto de integración es `23f5c68`; el respaldo `backup-local-before-teammate-update-2026-11-19` se conserva y no se aplica en bloque. La recuperación se limita a interacción compatible: recursos administrativos, formularios, confirmaciones, punto de sede en mapa, selección opcional de recursos y referencias regionales. Se conservan Perfil, Seguridad, triage, operadores y usuarios de sede de la actualización colaborativa.
-
-| Criterio | Comprobación |
-| --- | --- |
-| Tipos con datos y filtro sin salto | Test de consulta pendiente y navegador real: lista base de tipos autorizados, misma instancia Leaflet y desplazamiento de 0 píxeles al filtrar Inundación. |
-| Sedes visibles y etiquetas discretas | Navegador: 19 sedes registradas activadas por cuatro entidades, alternancia por entidad y tooltip distrital de 10 píxeles. Todos esos puntos son simulación. |
-| Recursos y confirmación | Pruebas de edición en formulario, cancelación de baja, confirmación de baja y prevención de alta duplicada. La selección excluye ocupados y conserva operador. |
-| Permisos y funciones nuevas | Tests de rutas privadas y perfiles; navegador verifica Perfil, elección de punto de sede y cancelación del cierre de sesión. |
-| Disponibilidad real | Consulta autenticada local de personal: 7 registros, 3 disponibles y 3 activos ocupados; la disponibilidad se calcula sin escrituras nuevas. |
-
-La suite del backend mantiene 30 integraciones omitidas cuando no se habilita la base aislada. Los recorridos del navegador y las consultas locales aquí descritos son evidencia adicional, no sustituyen esa suite ni certifican operación real de emergencias. Esta revisión no cambia Flutter, los datos de producción ni el despliegue.
-
-Resultado final ejecutado: panel 67/67 pruebas aprobadas; backend 61 aprobadas, 0 fallidas y 30 omitidas; build de React correcto, OpenAPI válido (66 rutas) y `git diff --check` sin errores. No se realizó commit ni publicación de esta revisión.
+Los resultados completos están en [Evaluaciones](EVALUACIONES.md). Consultar [Colaboración](../03-implementacion/COLABORACION.md) y [Operación Render](../05-despliegue/OPERACION_RENDER.md) para preparar el entorno. Las pruebas remotas que escriben datos requieren un entorno autorizado para ello.

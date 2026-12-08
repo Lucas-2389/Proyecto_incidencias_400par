@@ -22,6 +22,8 @@ function readRawConfig(options) {
     dbPassword: env.DB_PASSWORD,
     dbSsl: env.DB_SSL,
     dbCaPath: env.DB_CA_PATH,
+    dbConnectionLimit: env.DB_CONNECTION_LIMIT,
+    trustProxy: env.TRUST_PROXY,
     jwtSecret: env.JWT_SECRET,
     devMailboxDir: env.DEV_MAILBOX_DIR,
     evidenceDir: env.EVIDENCE_DIR,

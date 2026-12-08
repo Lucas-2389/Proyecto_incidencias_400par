@@ -79,7 +79,11 @@ test('sedes públicas: solo referencias revisadas, sin datos de contacto ni pers
     await new Promise(resolve => server.once('listening', resolve));
     const response = await fetch(`http://127.0.0.1:${server.address().port}/public/sites`);
     assert.equal(response.status, 200);
-    assert.equal(response.headers.get('cache-control'), 'public, max-age=300');
+    assert.equal(response.headers.get('cache-control'), 'public, max-age=300, s-maxage=300');
+    assert.equal(response.headers.get('x-cache'), 'MISS');
+    const again = await fetch(`http://127.0.0.1:${server.address().port}/public/sites`);
+    assert.equal(again.headers.get('x-cache'), 'HIT');
+    await again.json();
     const result = await response.json();
     assert.equal(result.source, 'reviewed-site-references');
     assert.deepEqual(Object.keys(result.sites[0]).sort(),

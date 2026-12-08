@@ -1,5 +1,6 @@
 const express = require('express');
 const { HttpError } = require('../http/errors');
+const { createTtlCache, sendCached } = require('../http/public-cache');
 const { requireAuthentication, requireRoles, hasIncidentScope, hasInstitutionScope } = require('../auth/authorization');
 const { canonicalDistrictId } = require('../territory/router');
 
@@ -38,11 +39,20 @@ function parseFilters(query) {
 
 function databaseDate(date) { return date.toISOString().slice(0, 23).replace('T', ' '); }
 
+// mysql2 entrega el POINT ya decodificado en orden interno (x = longitud, y = latitud).
+// Leerlo así evita ST_X/ST_Y en MySQL, que con SRID 4326 cuesta unas seis veces más
+// cuando el mapa devuelve cientos de puntos (ver docs/04-pruebas/ANALISIS_BASE_DATOS.md).
+function withCoordinates(row) {
+  if (!row.point) return row;
+  const { point, ...rest } = row;
+  return { ...rest, latitude: point.y, longitude: point.x };
+}
+
 async function loadIncidentRows(pool, filters) {
   const [rows] = await pool.execute(
     `SELECT i.id, i.reference, i.status, i.priority, i.is_demo AS isDemo, i.category_id AS categoryId, i.created_at AS createdAt,
       c.family, (c.is_sensitive OR COALESCE(sc.is_sensitive, FALSE)) AS isSensitive,
-      l.district_id AS districtId, ST_X(l.location_point) AS latitude, ST_Y(l.location_point) AS longitude
+      l.district_id AS districtId, l.location_point AS point
      FROM incidents i JOIN incident_locations l ON l.incident_id = i.id
      JOIN incident_categories c ON c.id = i.category_id
      LEFT JOIN incident_subcategories sc ON sc.id = i.subcategory_id
@@ -56,7 +66,7 @@ async function loadIncidentRows(pool, filters) {
       filters.districtId, filters.districtId, filters.institutionId, filters.institutionId],
   );
   if (rows.length > MAX_ROWS) throw new HttpError(422, 'QUERY_LIMIT', 'Consulta demasiado amplia; reduzca el intervalo');
-  return rows;
+  return rows.map(withCoordinates);
 }
 
 function aggregatePublic(rows) {
@@ -119,8 +129,7 @@ async function loadPublicIncidents(pool, { id = null, filters = null } = {}) {
     : [id];
   const [rows] = await pool.execute(
     `SELECT i.id, i.reference, i.category_id AS categoryId, l.district_id AS districtId,
-      i.status, i.created_at AS createdAt,
-      ST_X(l.location_point) AS latitude, ST_Y(l.location_point) AS longitude
+      i.status, i.created_at AS createdAt, l.location_point AS point
      FROM incidents i JOIN incident_locations l ON l.incident_id = i.id
      JOIN incident_categories c ON c.id = i.category_id
      LEFT JOIN incident_subcategories sc ON sc.id = i.subcategory_id
@@ -129,7 +138,7 @@ async function loadPublicIncidents(pool, { id = null, filters = null } = {}) {
      ORDER BY i.created_at DESC, i.id LIMIT ${id === null ? MAX_ROWS + 1 : 1}`, parameters,
   );
   if (rows.length > MAX_ROWS) throw new HttpError(422, 'QUERY_LIMIT', 'Consulta demasiado amplia; reduzca el intervalo');
-  return rows.map(publicIncident);
+  return rows.map((row) => publicIncident(withCoordinates(row)));
 }
 
 function createGeospatialRouter(pool, authConfig) {
@@ -155,7 +164,9 @@ function createGeospatialRouter(pool, authConfig) {
   });
   // Sedes públicas para el ciudadano: solo referencias con ubicación revisada contra una fuente oficial.
   // No incluye sedes de simulación, personal, unidades, coberturas ni datos de reportes.
+  const sitesCache = createTtlCache({ ttlMs: 300_000, maxEntries: 1 });
   router.get('/public/sites', async (_req, res) => {
+    await sendCached(res, sitesCache, 'sites', async () => {
     const [rows] = await pool.execute(
       `SELECT r.id, r.name, r.institution_type AS institutionType, r.district_code AS districtCode,
         d.name AS districtName, r.address, r.latitude, r.longitude
@@ -165,12 +176,12 @@ function createGeospatialRouter(pool, authConfig) {
        ORDER BY r.institution_type, r.name LIMIT 1001`,
     );
     if (rows.length > 1000) throw new HttpError(422, 'QUERY_LIMIT', 'Demasiadas sedes de referencia');
-    res.set('Cache-Control', 'public, max-age=300');
-    res.json({ source: 'reviewed-site-references', sites: rows.map(row => ({
+    return { source: 'reviewed-site-references', sites: rows.map(row => ({
       id: row.id, name: row.name, institutionType: row.institutionType, districtCode: row.districtCode,
       districtName: row.districtName ?? null, address: row.address ?? null,
       latitude: Number(row.latitude), longitude: Number(row.longitude),
-    })) });
+    })) };
+    }, { maxAgeSeconds: 300 });
   });
   const secure = [requireAuthentication(pool, authConfig), requireRoles('SuperAdministrador', 'AdministradorInstitucional', 'Operador')];
   // Shared reference layer: no personnel, contacts, assignments or coverage polygons.

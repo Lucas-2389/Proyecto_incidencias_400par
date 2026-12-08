@@ -76,7 +76,7 @@ Quedan fuera de esta entrega la integración formal con instituciones, navegaci�
 
 ### 3.1 Lectura del alcance
 
-Se conservan RF-01 a RF-45 para no romper la trazabilidad original. El catálogo expresa necesidades, no certifica que todas estén implementadas. RF-01 y el acceso ciudadano autenticado son antecedentes fuera de la interfaz actual; RF-12, exportación y otras capacidades deben verificarse contra OpenSpec y el contrato antes de declararlas entregadas. La evidencia fechada se consulta en [validación](../04-pruebas/PILOTO.md).
+Se conservan RF-01 a RF-45 para no romper la trazabilidad original. El catálogo expresa necesidades, no certifica que todas estén implementadas. RF-01 y el acceso ciudadano autenticado son antecedentes fuera de la interfaz actual; RF-12, exportación y otras capacidades deben verificarse contra OpenSpec y el contrato antes de declararlas entregadas. La evidencia fechada se consulta en [validación](../04-pruebas/EVALUACIONES.md#piloto-de-octubre--6-y-7-de-octubre-de-2026).
 
 ## 4. Requisitos no funcionales
 

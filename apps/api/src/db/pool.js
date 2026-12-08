@@ -30,9 +30,9 @@ function getPool(databaseConfig, createPool = mysql.createPool) {
   if (!pool) {
     const createdPool = createPool({
       ...createConnectionOptions(databaseConfig),
-      connectionLimit: 10,
+      connectionLimit: databaseConfig.connectionLimit ?? 10,
       waitForConnections: true,
-      queueLimit: 50,
+      queueLimit: Math.max(50, (databaseConfig.connectionLimit ?? 10) * 5),
     });
     if (typeof createdPool.on === 'function') {
       createdPool.on('connection', (connection) => {

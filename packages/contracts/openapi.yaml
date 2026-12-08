@@ -3,8 +3,9 @@ info:
   title: API de gestión de incidencias
   version: 0.1.0
   description: >-
-    Contrato inicial de la plataforma. Las operaciones se implementarán por
-    iteración; publicar este archivo no implica que los endpoints estén activos.
+    Contrato REST de la plataforma. El CI comprueba que cada ruta implementada
+    en la API esté descrita aquí. La documentación interactiva se sirve en
+    /api/docs y el contrato en JSON en /api/docs/openapi.json.
 x-access-roles:
   - SuperAdministrador
   - AdministradorInstitucional

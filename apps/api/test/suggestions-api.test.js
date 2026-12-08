@@ -38,7 +38,7 @@ integration('reglas determinísticas y coberturas sugieren sedes o excepción', 
     const byReference = new Map(demo.map((row) => [row.reference, row.id]));
     const fireResult = await (await get(byReference.get('DEMO-AY-001'))).json();
     assert.equal(fireResult.exception, false);
-    assert.ok(fireResult.suggestions.some((row) => row.institutionType === 'bomberos' && row.reason.includes('DEMO')));
+    assert.ok(fireResult.suggestions.some((row) => row.institutionType === 'bomberos' && row.reason.includes('Derivación por categoría')));
     assert.equal((await assessIncidentRouting(pool, byReference.get('DEMO-AY-001'))).status, 'covered');
     const medicalResult = await (await get(byReference.get('DEMO-AY-002'))).json();
     assert.ok(medicalResult.suggestions.some((row) => row.institutionType === 'samu'));

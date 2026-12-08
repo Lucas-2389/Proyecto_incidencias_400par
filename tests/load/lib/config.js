@@ -1,5 +1,5 @@
 // Configuración compartida de las pruebas de carga k6.
-// Solo para el entorno local: no apuntar a servicios publicados sin autorización.
+// Por defecto el entorno local; BASE_URL permite medir un despliegue propio, nunca servicios de terceros.
 export const BASE_URL = __ENV.BASE_URL || 'http://127.0.0.1:3000';
 export const API = `${BASE_URL}/api/v1`;
 
