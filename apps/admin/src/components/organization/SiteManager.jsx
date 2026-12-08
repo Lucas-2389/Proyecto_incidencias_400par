@@ -1,6 +1,6 @@
 import { Table, TableHeader, TableBody, TableRow, TableHead, TableCell } from '@/components/ui/table';
 import { Button } from '@/components/ui/button';
-import { lazy, Suspense, useState } from 'react';
+import { lazy, Suspense, useEffect, useRef, useState } from 'react';
 import { ConfirmationDialog, FilterBar, Pagination } from '../shared/AdminUI';
 import { useSession } from '../../lib/session';
 import { Field, Notice, Panel, Empty, ErrorBoundaryContent, useRemote } from '../shared/ui';
@@ -20,10 +20,13 @@ function SiteCoverage({ site }) {
 }
 export default function SiteManager({ institutions, sites, centers }) {
   const { api } = useSession();
+  const editorRef = useRef(null);
+
   const [search,setSearch] = useState(''); const [institution,setInstitution] = useState(''); const [status,setStatus] = useState('');
   const [page,setPage] = useState(1); const [selected,setSelected] = useState(null); const [tab,setTab] = useState('Información');
   const [creating,setCreating] = useState(false); const [editing,setEditing] = useState(false); const [busy,setBusy] = useState(false);
   const [dirty,setDirty] = useState(false);
+  useEffect(() => { if (creating || editing) editorRef.current?.scrollIntoView?.({ behavior: 'smooth', block: 'start' }); }, [creating, editing]);
   const [pendingLeave,setPendingLeave] = useState(null);
   function leave(action) { if (dirty) setPendingLeave(()=>action); else action(); }
   function cancelEdit() { leave(()=>{setEditing(false);setDraftLocation(null);setDirty(false);}); }
@@ -39,7 +42,7 @@ export default function SiteManager({ institutions, sites, centers }) {
     if(!window.confirm(site.active ? '¿Desactivar esta sede? Se conservarán sus datos e historial.' : '¿Activar esta sede?'))return;
     setBusy(true);setError('');try{await api.request(`/admin/sites/${site.id}`,{method:'PATCH',body:JSON.stringify({active:!site.active})});await sites.reload();setNotice('Estado de la sede actualizado.');}catch(issue){setError(issue.message);}finally{setBusy(false);}
   }
-  return <div className="page-stack site-manager"><header className="page-intro"><span className="eyebrow">Administración territorial</span><h1>Sedes</h1></header>
+  return <div ref={editorRef} className="page-stack site-manager"><header className="page-intro"><span className="eyebrow">Administración territorial</span><h1>Sedes</h1></header>
     {pendingLeave && <DiscardConfirmation onCancel={()=>setPendingLeave(null)} onConfirm={()=>{pendingLeave();setDirty(false);setPendingLeave(null);}}/>}
     {confirmation && <SaveConfirmation message={confirmation} onClose={()=>setConfirmation('')}/>}
     <Notice kind="error">{error}</Notice><Notice kind="success">{notice}</Notice>

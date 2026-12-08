@@ -1,3 +1,4 @@
+import { toast } from 'sonner';
 import { act, cleanup, fireEvent, render, renderHook, screen, waitFor, within } from '@testing-library/react';
 import { afterEach, beforeEach, expect, it, vi } from 'vitest';
 import { Link, MemoryRouter, Route, Routes } from 'react-router-dom';
@@ -8,6 +9,7 @@ import { mapPeriod } from '../lib/mapPeriod';
 import { useIncidentOperations } from '../hooks/useIncidentOperations';
 
 const { api, map } = vi.hoisted(() => ({ api: { request: vi.fn() }, map: { fitBounds: vi.fn(), setView: vi.fn() } }));
+vi.mock('sonner', () => ({ toast: { success: vi.fn() } }));
 vi.mock('../lib/session', () => ({ useSession: () => ({ api }) }));
 vi.mock('react-leaflet', () => ({
   MapContainer: ({ children, center }) => <div role="img" aria-label="Mapa" data-center={center.join(',')}>{children}</div>,
@@ -33,6 +35,7 @@ const metropolitanDistricts = ['Ayacucho', 'Carmen Alto', 'San Juan Bautista', '
   .map((name, index) => ({ id: index + 7, name }));
 
 beforeEach(() => {
+  toast.success.mockClear();
   map.fitBounds.mockClear(); map.setView.mockClear();
   incident = { id: 'incident-1', reference: 'DEMO-001', categoryId: 1, subcategoryId: 2, status: 'reported', priority: 'high',
     source: 'PHONE', description: 'La persona principal se encuentra cerca del mercado.',
@@ -52,6 +55,9 @@ beforeEach(() => {
       } else if (path.endsWith('/verification')) {
         incident.priority = body.priority ?? incident.priority;
         incident.verificationStatus = body.verificationStatus;
+      } else if (path.endsWith('/triage')) {
+        const { reason: _reason, ...triage } = body;
+        Object.assign(incident, triage);
       } else if (path.endsWith('/status')) {
         if (body.assignmentId) assignments.find((item) => item.id === body.assignmentId).status = body.status;
         else incident.status = body.status;
@@ -174,6 +180,10 @@ it('selecciona recursos libres y conserva la elección del operador de la nueva 
   await waitFor(() => expect(api.request.mock.calls.some(([path, options]) => path.endsWith('/assignments') && options?.method === 'POST')).toBe(true));
   const [, options] = api.request.mock.calls.find(([path, options]) => path.endsWith('/assignments') && options?.method === 'POST');
   expect(JSON.parse(options.body)).toMatchObject({ unitIds: ['unit-free'], personnelIds: ['person-free'], operatorUserId: 'operator-a' });
+  const description = 'Base Bomberos · Operador: Ana Operadora · Unidades: Unidad libre · Personal: Personal libre';
+  await waitFor(() => expect(toast.success).toHaveBeenCalledWith('Asignación confirmada', { description }));
+  expect(await screen.findByText(`Asignación confirmada · ${description}`)).toBeInTheDocument();
+  await waitFor(() => expect(screen.getByRole('checkbox', { name: /Unidad libre/ })).not.toBeChecked());
 });
 
 function renderDetail() {
@@ -236,6 +246,25 @@ it('conserva reportes históricos y subtipos ausentes del catálogo', async () =
   for (const key of ['subcategoryId', 'affectedPeople', 'isConscious', 'isBreathing', 'hasBleeding']) delete incident[key];
   renderDetail();
   expect(await screen.findByText('Triage no informado.')).toBeInTheDocument();
+});
+
+it('el operador completa el triaje que el ciudadano dejó sin responder', async () => {
+  for (const key of ['subcategoryId', 'affectedPeople', 'isConscious', 'isBreathing', 'hasBleeding']) delete incident[key];
+  renderDetail();
+  const triage = await screen.findByRole('region', { name: 'Triage rápido' });
+  fireEvent.click(await within(triage).findByRole('button', { name: 'Completar triaje' }));
+  const form = within(triage).getByRole('form', { name: 'Completar triaje' });
+  expect(within(form).getByRole('button', { name: 'Guardar triaje' })).toBeDisabled();
+  fireEvent.change(within(form).getByLabelText('Está consciente'), { target: { value: 'yes' } });
+  fireEvent.change(within(form).getByLabelText('Tiene sangrado'), { target: { value: 'no' } });
+  fireEvent.change(within(form).getByLabelText('Personas afectadas'), { target: { value: '2' } });
+  fireEvent.change(within(form).getByLabelText('Cómo se confirmó'), { target: { value: 'Confirmado por llamada' } });
+  fireEvent.click(within(form).getByRole('button', { name: 'Guardar triaje' }));
+  await waitFor(() => expect(toast.success).toHaveBeenCalledWith('Triaje guardado'));
+  const request = api.request.mock.calls.find(([path, options]) => path.endsWith('/triage') && options?.method === 'PATCH');
+  expect(JSON.parse(request[1].body)).toEqual({ isConscious: true, isBreathing: null, hasBleeding: false, affectedPeople: 2, reason: 'Confirmado por llamada' });
+  expect(await within(triage).findByText('2')).toBeInTheDocument();
+  expect(within(triage).getByRole('button', { name: 'Editar triaje' })).toBeInTheDocument();
 });
 
 it('admite coordenadas cero, cambio de punto y fallo cartográfico', () => {
@@ -496,4 +525,18 @@ it('un reporte sin verificar muestra y envía un resultado admitido por la API',
   await waitFor(() => expect(api.request.mock.calls.some(([path,options]) => path.endsWith('/verification') && options?.method === 'PATCH')).toBe(true));
   const request = api.request.mock.calls.find(([path,options]) => path.endsWith('/verification') && options?.method === 'PATCH');
   expect(JSON.parse(request[1].body).verificationStatus).toBe('verified');
+});
+
+it('confirma sin recursos con operador pendiente y no anuncia asignaciones fallidas', async () => {
+  renderDetail();
+  fireEvent.change(await screen.findByLabelText('Sede responsable'), { target: { value: 'site-a' } });
+  writeError = new Error('No se pudo asignar');
+  fireEvent.click(screen.getByRole('button', { name: 'Confirmar asignación' }));
+  await screen.findByText('No se pudo asignar');
+  expect(toast.success).not.toHaveBeenCalled();
+  writeError = null;
+  fireEvent.click(screen.getByRole('button', { name: 'Confirmar asignación' }));
+  const description = 'Base Bomberos · Operador: Operador pendiente';
+  await waitFor(() => expect(toast.success).toHaveBeenCalledWith('Asignación confirmada', { description }));
+  expect(await screen.findByText(`Asignación confirmada · ${description}`)).toBeInTheDocument();
 });

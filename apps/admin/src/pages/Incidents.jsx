@@ -205,7 +205,7 @@ function IncidentWorkspace({ id }) {
     setResourcesOpen(false);
     setReason('');
   }
-  async function perform(key, path, body, { method = 'POST', collapse = false } = {}) {
+  async function perform(key, path, body, { method = 'POST', collapse = false, assignmentDescription } = {}) {
     if (pendingActions.current.has(key)) return;
     pendingActions.current.add(key);
     setPending((value) => ({ ...value, [key]: true }));
@@ -214,9 +214,9 @@ function IncidentWorkspace({ id }) {
     try {
       await api.request(path, { method, body: JSON.stringify(body) });
       if (!mounted.current) return;
-      setSuccess('Cambio guardado.');
+      setSuccess(assignmentDescription ? `Asignación confirmada · ${assignmentDescription}` : 'Cambio guardado.');
       setLastSaved(key);
-      toast.success(key === 'verification' ? 'Verificación guardada' : key === 'dispatch' ? 'Asignación confirmada' : 'Estado de la atención actualizado');
+      toast.success(key === 'verification' ? 'Verificación guardada' : key === 'dispatch' ? 'Asignación confirmada' : 'Estado de la atención actualizado', assignmentDescription ? { description: assignmentDescription } : undefined);
       if (collapse) setControlOpen(false);
       await operations.reload({ force: true });
       if (mounted.current) await suggestions.reload();
@@ -240,10 +240,16 @@ function IncidentWorkspace({ id }) {
       setError('Cambió la disponibilidad. Actualiza y vuelve a seleccionar los recursos de esta sede.');
       setUnitIds([]); setPersonnelIds([]); return;
     }
+    const assignmentDescription = [
+      selectedSite.name,
+      `Operador: ${selectedOperators?.data.find((operator) => operator.id === operatorId)?.name || 'Operador pendiente'}`,
+      ...(unitIds.length ? [`Unidades: ${units.data.filter((unit) => unitIds.includes(unit.id)).map((unit) => unit.code).join(', ')}`] : []),
+      ...(personnelIds.length ? [`Personal: ${people.data.filter((person) => personnelIds.includes(person.id)).map((person) => person.name).join(', ')}`] : []),
+    ].join(' · ');
     await perform('dispatch', `/ops/incidents/${id}/assignments`, {
       institutionId: selectedSite.institutionId, siteId, operatorUserId: operatorId || null, reason: recommended ? null : reason,
       ...(unitIds.length ? { unitIds } : {}), ...(personnelIds.length ? { personnelIds } : {}),
-    });
+    }, { assignmentDescription });
   }
   const siteName = (value) => sites.data?.find((site) => site.id === value)?.name ?? 'Sede no disponible';
   const institutionName = (value) => institutions.data?.find((item) => item.id === value)?.name ?? 'Institución no disponible';
@@ -272,7 +278,7 @@ function IncidentWorkspace({ id }) {
             <span>Contacto</span><strong>{incident.callerContact ? <a href={`tel:${incident.callerContact.replace(/[^\d+]/g, '')}`}>{incident.callerContact} · Llamar</a> : 'No proporcionado'}</strong>
           </div>
           <p className="description">{incident.description}</p>
-          <IncidentTriage incident={incident} />
+          <IncidentTriage incident={incident} editable={!session?.user?.roles?.includes('SuperAdministrador') && incident.status !== 'closed'} onSaved={() => operations.reload({ force: true })} />
         </Panel>
         <Panel title="Ubicación del reporte">
           <Suspense fallback={<p>Cargando ubicación…</p>}><IncidentLocation key={id} location={incident.location} /></Suspense>
@@ -307,13 +313,13 @@ function IncidentWorkspace({ id }) {
             </select></Field>
             <Field label="Motivo"><input placeholder="Describe qué comprobaste y por qué elegiste este resultado" required maxLength={1000} value={note} onChange={(event) => setNote(event.target.value)} /></Field>
             <div className="incident-control-actions"><Button type="button" variant="secondary" size="lg" disabled={controlPending} onClick={()=>{setVerification(null);setPriority(null);setNote('');setControlOpen(false);}}>Cancelar verificación</Button>
-              <Button variant={lastSaved === 'verification' ? 'outline' : 'outline'} size="lg" className={lastSaved === 'verification' ? 'saved' : undefined} disabled={controlPending}>Guardar verificación</Button>
-              {incident.status === 'reported' && <Button type="button" variant="secondary" size="lg" disabled={controlPending} onClick={() => perform('startVerification', `/ops/incidents/${id}/status`, { status: 'verifying', note }, { method: 'PATCH', collapse: true })}>Iniciar verificación</Button>}
+              <Button data-stage="verifying" variant={lastSaved === 'verification' ? 'outline' : 'outline'} size="lg" className={lastSaved === 'verification' ? 'saved' : undefined} disabled={controlPending}>Guardar verificación</Button>
+              {incident.status === 'reported' && <Button data-stage="verifying" type="button" variant="secondary" size="lg" disabled={controlPending} onClick={() => perform('startVerification', `/ops/incidents/${id}/status`, { status: 'verifying', note }, { method: 'PATCH', collapse: true })}>Iniciar verificación</Button>}
             </div>
           </form>
         </div>
       </section>
-      <Panel title="Derivación sugerida" eyebrow="Cobertura y reglas">
+      <div className="incident-dispatch-panel"><Panel title="Derivación sugerida" eyebrow="Cobertura y reglas">
         <Notice kind="error">{suggestions.error}</Notice>
         {suggestions.error && <Button variant="secondary" size="lg" onClick={suggestions.reload}>Reintentar sugerencias</Button>}
         {suggestions.data?.routing?.exception && <Notice kind="warn">{routingReasonLabels[suggestions.data.routing.reason] ?? 'No se identificó una sede con personal receptor.'} El reporte conserva su estado; no se creó una asignación automática.</Notice>}
@@ -366,10 +372,11 @@ function IncidentWorkspace({ id }) {
               </fieldset>
               </>}
             </div>}
-            <div className="dispatch-actions"><Button type="button" variant="outline" size="lg" disabled={pending.dispatch || !siteId} onClick={()=>chooseSite('')}>Limpiar selección</Button><Button variant={lastSaved === 'dispatch' ? 'outline' : 'default'} size="lg" className={lastSaved === 'dispatch' ? 'saved' : undefined} disabled={pending.dispatch || !siteId || assignments.some((item) => item.siteId === siteId) || ((unitIds.length > 0 || personnelIds.length > 0) && (units.loading || people.loading || Boolean(units.error || people.error)))}>Confirmar asignación</Button></div>
+            <div className="dispatch-actions"><Button type="button" variant="outline" size="lg" disabled={pending.dispatch || !siteId} onClick={()=>chooseSite('')}>Limpiar selección</Button><Button data-stage="assigned" variant={lastSaved === 'dispatch' ? 'outline' : 'default'} size="lg" className={lastSaved === 'dispatch' ? 'saved' : undefined} disabled={pending.dispatch || !siteId || assignments.some((item) => item.siteId === siteId) || ((unitIds.length > 0 || personnelIds.length > 0) && (units.loading || people.loading || Boolean(units.error || people.error)))}>Confirmar asignación</Button></div>
           </form>
         </div> : <p>{session?.user?.roles?.includes('SuperAdministrador') ? 'Vista de supervisión. La atención y el despacho corresponden a las instituciones autorizadas.' : 'El incidente está finalizado.'}</p>}
       </Panel>
+      </div>
       <ReferralFlow incidentId={id} />
     </>}
     <Panel title="Asignaciones visibles" eyebrow="Atención multiinstitución">
@@ -381,7 +388,7 @@ function IncidentWorkspace({ id }) {
           <p>{assignment.operatorUserId ? operator?.data.find((person) => person.id === assignment.operatorUserId)?.name ?? (operator ? 'Operador no disponible' : 'Cargando operador…') : 'Operador pendiente'}</p>
           <small>Asignada · {friendlyDate(assignment.assignedAt)}</small>
           {assignment.closedAt && <small>Cerrada · {friendlyDate(assignment.closedAt)}</small>}
-          {!session?.user?.roles?.includes('SuperAdministrador') && nextStatus[assignment.status] && <Button variant="outline" size="lg" disabled={pending[assignment.id]} onClick={() => perform(assignment.id, `/ops/incidents/${id}/status`, { assignmentId: assignment.id, status: nextStatus[assignment.status], note: note || `Paso a ${statusLabels[nextStatus[assignment.status]]}` }, { method: 'PATCH' })}>Pasar a {statusLabels[nextStatus[assignment.status]]}</Button>}
+          {!session?.user?.roles?.includes('SuperAdministrador') && nextStatus[assignment.status] && <Button data-stage={nextStatus[assignment.status]} variant="outline" size="lg" disabled={pending[assignment.id]} onClick={() => perform(assignment.id, `/ops/incidents/${id}/status`, { assignmentId: assignment.id, status: nextStatus[assignment.status], note: note || `Paso a ${statusLabels[nextStatus[assignment.status]]}` }, { method: 'PATCH' })}>Pasar a {statusLabels[nextStatus[assignment.status]]}</Button>}
         </article>;
       })}</div> : <Empty>Este incidente todavía no tiene asignaciones visibles.</Empty>}
     </Panel>

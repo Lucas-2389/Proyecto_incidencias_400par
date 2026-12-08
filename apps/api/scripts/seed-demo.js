@@ -1,4 +1,7 @@
 const { randomUUID, createHash } = require('node:crypto');
+
+const demoUserNames = { superadmin: 'Supervisión operativa', citizen: 'Ciudadano de prueba' };
+const institutionLabels = { pnp: 'PNP', samu: 'SAMU', bomberos: 'Bomberos', municipalidad: 'Municipalidad' };
 const mysql = require('mysql2/promise');
 const bcrypt = require('bcrypt');
 const { loadConfig } = require('../src/config');
@@ -123,12 +126,15 @@ async function seedDemoData(connection, password) {
     const [roleRows] = await connection.execute('SELECT id, code FROM roles');
     const roleIds = new Map(roleRows.map((row) => [row.code, row.id]));
     const hash = await bcrypt.hash(password, 12);
-    async function demoUser(kind, role, institutionId = null, siteId = null) {
+    async function demoUser(kind, role, institutionId = null, siteId = null, displayName = null) {
       const email = `${kind}@demo.invalid`;
+      const name = displayName ?? demoUserNames[kind] ?? kind;
       const id = await findOrCreate(connection,
         'SELECT id FROM users WHERE email = ?', [email],
         'INSERT INTO users (id, name, email, password_hash, accepted_terms_at) VALUES (?, ?, ?, ?, UTC_TIMESTAMP(3))',
-        [demoId(`user:${kind}`), `DEMO ${kind}`, email, hash]);
+        [demoId(`user:${kind}`), name, email, hash]);
+      // Las cuentas de piloto creadas antes se llamaban «DEMO …»: se renombran sin tocar nombres editados a mano.
+      await connection.execute('UPDATE users SET name = ? WHERE id = ? AND name = ?', [name, id, `DEMO ${kind}`]);
       await connection.execute('INSERT IGNORE INTO user_roles (user_id, role_id) VALUES (?, ?)', [id, roleIds.get(role)]);
       if (institutionId) {
         const [memberships] = await connection.execute('SELECT id FROM institution_memberships WHERE user_id = ? AND institution_id = ? AND site_id = ? AND role_id = ?', [id, institutionId, siteId, roleIds.get(role)]);
@@ -178,9 +184,10 @@ async function seedDemoData(connection, password) {
       } else {
         await connection.execute("UPDATE site_coverage_zones SET name=?, area=ST_GeomFromText(?, 4326, 'axis-order=long-lat') WHERE id=?", [coverageName, coverage, zones[0].id]);
       }
-      if (item.legacy) await demoUser(`admin-${institution.type}`, 'AdministradorInstitucional', institutionId, siteId);
+      if (item.legacy) await demoUser(`admin-${institution.type}`, 'AdministradorInstitucional', institutionId, siteId,
+        `Administración ${institutionLabels[institution.type]}`);
       if (!item.operator) continue;
-      await demoUser(item.operator, 'Operador', institutionId, siteId);
+      await demoUser(item.operator, 'Operador', institutionId, siteId, `Operador · ${name}`);
       const unitCode = item.unit ?? `DEMO-${item.key.toUpperCase()}`;
       const unitType = { pnp: 'Patrullero', samu: 'Ambulancia', bomberos: 'Autobomba', municipalidad: 'Camioneta' }[institution.type];
       const [units] = await connection.execute('SELECT id FROM units WHERE institution_id = ? AND code = ?', [institutionId, unitCode]);

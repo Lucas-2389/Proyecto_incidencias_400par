@@ -672,6 +672,47 @@ paths:
         '403': { $ref: '#/components/responses/Forbidden' }
         '409': { $ref: '#/components/responses/Conflict' }
         '422': { $ref: '#/components/responses/UnprocessableEntity' }
+  /ops/incidents/{id}/triage:
+    patch:
+      tags: [Operations]
+      summary: Completar triaje confirmado por llamada, con motivo
+      operationId: updateIncidentTriage
+      security: [{ bearerAuth: [] }]
+      parameters: [{ $ref: '#/components/parameters/IncidentId' }]
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              additionalProperties: false
+              required: [reason]
+              minProperties: 2
+              properties:
+                isConscious: { type: boolean, nullable: true }
+                isBreathing: { type: boolean, nullable: true }
+                hasBleeding: { type: boolean, nullable: true }
+                affectedPeople: { type: integer, minimum: 0, maximum: 100000, nullable: true }
+                reason: { type: string, minLength: 1, maxLength: 1000 }
+      responses:
+        '200':
+          description: Triaje actualizado
+          content:
+            application/json:
+              schema:
+                type: object
+                additionalProperties: false
+                required: [id, isConscious, isBreathing, hasBleeding, affectedPeople]
+                properties:
+                  id: { type: string, format: uuid }
+                  isConscious: { type: boolean, nullable: true }
+                  isBreathing: { type: boolean, nullable: true }
+                  hasBleeding: { type: boolean, nullable: true }
+                  affectedPeople: { type: integer, nullable: true }
+        '403': { $ref: '#/components/responses/Forbidden' }
+        '404': { $ref: '#/components/responses/NotFound' }
+        '409': { $ref: '#/components/responses/Conflict' }
+        '422': { $ref: '#/components/responses/UnprocessableEntity' }
   /ops/incidents/{id}/status:
     patch:
       tags: [Operations]
@@ -933,6 +974,44 @@ paths:
           description: Autenticación requerida
         '403':
           description: Perfil no permitido
+        '422':
+          description: Límite de sedes excedido
+  /public/sites:
+    get:
+      tags: [Public]
+      operationId: listPublicSites
+      security: []
+      summary: Sedes de emergencia con ubicación revisada
+      description: Devuelve solo referencias de Municipalidad, PNP, SAMU y Bomberos cuya ubicación fue revisada contra una fuente oficial. No incluye sedes de simulación, teléfonos, personal, unidades, coberturas ni reportes. No es un directorio oficial completo.
+      responses:
+        '200':
+          description: Sedes de referencia para el mapa ciudadano
+          headers:
+            Cache-Control: { schema: { type: string, enum: ['public, max-age=300'] } }
+          content:
+            application/json:
+              schema:
+                type: object
+                additionalProperties: false
+                required: [source, sites]
+                properties:
+                  source: { type: string, enum: [reviewed-site-references] }
+                  sites:
+                    type: array
+                    maxItems: 1000
+                    items:
+                      type: object
+                      additionalProperties: false
+                      required: [id, name, institutionType, districtCode, districtName, address, latitude, longitude]
+                      properties:
+                        id: { type: string }
+                        name: { type: string }
+                        institutionType: { type: string, enum: [municipalidad, pnp, samu, bomberos] }
+                        districtCode: { type: string }
+                        districtName: { type: string, nullable: true }
+                        address: { type: string, nullable: true }
+                        latitude: { type: number }
+                        longitude: { type: number }
         '422':
           description: Límite de sedes excedido
   /territory/departments:

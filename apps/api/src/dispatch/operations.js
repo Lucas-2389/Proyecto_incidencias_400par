@@ -2,7 +2,7 @@ const express = require('express');
 const { HttpError } = require('../http/errors');
 const { requireObject, requireText } = require('../http/validation');
 const { requireAuthentication, requireRoles, requireIncidentScope, hasIncidentScope, hasInstitutionScope } = require('../auth/authorization');
-const { verifyIncident, advanceIncident } = require('./lifecycle');
+const { verifyIncident, advanceIncident, updateTriage } = require('./lifecycle');
 const { assessIncidentRouting } = require('./suggestions');
 const { incidentScopes } = require('../auth/authorization');
 const { assessRoutingBatch } = require('./routing-batch');
@@ -117,6 +117,9 @@ function createOperationsRouter(pool, authConfig, notificationSender = null) {
   });
   router.patch('/:id/verification', requireIncidentScope(pool), async (req, res) => {
     res.json(await verifyIncident(pool, req.params.id, req.auth, req.body, req.correlationId));
+  });
+  router.patch('/:id/triage', requireIncidentScope(pool), async (req, res) => {
+    res.json(await updateTriage(pool, req.params.id, req.auth, req.body, req.correlationId));
   });
   router.patch('/:id/status', requireIncidentScope(pool), async (req, res) => {
     res.json(await advanceIncident(pool, req.params.id, req.auth, req.body, req.correlationId, notificationSender));

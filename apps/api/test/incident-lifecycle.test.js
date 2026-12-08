@@ -63,6 +63,16 @@ integration('verificación, estados multiinstitución, duplicados e historial co
     const verified = await call(`/ops/incidents/${incident.id}/verification`, 'PATCH', { verificationStatus: 'verified', priority: 'critical', reason: 'Confirmación DEMO' }, pnpAdminToken);
     assert.equal(verified.status, 200);
     assert.equal((await verified.json()).priority, 'critical');
+    const triagePath = `/ops/incidents/${incident.id}/triage`;
+    assert.equal((await call(triagePath, 'PATCH', { isConscious: true, reason: 'Sin permiso' }, citizenToken)).status, 403);
+    assert.equal((await call(triagePath, 'PATCH', { isConscious: true, reason: 'Supervisión' })).status, 403);
+    assert.equal((await call(triagePath, 'PATCH', { isConscious: 'sí', reason: 'Dato inválido' }, pnpAdminToken)).status, 422);
+    assert.equal((await call(triagePath, 'PATCH', { reason: 'Sin datos' }, pnpAdminToken)).status, 422);
+    const triaged = await call(triagePath, 'PATCH', { isConscious: true, isBreathing: false, affectedPeople: 2, reason: 'Confirmado por llamada' }, pnpAdminToken);
+    assert.equal(triaged.status, 200);
+    assert.deepEqual(await triaged.json(), { id: incident.id, isConscious: true, isBreathing: false, hasBleeding: null, affectedPeople: 2 });
+    const [[triageEvent]] = await pool.execute("SELECT note FROM incident_history WHERE incident_id = ? AND event_type = 'triage.updated'", [incident.id]);
+    assert.equal(triageEvent.note, 'Confirmado por llamada');
     const pnpAssignment = await (await call(`/ops/incidents/${incident.id}/assignments`, 'POST', { institutionId: pnp.institutionId, siteId: pnp.id, unitIds: [unitId] }, pnpAdminToken)).json();
     for (const status of ['en_route', 'attending']) {
       const advanced = await call(`/ops/incidents/${incident.id}/status`, 'PATCH', { assignmentId: pnpAssignment.id, status, note: 'Atención antes del refuerzo' }, pnpAdminToken);

@@ -98,6 +98,7 @@ it('crear usuario se recupera sobre la sede confirmada sin crear otra sede', asy
   fireEvent.change(screen.getByLabelText('Longitud'), { target: { value: '-74.22' } });
   fireEvent.click(screen.getByRole('button', { name: 'Agregar sede' }));
   await screen.findByRole('heading', { name: /Usuarios con acceso · Base nueva/ });
+  fireEvent.click(screen.getByRole('button', { name: 'Crear cuenta para esta sede' }));
   fireEvent.change(screen.getByLabelText('Nombre del usuario'), { target: { value: 'Operadora nueva' } });
   fireEvent.change(screen.getByLabelText('Correo de acceso'), { target: { value: 'nueva@example.invalid' } });
   fireEvent.change(screen.getByLabelText(/Contraseña inicial/), { target: { value: 'password-test-long' } });

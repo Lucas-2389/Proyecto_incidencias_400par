@@ -18,7 +18,7 @@ export const verificationLabels = {
 export const unitLabels = { returning: 'Retornando a base', out_of_service: 'Fuera de servicio', available: 'Disponible', assigned: 'Asignada', en_route: 'En camino', attending: 'En atención', unavailable: 'No disponible', maintenance: 'En mantenimiento', inactive: 'Inactiva' };
 export const institutionLabels = { pnp: 'Policía Nacional (PNP)', samu: 'Atención médica (SAMU)', bomberos: 'Bomberos', municipalidad: 'Municipalidad / Serenazgo', otra: 'Otra institución' };
 export const entityLabels = { incident: 'Incidente', institution: 'Institución', site: 'Sede', unit: 'Unidad', personnel: 'Personal', user: 'Usuario', directory: 'Contacto', alert: 'Alerta', institution_assignment: 'Asignación' };
-const eventLabels = { created: 'Reporte recibido', assigned: 'Recursos asignados', 'assignment.status': 'Estado de la atención', 'incident.status': 'Estado del incidente', verification: 'Verificación del reporte', 'incident.verification': 'Verificación del reporte', priority: 'Prioridad actualizada', create: 'Registro creado', update: 'Registro actualizado', delete: 'Registro desactivado' };
+const eventLabels = { created: 'Reporte recibido', assigned: 'Recursos asignados', 'assignment.status': 'Estado de la atención', 'incident.status': 'Estado del incidente', verification: 'Verificación del reporte', 'incident.verification': 'Verificación del reporte', priority: 'Prioridad actualizada', 'triage.updated': 'Triaje completado por el operador', create: 'Registro creado', update: 'Registro actualizado', delete: 'Registro desactivado' };
 export function readableEvent(value) {
   if (eventLabels[value]) return eventLabels[value];
   if (value === 'status.changed') return 'Estado del incidente actualizado';

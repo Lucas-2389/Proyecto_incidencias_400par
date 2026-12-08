@@ -109,6 +109,7 @@ function SiteUsers({ site, createdNow }) {
   const [error, setError] = useState('');
   const [notice, setNotice] = useState('');
   const [selectedUser,setSelectedUser] = useState(null);
+  const [userFormOpen,setUserFormOpen] = useState(false);
   const update = (key, value) => setValues((current) => ({ ...current, [key]: value }));
   async function create(event) {
     event.preventDefault();
@@ -118,7 +119,7 @@ function SiteUsers({ site, createdNow }) {
     try {
       await api.request('/admin/users', { method: 'POST', body: JSON.stringify({ ...values, role: session.user.roles.includes('SuperAdministrador') ? 'AdministradorInstitucional' : values.role, institutionId: site.institutionId, siteId: site.id }) });
       setValues({ name: '', email: '', password: '', role: 'Operador' });
-      setNotice('Usuario creado. Ya puede iniciar sesión con su correo y contraseña.');
+      setUserFormOpen(false); setNotice('Usuario creado. Ya puede iniciar sesión con su correo y contraseña.');
       await users.reload();
     } catch (issue) {
       let recovered = false;
@@ -128,7 +129,7 @@ function SiteUsers({ site, createdNow }) {
           recovered = current.some((user) => user.email === values.email.trim().toLowerCase() && !knownEmails.has(user.email) && user.name === values.name.trim() && user.role === (session.user.roles.includes('SuperAdministrador') ? 'AdministradorInstitucional' : values.role));
         } catch { recovered = false; }
       }
-      if (recovered) { setValues({ name: '', email: '', password: '', role: 'Operador' }); setNotice('Usuario creado. Se recuperó la confirmación del servidor.'); await users.reload(); }
+      if (recovered) { setValues({ name: '', email: '', password: '', role: 'Operador' }); setUserFormOpen(false); setNotice('Usuario creado. Se recuperó la confirmación del servidor.'); await users.reload(); }
       else setError(`${createdNow ? 'Sede creada. Usuario pendiente. ' : ''}${issue.message}`);
     } finally { setSaving(false); }
   }
@@ -140,14 +141,14 @@ function SiteUsers({ site, createdNow }) {
  {key:'status',label:'Estado',render:user=><Pill tone={user.status==='active'?'success':'warn'}>{user.status==='active'?'Activo':'Inactivo'}</Pill>},
  {key:'actions',label:'Acceso',render:user=><Button variant="outline" size="sm" onClick={()=>setSelectedUser(user)}>Gestionar acceso</Button>}
  ]}/>{selectedUser && <div className="account-edit-detail"><Button variant="ghost" onClick={()=>setSelectedUser(null)}>Volver a usuarios</Button><UserRow user={selectedUser} onSaved={async()=>{await users.reload();setSelectedUser(null);}}/></div>}</ErrorBoundaryContent>
-    <ActionPanel title="Registrar cuenta" actionLabel="Crear cuenta para esta sede" defaultOpen={createdNow}><form className="form-grid compact" onSubmit={create}>
+    <ActionPanel title="Registrar cuenta" actionLabel="Crear cuenta para esta sede" open={userFormOpen} onToggle={setUserFormOpen}><form className="form-grid compact" onSubmit={create}>
       <Field label="Nombre del usuario"><input required maxLength={150} value={values.name} onChange={(event) => update('name', event.target.value)} /></Field>
       <Field label="Correo de acceso"><input required type="email" value={values.email} onChange={(event) => update('email', event.target.value)} /></Field>
       <Field label="Contraseña inicial" hint="Entre 12 y 128 caracteres."><input required type="password" autoComplete="new-password" minLength={12} maxLength={128} value={values.password} onChange={(event) => update('password', event.target.value)} /></Field>
       <Field label="Rol"><select value={session.user.roles.includes('SuperAdministrador') ? 'AdministradorInstitucional' : values.role} onChange={(event) => update('role', event.target.value)}>{!session.user.roles.includes('SuperAdministrador') && <option value="Operador">Operador</option>}
         {session.user.roles.includes('SuperAdministrador') && <option value="AdministradorInstitucional">Administrador institucional</option>}
       </select></Field>
-      <Button size="lg" disabled={saving || site.active === false}>{saving ? 'Creando usuario…' : 'Crear usuario para esta sede'}</Button>
+      <Button type="button" variant="outline" disabled={saving} onClick={()=>setUserFormOpen(false)}>Cancelar cambios</Button><Button size="lg" disabled={saving || site.active === false}>{saving ? 'Creando usuario…' : 'Crear usuario para esta sede'}</Button>
     </form></ActionPanel>
   </Panel>;
 }

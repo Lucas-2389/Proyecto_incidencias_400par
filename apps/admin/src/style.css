@@ -7232,6 +7232,31 @@ html:has(.site-manager) {
   background: transparent;
 }
 
+/* En pantallas angostas la barra lateral flota sobre el contenido: necesita fondo propio. */
+@media (max-width: 700px) {
+  .app-shell .sidebar {
+    background: linear-gradient(180deg, #172a52 0%, #14213d 55%, #101a31 100%);
+    overflow-y: auto;
+    padding: 16px 12px;
+  }
+  /* Reglas antiguas de móvil la convertían en una fila horizontal: aquí vuelve a ser un menú vertical. */
+  .app-shell .sidebar .brand { display: flex; }
+  .app-shell .sidebar .brand > span:not(.brand-symbol) { display: block; }
+  .app-shell .sidebar .sidebar-label,
+  .app-shell .sidebar .sidebar-footer { display: block; }
+  .app-shell .sidebar nav {
+    display: flex;
+    flex-direction: column;
+    gap: 4px;
+    overflow: visible;
+  }
+  .app-shell .sidebar nav .nav-item {
+    height: auto;
+    width: 100%;
+    min-height: 44px;
+  }
+}
+
 .app-shell .main-area {
   margin: 10px 10px 10px 0;
   min-height: calc(100vh - 20px);
@@ -7332,3 +7357,57 @@ html:has(.site-manager) {
   overflow-wrap: anywhere;
   margin-top: 8px;
 }
+
+
+/* ==== Acciones del incidente con color ==== */
+/* Oscurecer el token de etapa permite texto blanco con contraste AA. */
+.app-shell main [data-slot="button"][data-stage] {
+  background: color-mix(in srgb, var(--stage-color, var(--primary)) 70%, black);
+  border-color: transparent;
+  color: #fff;
+}
+.app-shell main [data-slot="button"][data-stage]:hover {
+  background: color-mix(in srgb, var(--stage-color, var(--primary)) 60%, black);
+}
+.app-shell main .incident-control-panel,
+.app-shell main .incident-dispatch-panel > .panel {
+  border-left: 6px solid var(--incident-panel-color);
+  background: color-mix(in srgb, var(--incident-panel-color) 5%, white);
+}
+.app-shell .incident-control-panel { --incident-panel-color: var(--stage-verifying); }
+.app-shell .incident-dispatch-panel { --incident-panel-color: var(--stage-assigned); }
+.app-shell main .dispatch-suggestions .suggestion {
+  background: color-mix(in srgb, var(--primary) 85%, black);
+  color: #fff;
+}
+.app-shell main .dispatch-suggestions .suggestion .dispatch-institution,
+.app-shell main .dispatch-suggestions .suggestion .dispatch-rule,
+.app-shell main .dispatch-suggestions .suggestion strong {
+  color: #fff;
+  opacity: 1;
+}
+.app-shell main .dispatch-suggestions .suggestion[aria-pressed="true"] {
+  background: color-mix(in srgb, var(--primary) 65%, black);
+  border-color: white;
+  box-shadow: inset 0 0 0 2px white, 0 0 0 2px var(--primary);
+}
+.app-shell main .dispatch-suggestions .suggestion[aria-pressed="true"]::after {
+  color: #fff;
+}
+
+/* ==== Contraste de paneles y formularios plegables ==== */
+body, .app-shell, .app-shell main { background-color: #eef2f8; }
+.app-shell main .panel, .app-shell main [data-slot="card"], .app-shell main .mini-card { background: #fff; border: 1px solid #c9d3e3; box-shadow: 0 1px 3px rgba(15,23,42,.08); }
+.app-shell main [data-slot="card-header"] { background: #f5f8fd; border-bottom: 1px solid #dbe3ef; padding-block: 1rem; }
+.app-shell main .panel form, .app-shell main .panel .panel { background: #f8fafd; border: 1px solid #c9d3e3; border-radius: .75rem; padding: 1rem; }
+.app-shell main input, .app-shell main select, .app-shell main textarea { border-color: #b8c4d6; }
+.admin-editor-content { scroll-margin-top: 1rem; }
+
+/* ==== Triaje editable por el operador ==== */
+.incident-triage-head { display: flex; align-items: center; justify-content: space-between; gap: 12px; }
+.incident-triage .triage-hint { color: var(--stage-verifying); font-weight: 600; }
+.app-shell main .incident-triage .triage-form { display: grid; gap: 12px; border-left: 6px solid var(--stage-verifying); }
+.triage-form-grid { display: grid; grid-template-columns: repeat(auto-fit, minmax(150px, 1fr)); gap: 12px; }
+.triage-form label { display: grid; gap: 4px; font-size: .875rem; font-weight: 600; }
+.triage-form select, .triage-form input { min-height: 40px; border-radius: 8px; border: 1px solid #b8c4d6; padding: 0 10px; background: #fff; }
+.triage-form-actions { display: flex; justify-content: flex-end; gap: 8px; flex-wrap: wrap; }

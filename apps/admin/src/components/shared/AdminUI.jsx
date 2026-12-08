@@ -1,4 +1,4 @@
-import { useId, useState } from 'react';
+import { useEffect, useId, useRef, useState } from 'react';
 import { Button } from '@/components/ui/button';
 import { Dialog, DialogContent, DialogHeader, DialogTitle, DialogDescription } from '@/components/ui/dialog';
 import { CheckCircle2, SlidersHorizontal } from 'lucide-react';
@@ -14,8 +14,10 @@ export function ActionPanel({ title, actionLabel, children, open, onToggle, defa
   const [expanded,setExpanded] = useState(defaultOpen);
   const id = useId();
   const visible = open ?? expanded;
+  const editorRef = useRef(null);
+  useEffect(() => { if (visible) editorRef.current?.scrollIntoView?.({ behavior: 'smooth', block: 'start' }); }, [visible]);
   function toggle() { if(onToggle) onToggle(!visible); else setExpanded(!visible); }
-  return <Panel title={title} action={<Button type="button" variant={visible ? 'outline' : 'default'} size="lg" aria-expanded={visible} aria-controls={id} onClick={toggle}>{visible ? 'Cerrar formulario' : actionLabel}</Button>}><div id={id} className="admin-editor-content" hidden={!visible}>{visible ? children : null}</div></Panel>;
+  return <Panel title={title} action={<Button type="button" variant={visible ? 'outline' : 'default'} size="lg" aria-expanded={visible} aria-controls={id} onClick={toggle}>{visible ? 'Cerrar formulario' : actionLabel}</Button>}><div ref={editorRef} id={id} className="admin-editor-content" hidden={!visible}>{visible ? children : null}</div></Panel>;
 }
 export function Pagination({ page, pages, count, onChange, label = 'registros' }) {
   return <nav className="admin-pagination" aria-label={`Paginación de ${label}`}><span>{count} {label} · Página {page} de {pages}</span><Button type="button" variant="outline" size="lg" disabled={page<=1} onClick={()=>onChange(page-1)}>Anterior</Button><Button type="button" variant="outline" size="lg" disabled={page>=pages} onClick={()=>onChange(page+1)}>Siguiente</Button></nav>;
