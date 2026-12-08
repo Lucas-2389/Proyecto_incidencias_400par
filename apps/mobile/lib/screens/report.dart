@@ -363,6 +363,13 @@ class _ReportScreenState extends State<ReportScreen> {
     }
   }
 
+  Future<void> openFullMap() async {
+    final selected = await Navigator.of(context).push<LatLng>(
+      MaterialPageRoute(builder: (_) => _FullMapPicker(initial: point)),
+    );
+    if (selected != null && mounted) chooseManualPoint(selected);
+  }
+
   void chooseManualPoint(LatLng selected) {
     locationSelection++;
     setState(() {
@@ -812,7 +819,7 @@ class _ReportScreenState extends State<ReportScreen> {
                   const Padding(
                     padding: EdgeInsets.only(top: 6),
                     child: Text(
-                      'O toca el mapa para marcar el lugar que te indicaron. Con dos dedos puedes acercar o mover el mapa.',
+                      'O toca el mapa para marcar el lugar. Usa + y − para acercar o alejar, o amplía el mapa para moverlo con un dedo.',
                       style: TextStyle(fontSize: 13, color: Color(0xFF526B76)),
                     ),
                   ),
@@ -863,6 +870,7 @@ class _ReportScreenState extends State<ReportScreen> {
                       controller: map,
                       point: point,
                       onSelect: chooseManualPoint,
+                      onExpand: openFullMap,
                     ),
                   ),
                   const SizedBox(height: 20),
@@ -939,53 +947,197 @@ class _ReportPointMap extends StatelessWidget {
     required this.controller,
     required this.point,
     required this.onSelect,
+    this.onExpand,
+    this.fullInteraction = false,
   });
 
   final MapController controller;
   final LatLng? point;
   final ValueChanged<LatLng> onSelect;
 
+  /// Abre el mapa a pantalla completa; solo se muestra en el mapa del formulario.
+  final VoidCallback? onExpand;
+
+  /// En pantalla completa un dedo mueve el mapa; en el formulario, un dedo desplaza la pantalla.
+  final bool fullInteraction;
+
+  void _zoom(double delta) {
+    final camera = controller.camera;
+    controller.move(camera.center, (camera.zoom + delta).clamp(5, 19));
+  }
+
   @override
   Widget build(BuildContext context) => ClipRRect(
     borderRadius: BorderRadius.circular(12),
-    child: FlutterMap(
-      mapController: controller,
-      options: MapOptions(
-        initialCenter: point ?? const LatLng(-13.16, -74.22),
-        initialZoom: point == null ? 13 : 15,
-        onTap: (_, location) => onSelect(location),
-        // El mapa vive dentro de un formulario desplazable: un dedo mueve la pantalla, no el mapa.
-        interactionOptions: const InteractionOptions(
-          flags:
-              InteractiveFlag.pinchZoom |
-              InteractiveFlag.pinchMove |
-              InteractiveFlag.doubleTapZoom,
-        ),
-      ),
+    child: Stack(
       children: [
-        TileLayer(
-          urlTemplate: AppConfig.tileUrl,
-          userAgentPackageName: 'org.incidencias.mobile',
-        ),
-        if (point != null)
-          MarkerLayer(
-            markers: [
-              Marker(
-                point: point!,
-                width: 42,
-                height: 42,
-                child: const Icon(
-                  Icons.location_on,
-                  color: Colors.red,
-                  size: 42,
-                ),
+        _map(),
+        Positioned(
+          right: 8,
+          bottom: 28,
+          child: Column(
+            children: [
+              _MapButton(
+                icon: Icons.add,
+                tooltip: 'Acercar el mapa',
+                onPressed: () => _zoom(1),
               ),
+              const SizedBox(height: 6),
+              _MapButton(
+                icon: Icons.remove,
+                tooltip: 'Alejar el mapa',
+                onPressed: () => _zoom(-1),
+              ),
+              if (point != null) ...[
+                const SizedBox(height: 6),
+                _MapButton(
+                  icon: Icons.center_focus_strong,
+                  tooltip: 'Centrar en el punto elegido',
+                  onPressed: () => controller.move(
+                    point!,
+                    controller.camera.zoom < 15 ? 16 : controller.camera.zoom,
+                  ),
+                ),
+              ],
             ],
           ),
-        const RichAttributionWidget(
-          attributions: [TextSourceAttribution('© OpenStreetMap contributors')],
+        ),
+        if (onExpand != null)
+          Positioned(
+            right: 8,
+            top: 8,
+            child: _MapButton(
+              icon: Icons.open_in_full,
+              tooltip: 'Ampliar el mapa',
+              onPressed: onExpand!,
+            ),
+          ),
+      ],
+    ),
+  );
+
+  Widget _map() => FlutterMap(
+    mapController: controller,
+    options: MapOptions(
+      initialCenter: point ?? const LatLng(-13.16, -74.22),
+      initialZoom: point == null ? 13 : 15,
+      minZoom: 5,
+      maxZoom: 19,
+      onTap: (_, location) => onSelect(location),
+      interactionOptions: InteractionOptions(
+        flags: fullInteraction
+            ? InteractiveFlag.all & ~InteractiveFlag.rotate
+            : InteractiveFlag.pinchZoom |
+                  InteractiveFlag.pinchMove |
+                  InteractiveFlag.doubleTapZoom,
+      ),
+    ),
+    children: [
+      TileLayer(
+        urlTemplate: AppConfig.tileUrl,
+        userAgentPackageName: 'org.incidencias.mobile',
+      ),
+      if (point != null)
+        MarkerLayer(
+          markers: [
+            Marker(
+              point: point!,
+              width: 42,
+              height: 42,
+              // La punta del pin señala el lugar elegido.
+              alignment: Alignment.topCenter,
+              child: const Icon(Icons.location_on, color: Colors.red, size: 42),
+            ),
+          ],
+        ),
+      const RichAttributionWidget(
+        attributions: [TextSourceAttribution('© OpenStreetMap contributors')],
+      ),
+    ],
+  );
+}
+
+class _MapButton extends StatelessWidget {
+  const _MapButton({
+    required this.icon,
+    required this.tooltip,
+    required this.onPressed,
+  });
+
+  final IconData icon;
+  final String tooltip;
+  final VoidCallback onPressed;
+
+  @override
+  Widget build(BuildContext context) => Material(
+    color: Colors.white,
+    elevation: 3,
+    shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(10)),
+    child: IconButton(
+      icon: Icon(icon, color: AppColors.report),
+      tooltip: tooltip,
+      onPressed: onPressed,
+      constraints: const BoxConstraints.tightFor(width: 44, height: 44),
+    ),
+  );
+}
+
+/// Mapa a pantalla completa para elegir el lugar con todos los gestos (mover, acercar y alejar).
+class _FullMapPicker extends StatefulWidget {
+  const _FullMapPicker({required this.initial});
+  final LatLng? initial;
+
+  @override
+  State<_FullMapPicker> createState() => _FullMapPickerState();
+}
+
+class _FullMapPickerState extends State<_FullMapPicker> {
+  final controller = MapController();
+  late LatLng? selected = widget.initial;
+
+  @override
+  void dispose() {
+    controller.dispose();
+    super.dispose();
+  }
+
+  @override
+  Widget build(BuildContext context) => Scaffold(
+    appBar: AppBar(title: const Text('Elegir el lugar')),
+    body: Column(
+      children: [
+        Container(
+          width: double.infinity,
+          color: const Color(0xFFE8F5F2),
+          padding: const EdgeInsets.fromLTRB(16, 10, 16, 10),
+          child: const Text(
+            'Mueve el mapa con un dedo, acerca con dos dedos o con los botones + y −, y toca el lugar donde ocurrió el hecho.',
+            style: TextStyle(fontSize: 13),
+          ),
+        ),
+        Expanded(
+          child: _ReportPointMap(
+            controller: controller,
+            point: selected,
+            fullInteraction: true,
+            onSelect: (location) => setState(() => selected = location),
+          ),
         ),
       ],
+    ),
+    bottomNavigationBar: SafeArea(
+      child: Padding(
+        padding: const EdgeInsets.fromLTRB(16, 8, 16, 12),
+        child: FilledButton.icon(
+          onPressed: selected == null
+              ? null
+              : () => Navigator.pop(context, selected),
+          icon: const Icon(Icons.check),
+          label: Text(
+            selected == null ? 'Toca el mapa para elegir' : 'Usar este lugar',
+          ),
+        ),
+      ),
     ),
   );
 }

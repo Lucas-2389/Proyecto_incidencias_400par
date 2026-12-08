@@ -248,4 +248,48 @@ void main() {
     await tester.pumpWidget(const SizedBox.shrink());
     api.dispose();
   });
+
+  testWidgets(
+    'el mapa ampliado permite elegir el lugar y volver al formulario',
+    (tester) async {
+      tester.view.physicalSize = const Size(1000, 1800);
+      tester.view.devicePixelRatio = 1;
+      addTearDown(tester.view.resetPhysicalSize);
+      addTearDown(tester.view.resetDevicePixelRatio);
+      final api = ReportApi();
+      await tester.pumpWidget(
+        MaterialApp(
+          home: Scaffold(
+            body: ReportScreen(
+              api: api,
+              submissions: SubmissionService(api, ReportPending()),
+              locationReader: () async => throw Exception('Sin GPS'),
+            ),
+          ),
+        ),
+      );
+      await tester.pumpAndSettle();
+      final zoomIn = find.byTooltip('Acercar el mapa');
+      await tester.ensureVisible(zoomIn);
+      await tester.tap(zoomIn);
+      await tester.pumpAndSettle();
+      expect(find.byTooltip('Alejar el mapa'), findsOneWidget);
+
+      await tester.tap(find.byTooltip('Ampliar el mapa'));
+      await tester.pumpAndSettle();
+      expect(find.text('Elegir el lugar'), findsOneWidget);
+      expect(find.text('Toca el mapa para elegir'), findsOneWidget);
+      await tester.tap(find.byType(FlutterMap).last);
+      await tester.pump(const Duration(milliseconds: 350));
+      await tester.pumpAndSettle();
+      await tester.tap(find.text('Usar este lugar'));
+      await tester.pumpAndSettle();
+
+      expect(find.text('Elegir el lugar'), findsNothing);
+      expect(find.text('Punto seleccionado en el mapa'), findsOneWidget);
+      expect(find.byTooltip('Centrar en el punto elegido'), findsOneWidget);
+      await tester.pumpWidget(const SizedBox.shrink());
+      api.dispose();
+    },
+  );
 }
