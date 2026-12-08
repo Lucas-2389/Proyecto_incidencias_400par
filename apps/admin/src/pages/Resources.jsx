@@ -86,6 +86,8 @@ function ResourceTable({ kind, title }) {
       {kind === 'units' ? <Field label="Tipo"><input required value={type} onChange={(e) => setType(e.target.value)} /></Field>
         : <Field label="Nombre"><input required value={name} onChange={(e) => setName(e.target.value)} /></Field>}
       <FormActions busy={saving} onCancel={()=>{resetEditor();setEditorOpen(false);}}><Button size="lg" disabled={saving || sites.loading || !site}>{saving?'Guardando…':editing?'Guardar cambios':kind==='units'?'Agregar unidad':'Agregar persona'}</Button></FormActions></form></ActionPanel>
+    {sites.error && <Notice kind="error">No se pudieron cargar las sedes. {sites.error} <Button type="button" variant="outline" onClick={sites.reload}>Reintentar</Button></Notice>}
+    {!sites.loading && !sites.error && !sites.data?.length && <p>No hay sedes autorizadas disponibles.</p>}
     <FilterBar label="Filtros de recursos" onReset={()=>{setSearch('');setSiteFilter('');setStatusFilter('');setPage(1);}}>
       <Field label="Buscar recurso"><input type="search" placeholder="Identificación, nombre o tipo" value={search} onChange={event=>{setSearch(event.target.value);setPage(1);}}/></Field>
       <Field label="Filtrar por sede"><select value={siteFilter} onChange={event=>{setSiteFilter(event.target.value);setPage(1);}}><option value="">Todas las sedes autorizadas</option>{(sites.data??[]).map(item=><option key={item.id} value={item.id}>{item.name}</option>)}</select></Field>

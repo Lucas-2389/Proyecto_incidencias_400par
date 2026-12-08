@@ -10,6 +10,7 @@ import 'package:path_provider/path_provider.dart';
 import 'package:uuid/uuid.dart';
 
 import '../core/api.dart';
+import '../core/citizen_error.dart';
 import '../core/config.dart';
 import '../core/pending.dart';
 import '../core/public_favorites.dart';
@@ -56,6 +57,22 @@ Future<LocationFix> readDeviceLocation() async {
   );
 }
 
+Future<String?> prepareReportPhoto(ImageSource source) async {
+  final image = await ImagePicker().pickImage(
+    source: source,
+    imageQuality: 85,
+    maxWidth: 1920,
+    maxHeight: 1920,
+  );
+  if (image == null) return null;
+  final extension = image.path.split('.').last.toLowerCase();
+  final stored = File(
+    '${(await getApplicationSupportDirectory()).path}/${const Uuid().v4()}.$extension',
+  );
+  await File(image.path).copy(stored.path);
+  return stored.path;
+}
+
 class ReportScreen extends StatefulWidget {
   const ReportScreen({
     super.key,
@@ -63,11 +80,13 @@ class ReportScreen extends StatefulWidget {
     required this.submissions,
     this.favorites,
     this.locationReader = readDeviceLocation,
+    this.photoPicker = prepareReportPhoto,
   });
   final ApiClient api;
   final SubmissionService submissions;
   final PublicFavorites? favorites;
   final Future<LocationFix> Function() locationReader;
+  final Future<String?> Function(ImageSource) photoPicker;
   @override
   State<ReportScreen> createState() => _ReportScreenState();
 }
@@ -76,6 +95,32 @@ class _ReportScreenState extends State<ReportScreen> {
   final form = GlobalKey<FormState>();
   final map = MapController();
   final mapAnchor = GlobalKey();
+  final fieldAnchors = <String, GlobalKey>{};
+  GlobalKey anchor(String name) =>
+      fieldAnchors.putIfAbsent(name, () => GlobalKey());
+  String? firstInvalid;
+  final questionsController = ExpansibleController();
+  String? invalid(String name, String? message) {
+    if (message != null) firstInvalid ??= name;
+    return message;
+  }
+
+  Future<void> revealProblem(String name) async {
+    if (name == 'affectedCount') questionsController.expand();
+    await WidgetsBinding.instance.endOfFrame;
+    if (!mounted) return;
+    final target = name == 'location'
+        ? mapAnchor.currentContext
+        : anchor(name).currentContext;
+    if (target != null && target.mounted) {
+      await Scrollable.ensureVisible(
+        target,
+        duration: const Duration(milliseconds: 300),
+        alignment: .1,
+      );
+    }
+  }
+
   final description = TextEditingController();
   final contactPhone = TextEditingController();
   final locationReference = TextEditingController();
@@ -138,6 +183,7 @@ class _ReportScreenState extends State<ReportScreen> {
     contactPhone.dispose();
     locationReference.dispose();
     affectedCount.dispose();
+    questionsController.dispose();
     map.dispose();
     super.dispose();
   }
@@ -193,135 +239,152 @@ class _ReportScreenState extends State<ReportScreen> {
 
   Widget triageBlock() => Card(
     key: const Key('samuTriage'),
-    child: Padding(
-      padding: const EdgeInsets.all(16),
-      child: Column(
-        crossAxisAlignment: CrossAxisAlignment.stretch,
-        children: [
-          Text(
-            'Cuestionario rápido para SAMU',
-            style: Theme.of(context).textTheme.titleMedium,
-          ),
-          const Text('Opcional. Responde lo que sepas.'),
-          const SizedBox(height: 16),
-          FutureBuilder<List<Map<String, dynamic>>>(
-            key: ValueKey('subcategories-$categoryId'),
-            future: subcategories,
-            builder: (context, snapshot) {
-              if (snapshot.hasError) {
-                return TextButton(
-                  onPressed: () => setState(loadSubcategories),
-                  child: const Text('No se cargaron subtipos. Reintentar'),
-                );
-              }
-              if (!snapshot.hasData) return const LinearProgressIndicator();
-              final options = snapshot.data!
-                  .where(
-                    (item) =>
-                        item['categoryId'] == categoryId &&
-                        item['active'] != false,
-                  )
-                  .toList();
-              if (options.isEmpty) {
-                return const Text(
-                  'Sin subtipos disponibles. Puedes continuar.',
-                );
-              }
-              return DropdownButtonFormField<int>(
-                key: ValueKey('subcategory-$categoryId'),
-                initialValue: subcategoryId,
+    child: ExpansionTile(
+      controller: questionsController,
+      title: const Text('Preguntas opcionales'),
+      maintainState: true,
+      children: [
+        Padding(
+          padding: const EdgeInsets.all(16),
+          child: Column(
+            crossAxisAlignment: CrossAxisAlignment.stretch,
+            children: [
+              Text(
+                'Ayúdanos a conocer lo ocurrido',
+                style: Theme.of(context).textTheme.titleMedium,
+              ),
+              const Text('Opcional. Responde lo que sepas.'),
+              const SizedBox(height: 16),
+              FutureBuilder<List<Map<String, dynamic>>>(
+                key: ValueKey('subcategories-$categoryId'),
+                future: subcategories,
+                builder: (context, snapshot) {
+                  if (snapshot.hasError) {
+                    return TextButton(
+                      onPressed: () => setState(loadSubcategories),
+                      child: const Text('No se cargaron subtipos. Reintentar'),
+                    );
+                  }
+                  if (!snapshot.hasData) return const LinearProgressIndicator();
+                  final options = snapshot.data!
+                      .where(
+                        (item) =>
+                            item['categoryId'] == categoryId &&
+                            item['active'] != false,
+                      )
+                      .toList();
+                  if (options.isEmpty) {
+                    return const Text(
+                      'Sin subtipos disponibles. Puedes continuar.',
+                    );
+                  }
+                  return DropdownButtonFormField<int>(
+                    key: ValueKey('subcategory-$categoryId'),
+                    initialValue: subcategoryId,
+                    isExpanded: true,
+                    decoration: const InputDecoration(
+                      labelText: 'Subtipo (opcional)',
+                    ),
+                    items: [
+                      const DropdownMenuItem<int>(
+                        value: null,
+                        child: Text('No sé'),
+                      ),
+                      ...options.map(
+                        (item) => DropdownMenuItem(
+                          value: item['id'] as int,
+                          child: Text(item['name'] as String),
+                        ),
+                      ),
+                    ],
+                    onChanged: busy
+                        ? null
+                        : (value) => setState(() => subcategoryId = value),
+                  );
+                },
+              ),
+              const SizedBox(height: 16),
+              DropdownButtonFormField<int>(
+                key: ValueKey('affectedChoice-$categoryId'),
+                initialValue: affectedChoice,
                 isExpanded: true,
                 decoration: const InputDecoration(
-                  labelText: 'Subtipo (opcional)',
+                  labelText: 'Personas afectadas',
                 ),
                 items: [
-                  const DropdownMenuItem<int>(
-                    value: null,
-                    child: Text('No sé'),
-                  ),
-                  ...options.map(
-                    (item) => DropdownMenuItem(
-                      value: item['id'] as int,
-                      child: Text(item['name'] as String),
+                  for (final count in [-1, 0, 1, 2, 3])
+                    DropdownMenuItem(
+                      value: count,
+                      child: Text(
+                        count == -1
+                            ? 'No sé'
+                            : count == 3
+                            ? '3 o más'
+                            : '$count',
+                      ),
                     ),
-                  ),
                 ],
                 onChanged: busy
                     ? null
-                    : (value) => setState(() => subcategoryId = value),
-              );
-            },
-          ),
-          const SizedBox(height: 16),
-          DropdownButtonFormField<int>(
-            key: ValueKey('affectedChoice-$categoryId'),
-            initialValue: affectedChoice,
-            isExpanded: true,
-            decoration: const InputDecoration(labelText: 'Personas afectadas'),
-            items: [
-              for (final count in [-1, 0, 1, 2, 3])
-                DropdownMenuItem(
-                  value: count,
-                  child: Text(
-                    count == -1
-                        ? 'No sé'
-                        : count == 3
-                        ? '3 o más'
-                        : '$count',
+                    : (value) => setState(() {
+                        affectedChoice = value ?? -1;
+                        affectedCount.clear();
+                      }),
+              ),
+              if (affectedChoice == 3)
+                Padding(
+                  padding: const EdgeInsets.only(top: 12),
+                  child: KeyedSubtree(
+                    key: anchor('affectedCount'),
+                    child: TextFormField(
+                      key: const Key('affectedCount'),
+                      controller: affectedCount,
+                      keyboardType: TextInputType.number,
+                      decoration: const InputDecoration(
+                        labelText: 'Cantidad exacta de afectados',
+                      ),
+                      validator: (value) {
+                        final count = int.tryParse(value?.trim() ?? '');
+                        if (count == null ||
+                            count < 3 ||
+                            count > 9007199254740991) {
+                          return invalid(
+                            'affectedCount',
+                            'Escribe una cantidad de 3 o más',
+                          );
+                        }
+                        return null;
+                      },
+                    ),
                   ),
                 ),
-            ],
-            onChanged: busy
-                ? null
-                : (value) => setState(() {
-                    affectedChoice = value ?? -1;
-                    affectedCount.clear();
-                  }),
-          ),
-          if (affectedChoice == 3)
-            Padding(
-              padding: const EdgeInsets.only(top: 12),
-              child: TextFormField(
-                key: const Key('affectedCount'),
-                controller: affectedCount,
-                keyboardType: TextInputType.number,
-                decoration: const InputDecoration(
-                  labelText: 'Cantidad exacta de afectados',
-                ),
-                validator: (value) {
-                  final count = int.tryParse(value?.trim() ?? '');
-                  if (count == null || count < 3 || count > 9007199254740991) {
-                    return 'Escribe un entero de 3 o más';
-                  }
-                  return null;
-                },
+              const SizedBox(height: 16),
+              const Text(
+                'Sobre la persona principal. Si hay varias, indica en la descripción a quién te refieres.',
               ),
-            ),
-          const SizedBox(height: 16),
-          const Text(
-            'Sobre la persona principal. Si hay varias, indica en la descripción a quién te refieres.',
+              const SizedBox(height: 12),
+              observation(
+                'isConscious',
+                '¿Está consciente?',
+                isConscious,
+                (value) => isConscious = value,
+              ),
+              observation(
+                'isBreathing',
+                '¿Está respirando?',
+                isBreathing,
+                (value) => isBreathing = value,
+              ),
+              observation(
+                'hasBleeding',
+                '¿Tiene sangrado?',
+                hasBleeding,
+                (value) => hasBleeding = value,
+              ),
+            ],
           ),
-          const SizedBox(height: 12),
-          observation(
-            'isConscious',
-            '¿Está consciente?',
-            isConscious,
-            (value) => isConscious = value,
-          ),
-          observation(
-            'isBreathing',
-            '¿Está respirando?',
-            isBreathing,
-            (value) => isBreathing = value,
-          ),
-          observation(
-            'hasBleeding',
-            '¿Tiene sangrado?',
-            hasBleeding,
-            (value) => hasBleeding = value,
-          ),
-        ],
-      ),
+        ),
+      ],
     ),
   );
 
@@ -429,28 +492,18 @@ class _ReportScreenState extends State<ReportScreen> {
 
   Future<void> pickPhoto(ImageSource source) async {
     try {
-      final image = await ImagePicker().pickImage(
-        source: source,
-        imageQuality: 85,
-        maxWidth: 1920,
-        maxHeight: 1920,
-      );
-      if (image == null) return;
-      final extension = image.path.split('.').last.toLowerCase();
-      final stored = File(
-        '${(await getApplicationSupportDirectory()).path}/${const Uuid().v4()}.$extension',
-      );
-      await File(image.path).copy(stored.path);
+      final path = await widget.photoPicker(source);
+      if (path == null) return;
       if (mounted) {
         setState(() {
-          photoPath = stored.path;
+          photoPath = path;
           photoError = null;
         });
         confirmAction('Foto adjuntada. Se enviará junto con el reporte.');
       }
     } catch (issue) {
       if (mounted) {
-        setState(() => error = 'No se pudo preparar la foto: $issue');
+        setState(() => error = citizenError(issue));
         confirmAction(
           'No se pudo adjuntar la foto. Intenta elegirla de nuevo.',
         );
@@ -459,11 +512,14 @@ class _ReportScreenState extends State<ReportScreen> {
   }
 
   Future<void> submit() async {
+    firstInvalid = null;
     if (!form.currentState!.validate()) {
+      await revealProblem(firstInvalid!);
       confirmAction('Revisa los campos obligatorios antes de enviar.');
       return;
     }
     if (point == null || categoryId == null) {
+      await revealProblem(categoryId == null ? 'category' : 'location');
       setState(() => error = 'Selecciona categoría y ubicación.');
       confirmAction('Selecciona la categoría y marca el lugar del reporte.');
       return;
@@ -529,7 +585,7 @@ class _ReportScreenState extends State<ReportScreen> {
           accuracy = null;
           capturedAt = null;
         }
-        if (result.photoError == null) photoPath = null;
+        if (result.pending || result.receipt != null) photoPath = null;
       });
       final id = result.receipt?['id'] as String?;
       if (id != null) {
@@ -565,16 +621,16 @@ class _ReportScreenState extends State<ReportScreen> {
     } catch (issue) {
       if (mounted) {
         setState(() {
-          error = issue.toString();
+          error = citizenError(issue);
           busy = false;
         });
-        confirmAction('No se pudo enviar el reporte. $issue');
+        confirmAction(citizenError(issue));
       }
     }
   }
 
   Future<void> retryPhoto() async {
-    if (receipt == null || photoPath == null) return;
+    if (receipt == null) return;
     try {
       final queued = (await widget.submissions.repository.all())
           .where((item) => item.receipt?['id'] == receipt!['id'])
@@ -584,11 +640,10 @@ class _ReportScreenState extends State<ReportScreen> {
       if (mounted) {
         setState(() {
           photoError = result.photoError;
-          if (result.photoError == null) photoPath = null;
         });
       }
     } catch (issue) {
-      if (mounted) setState(() => photoError = issue.toString());
+      if (mounted) setState(() => photoError = citizenError(issue));
     }
   }
 
@@ -616,7 +671,6 @@ class _ReportScreenState extends State<ReportScreen> {
                           description.text.trim().isNotEmpty),
                 ),
                 ('Dónde', receipt != null || point != null),
-                ('Foto', receipt != null || photoPath != null),
                 ('Envío', receipt != null),
               ],
             ),
@@ -668,7 +722,7 @@ class _ReportScreenState extends State<ReportScreen> {
                           child: const Text('Ver el seguimiento de mi reporte'),
                         ),
                         const Text(
-                          'Lo guardamos en Favoritos del mapa para que veas cuando la institución lo atienda.',
+                          'Puedes consultarlo en Mis reportes enviados desde Inicio para ver cuándo lo atienden.',
                         ),
                       ],
                     ],
@@ -713,81 +767,98 @@ class _ReportScreenState extends State<ReportScreen> {
                           ),
                         );
                       }
-                      return DropdownButtonFormField<int>(
-                        key: const Key('reportCategory'),
-                        menuMaxHeight: 320,
-                        initialValue: categoryId,
-                        isExpanded: true,
-                        decoration: const InputDecoration(
-                          labelText: 'Categoría',
-                        ),
-                        items: (snapshot.data ?? [])
-                            .map(
-                              (item) => DropdownMenuItem(
-                                value: item['id'] as int,
-                                child: Text(item['name'] as String),
-                              ),
-                            )
-                            .toList(),
-                        onChanged: busy
-                            ? null
-                            : (value) => setState(() {
-                                if (value == categoryId) return;
-                                categoryId = value;
-                                categoryCode =
-                                    snapshot.data?.firstWhere(
-                                          (item) => item['id'] == value,
-                                        )['code']
-                                        as String?;
-                                clearTriage();
-                                if (hasTriage) loadSubcategories();
-                              }),
-                        validator: (value) =>
+                      return KeyedSubtree(
+                        key: anchor('category'),
+                        child: DropdownButtonFormField<int>(
+                          key: const Key('reportCategory'),
+                          menuMaxHeight: 320,
+                          initialValue: categoryId,
+                          isExpanded: true,
+                          decoration: const InputDecoration(
+                            labelText: 'Categoría',
+                          ),
+                          items: (snapshot.data ?? [])
+                              .map(
+                                (item) => DropdownMenuItem(
+                                  value: item['id'] as int,
+                                  child: Text(item['name'] as String),
+                                ),
+                              )
+                              .toList(),
+                          onChanged: busy
+                              ? null
+                              : (value) => setState(() {
+                                  if (value == categoryId) return;
+                                  categoryId = value;
+                                  categoryCode =
+                                      snapshot.data?.firstWhere(
+                                            (item) => item['id'] == value,
+                                          )['code']
+                                          as String?;
+                                  clearTriage();
+                                  if (hasTriage) loadSubcategories();
+                                }),
+                          validator: (value) => invalid(
+                            'category',
                             value == null ? 'Elige una categoría' : null,
+                          ),
+                        ),
                       );
                     },
                   ),
                   const SizedBox(height: 12),
                   if (hasTriage) triageBlock(),
-                  TextFormField(
-                    controller: description,
-                    onChanged: (_) => setState(() {}),
-                    maxLines: 3,
-                    maxLength: 2000,
-                    decoration: const InputDecoration(
-                      labelText: 'Describe lo sucedido',
-                      border: OutlineInputBorder(),
+                  KeyedSubtree(
+                    key: anchor('description'),
+                    child: TextFormField(
+                      controller: description,
+                      onChanged: (_) => setState(() {}),
+                      maxLines: 3,
+                      maxLength: 2000,
+                      decoration: const InputDecoration(
+                        labelText: 'Describe lo sucedido',
+                        border: OutlineInputBorder(),
+                      ),
+                      validator: (value) => invalid(
+                        'description',
+                        value == null || value.trim().isEmpty
+                            ? 'Describe lo sucedido'
+                            : null,
+                      ),
                     ),
-                    validator: (value) => value == null || value.trim().isEmpty
-                        ? 'Describe el incidente'
-                        : null,
                   ),
                   const SizedBox(height: 12),
-                  TextFormField(
-                    key: const Key('contactPhone'),
-                    controller: contactPhone,
-                    onChanged: (_) => contactEdited = true,
-                    keyboardType: TextInputType.phone,
-                    autofillHints: const [AutofillHints.telephoneNumber],
-                    maxLength: 20,
-                    decoration: const InputDecoration(
-                      labelText: 'Teléfono (opcional)',
-                      hintText: 'Para que la central pueda llamarte',
-                      helperText: 'Solo lo verá el personal autorizado.',
-                      border: OutlineInputBorder(),
-                      prefixIcon: Icon(Icons.phone_outlined),
+                  KeyedSubtree(
+                    key: anchor('phone'),
+                    child: TextFormField(
+                      key: const Key('contactPhone'),
+                      controller: contactPhone,
+                      onChanged: (_) => contactEdited = true,
+                      keyboardType: TextInputType.phone,
+                      autofillHints: const [AutofillHints.telephoneNumber],
+                      maxLength: 20,
+                      decoration: const InputDecoration(
+                        labelText: 'Teléfono (opcional)',
+                        hintText: 'Para que la central pueda llamarte',
+                        helperText: 'Solo lo verá el personal autorizado.',
+                        border: OutlineInputBorder(),
+                        prefixIcon: Icon(Icons.phone_outlined),
+                      ),
+                      validator: (value) {
+                        final phone = value?.trim() ?? '';
+                        if (phone.isEmpty) return null;
+                        final digits = phone.replaceAll(RegExp(r'\D'), '');
+                        if (!RegExp(r'^\+?[0-9 ()-]{7,20}$').hasMatch(phone) ||
+                            digits.length < 7 ||
+                            digits.length > 15) {
+                          return invalid(
+                            'phone',
+                            'Escribe un teléfono válido o deja el campo vacío',
+                          );
+                        }
+                        return null;
+                      },
                     ),
-                    validator: (value) {
-                      final phone = value?.trim() ?? '';
-                      if (phone.isEmpty) return null;
-                      final digits = phone.replaceAll(RegExp(r'\D'), '');
-                      if (!RegExp(r'^\+?[0-9 ()-]{7,20}$').hasMatch(phone) ||
-                          digits.length < 7 ||
-                          digits.length > 15) {
-                        return 'Escribe un teléfono válido o deja el campo vacío';
-                      }
-                      return null;
-                    },
                   ),
                   const SizedBox(height: 20),
                   const SectionHeader(
@@ -886,9 +957,20 @@ class _ReportScreenState extends State<ReportScreen> {
                         height: 180,
                         width: double.infinity,
                         fit: BoxFit.contain,
+                        semanticLabel: 'Foto adjunta al reporte',
                       ),
                     ),
                     const Text('Foto lista para adjuntar al reporte'),
+                    TextButton.icon(
+                      onPressed: busy
+                          ? null
+                          : () => setState(() {
+                              photoPath = null;
+                              photoError = null;
+                            }),
+                      icon: const Icon(Icons.delete_outline),
+                      label: const Text('Quitar foto'),
+                    ),
                   ],
                   OutlinedButton.icon(
                     onPressed: () => showModalBottomSheet<void>(
@@ -1077,7 +1159,7 @@ class _MapButton extends StatelessWidget {
       icon: Icon(icon, color: AppColors.report),
       tooltip: tooltip,
       onPressed: onPressed,
-      constraints: const BoxConstraints.tightFor(width: 44, height: 44),
+      constraints: const BoxConstraints.tightFor(width: 48, height: 48),
     ),
   );
 }
@@ -1142,7 +1224,7 @@ class _FullMapPickerState extends State<_FullMapPicker> {
   );
 }
 
-/// Avance del reporte en cuatro pasos: una barra por paso, verde cuando está completo.
+/// Avance del reporte en pasos obligatorios: una barra por paso, verde cuando está completo.
 class _ReportProgress extends StatelessWidget {
   const _ReportProgress({required this.steps});
   final List<(String, bool)> steps;

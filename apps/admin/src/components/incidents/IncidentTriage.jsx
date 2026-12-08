@@ -71,9 +71,9 @@ function TriageForm({ incident, onSaved, onClose }) {
 export default function IncidentTriage({ incident, editable = false, onSaved }) {
   const [editing, setEditing] = useState(false);
   const hasTriage = [...fields.map(([key]) => key), 'subcategoryId', 'affectedPeople'].some((key) => incident[key] != null);
-  return <section className="incident-triage" aria-label="Triage rápido">
+  return <section className="incident-triage" aria-label="Triaje rápido">
     <div className="incident-triage-head">
-      <h3>Triage rápido</h3>
+      <h3>Triaje rápido</h3>
       {editable && !editing && <Button type="button" variant="outline" size="sm" onClick={() => setEditing(true)}>{hasTriage ? 'Editar triaje' : 'Completar triaje'}</Button>}
     </div>
     {editing ? <TriageForm incident={incident} onSaved={onSaved} onClose={() => setEditing(false)} /> : hasTriage ? <>
@@ -83,6 +83,6 @@ export default function IncidentTriage({ incident, editable = false, onSaved }) 
         <span>Personas afectadas</span><strong>{incident.affectedPeople ?? 'No informado'}</strong>
         {incident.subcategoryId != null ? <Subcategory key={incident.categoryId} categoryId={incident.categoryId} subcategoryId={incident.subcategoryId} /> : <><span>Subtipo</span><strong>No informado</strong></>}
       </div>
-    </> : <><p>Triage no informado.</p>{editable && <p className="triage-hint">Llama a quien reportó y usa «Completar triaje».</p>}</>}
+    </> : <><p>Triaje no informado.</p>{editable && <p className="triage-hint">Llama a quien reportó y usa «Completar triaje».</p>}</>}
   </section>;
 }

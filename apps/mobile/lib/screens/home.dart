@@ -12,6 +12,7 @@ class HomeScreen extends StatefulWidget {
     required this.onReport,
     required this.onRetry,
     this.onNavigate,
+    this.onSentReports,
     this.pendingRevision = 0,
     this.retrying = false,
   });
@@ -20,6 +21,7 @@ class HomeScreen extends StatefulWidget {
   final bool retrying;
   final PendingRepository pending;
   final VoidCallback onReport;
+  final VoidCallback? onSentReports;
   final Future<void> Function() onRetry;
   @override
   State<HomeScreen> createState() => _HomeScreenState();
@@ -287,6 +289,11 @@ class _HomeScreenState extends State<HomeScreen> {
             ),
             const SizedBox(height: 24),
             const SectionHeader('Tus envíos', color: AppColors.map),
+            OutlinedButton.icon(
+              onPressed: widget.onSentReports,
+              icon: const Icon(Icons.history),
+              label: const Text('Mis reportes enviados'),
+            ),
             FutureBuilder<List<PendingReport>>(
               future: pending,
               builder: (context, snapshot) {

@@ -4,6 +4,7 @@ import { lazy, Suspense, useEffect, useRef, useState } from 'react';
 import { ConfirmationDialog, FilterBar, Pagination } from '../shared/AdminUI';
 import { useSession } from '../../lib/session';
 import { Field, Notice, Panel, Empty, ErrorBoundaryContent, useRemote } from '../shared/ui';
+import { readableEvent } from '../../lib/incidentLabels';
 import SiteReferenceRegistry from './SiteReferenceRegistry';
 import { SiteForm, ReferralCenterSettings } from '../../pages/Organization';
 const LocationPicker = lazy(() => import('../territory/LocationPicker'));
@@ -12,7 +13,7 @@ function SaveConfirmation({ message, onClose }) { return <ConfirmationDialog tit
 function DiscardConfirmation({ onConfirm, onCancel }) { return <ConfirmationDialog title="¿Descartar los cambios?" onClose={onCancel} onConfirm={onConfirm} confirmLabel="Descartar y volver"><p>Tienes ajustes sin guardar. Puedes seguir editando o volver sin conservarlos.</p></ConfirmationDialog>; }
 function SiteHistory({ site }) {
   const history = useRemote(`/admin/audit?siteId=${site.id}&limit=50`);
-  return <ErrorBoundaryContent loading={history.loading} error={history.error}>{history.data?.length ? <ol className="site-history">{history.data.map(event => <li key={event.id}><strong>{event.action}</strong><span>{event.actorName || 'Actor no disponible'} · {new Date(event.createdAt).toLocaleString('es-PE')}</span></li>)}</ol> : <Empty>No hay eventos de auditoría disponibles para esta sede.</Empty>}</ErrorBoundaryContent>;
+  return <ErrorBoundaryContent loading={history.loading} error={history.error}>{history.data?.length ? <ol className="site-history">{history.data.map(event => <li key={event.id}><strong>{readableEvent(event.action)}</strong><span>{event.actorName || 'Actor no disponible'} · {new Date(event.createdAt).toLocaleString('es-PE')}</span></li>)}</ol> : <Empty>No hay eventos de auditoría disponibles para esta sede.</Empty>}</ErrorBoundaryContent>;
 }
 function SiteCoverage({ site }) {
   const zones = useRemote(`/admin/coverage/sites/${site.id}`);
@@ -59,7 +60,7 @@ export default function SiteManager({ institutions, sites, centers }) {
           : <><p>Latitud: {site.location.latitude} · Longitud: {site.location.longitude}</p><Button size="lg" onClick={()=>{setDraftLocation({...site.location});setEditing(true);}}>Editar ubicación</Button></>}
         </section>}
         {tab==='Ubicación' ? null : editing ? <><SiteForm key={site.id} site={site} institutions={institutions.data??[]} onSaved={saved} section="information" hideMap onDirtyChange={setDirty} onCancel={cancelEdit}/></> : <>
-          {tab==='Información' && <><dl className="site-facts"><dt>Institución</dt><dd>{institutions.data?.find(i=>i.id===site.institutionId)?.name}</dd><dt>Distrito</dt><dd>{site.districtName || 'Pendiente de validar'}</dd><dt>Dirección</dt><dd>{site.address || 'No registrada'}</dd><dt>Teléfono</dt><dd>{site.contactPhone || 'No registrado'}</dd></dl><div className="site-actions"><Button size="lg" onClick={()=>setEditing(true)}>Editar sede</Button><Button variant="outline" size="lg" disabled={busy} onClick={toggle}>{busy?'Guardando…':site.active?'Desactivar sede':'Activar sede'}</Button></div><p className="muted">La eliminación física no está habilitada por la API: se conserva la sede y su historial mediante desactivación.</p></>}
+          {tab==='Información' && <><dl className="site-facts"><dt>Institución</dt><dd>{institutions.data?.find(i=>i.id===site.institutionId)?.name}</dd><dt>Distrito</dt><dd>{site.districtName || 'Pendiente de validar'}</dd><dt>Dirección</dt><dd>{site.address || 'No registrada'}</dd><dt>Teléfono</dt><dd>{site.contactPhone || 'No registrado'}</dd></dl><div className="site-actions"><Button size="lg" onClick={()=>setEditing(true)}>Editar sede</Button><Button variant="outline" size="lg" disabled={busy} onClick={toggle}>{busy?'Guardando…':site.active?'Desactivar sede':'Activar sede'}</Button></div><p className="text-sm text-muted-foreground">Desactivar conserva los datos y el historial.</p></>}
           {tab==='Cobertura' && <SiteCoverage site={site}/>}
           {tab==='Central de derivación' && <ReferralCenterSettings key={site.id} site={site} centers={centers.data??[]} onSaved={centers.reload}/>}
           {tab==='Central de derivación' && <Notice kind="error">{centers.error}</Notice>}

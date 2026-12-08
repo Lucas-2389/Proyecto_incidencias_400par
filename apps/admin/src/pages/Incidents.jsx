@@ -1,7 +1,7 @@
 import { Table, TableHeader, TableBody, TableRow, TableHead, TableCell } from '@/components/ui/table';
 import { Button } from '@/components/ui/button';
 import { lazy, Suspense, useEffect, useRef, useState } from 'react';
-import { Link, useNavigate, useParams, useSearchParams } from 'react-router-dom';
+import { Link, useLocation, useNavigate, useParams, useSearchParams } from 'react-router-dom';
 import { toast } from 'sonner';
 import { useSession } from '../lib/session';
 import { priorityLabels, readableEvent, readableValue, sourceLabels, statusLabels, verificationLabels, unitLabels } from '../lib/incidentLabels';
@@ -39,13 +39,24 @@ export function IncidentList() {
   const { api, session } = useSession();
   const navigate = useNavigate();
   const status = searchParams.get('status') || '';
-  const setStatus = value => setSearchParams(current => { const next = new URLSearchParams(current); if (value) next.set('status', value); else next.delete('status'); return next; });
-  const [search,setSearch] = useState('');
-  const [priorityFilter,setPriorityFilter] = useState('');
-  const [page,setPage] = useState(1);
+  function setFilter(key, value, resetPage = true) {
+    setSearchParams(current => {
+      const next = new URLSearchParams(current);
+      if (value) next.set(key, String(value)); else next.delete(key);
+      if (resetPage) next.delete('page');
+      return next;
+    }, { replace: true });
+  }
+  const setStatus = value => setFilter('status', value);
+  const search = searchParams.get('q') || '';
+  const setSearch = value => setFilter('q', value);
+  const priorityFilter = searchParams.get('priority') || '';
+  const setPriorityFilter = value => setFilter('priority', value);
+  const page = Math.max(1, Math.floor(Number(searchParams.get('page')) || 1));
+  const setPage = value => setFilter('page', value > 1 ? value : '', false);
   const [exception, setException] = useState(false);
   const districtId = searchParams.get('districtId') || '';
-  const setDistrictId = value => setSearchParams(current => { const next = new URLSearchParams(current); if (value) next.set('districtId', value); else next.delete('districtId'); return next; });
+  const setDistrictId = value => setFilter('districtId', value);
   const [showForm, setShowForm] = useState(false);
   const [creating, setCreating] = useState(false);
   const phoneRequest = useRef(null);
@@ -61,6 +72,16 @@ export function IncidentList() {
   const categories = useRemote('/catalog/categories');
   const sites = useRemote('/admin/sites');
   const institutions = useRemote('/admin/institutions');
+  useEffect(() => {
+    if (!institutionId) {
+      if (institutions.data?.length === 1) setInstitutionId(institutions.data[0].id);
+      else if (sites.data?.length === 1) setInstitutionId(sites.data[0].institutionId);
+    }
+  }, [institutions.data, sites.data, institutionId]);
+  useEffect(() => {
+    const available = (sites.data ?? []).filter(item => item.institutionId === institutionId);
+    if (!siteId && available.length === 1) setSiteId(available[0].id);
+  }, [sites.data, institutionId, siteId]);
   const params = new URLSearchParams();
   for (const field of ['from', 'to']) if (searchParams.get(field)) params.set(field, searchParams.get(field));
   if (status) params.set('status', status);
@@ -73,7 +94,6 @@ export function IncidentList() {
   }, [incidents.reload]);
   const matching=(incidents.data??[]).filter(item=>(!priorityFilter || item.priority===priorityFilter) && `${item.reference} ${item.categoryName??''} ${item.description??''}`.toLocaleLowerCase().includes(search.toLocaleLowerCase()));
   const pages=Math.max(1,Math.ceil(matching.length/20)); const currentPage=Math.min(page,pages);
-  useEffect(()=>{setPage(1);},[status,districtId,exception]);
   async function createPhone(event) {
     event.preventDefault();
     if (phonePending.current) return;
@@ -113,14 +133,14 @@ export function IncidentList() {
       <p>{session?.user?.roles?.includes('SuperAdministrador')
         ? 'Vista de supervisión: solo consulta.'
         : 'Se actualiza cada 15 segundos.'}</p>
-      {(status || districtId || searchParams.get('from') || searchParams.get('to') || exception) && <Button variant="outline" size="lg" onClick={() => { setSearchParams({}); setException(false); }}>Quitar filtros y ver reportes recientes</Button>}
-      <FilterBar label="Filtros de incidentes"><Field label="Buscar reporte"><input type="search" value={search} placeholder="Referencia, categoría o descripción" onChange={event=>{setSearch(event.target.value);setPage(1);}}/></Field><DistrictField value={districtId} onChange={setDistrictId} /><Field label="Estado"><select value={status} onChange={(e) => setStatus(e.target.value)}><option value="">Todos</option><option value="in_progress">En atención (asignados o en curso)</option>{statuses.map((item) => <option key={item} value={item}>{statusLabels[item]}</option>)}</select></Field>
-        <Field label="Prioridad del listado"><select value={priorityFilter} onChange={event=>{setPriorityFilter(event.target.value);setPage(1);}}><option value="">Todas las prioridades</option>{Object.entries(priorityLabels).map(([code,label])=><option key={code} value={code}>{label}</option>)}</select></Field><label className="check"><input type="checkbox" checked={exception} onChange={(e) => setException(e.target.checked)} /> Sin receptor institucional</label></FilterBar>
+      {(search || priorityFilter || status || districtId || searchParams.get('from') || searchParams.get('to') || exception) && <Button variant="outline" size="lg" onClick={() => { setSearchParams({}); setException(false); }}>Quitar filtros y ver reportes recientes</Button>}
+      <FilterBar label="Filtros de incidentes"><Field label="Buscar reporte"><input type="search" value={search} placeholder="Referencia, categoría o descripción" onChange={event=>{setSearch(event.target.value);}}/></Field><DistrictField value={districtId} onChange={setDistrictId} /><Field label="Estado"><select value={status} onChange={(e) => setStatus(e.target.value)}><option value="">Todos</option><option value="in_progress">En atención (asignados o en curso)</option>{statuses.map((item) => <option key={item} value={item}>{statusLabels[item]}</option>)}</select></Field>
+        <Field label="Prioridad del listado"><select value={priorityFilter} onChange={event=>{setPriorityFilter(event.target.value);}}><option value="">Todas las prioridades</option>{Object.entries(priorityLabels).map(([code,label])=><option key={code} value={code}>{label}</option>)}</select></Field><label className="check"><input type="checkbox" checked={exception} onChange={(e) => { setException(e.target.checked); setPage(1); }} /> Sin receptor institucional</label></FilterBar>
       {incidents.data && incidents.error && <Notice kind="error">No se pudo actualizar. Se conserva la última información recibida. {incidents.error}</Notice>}
       <ErrorBoundaryContent error={incidents.data ? null : incidents.error} loading={incidents.loading && !incidents.data} onRetry={incidents.reload}>
         {matching.length ? <div className="table-wrap"><Table><TableHeader><TableRow><TableHead>Incidente</TableHead><TableHead>Estado</TableHead><TableHead>Verificación</TableHead><TableHead>Prioridad</TableHead><TableHead>Fecha</TableHead></TableRow></TableHeader><TableBody>
           {matching.slice((currentPage-1)*20,currentPage*20).map((item) => <TableRow key={item.id} className="incident-list-row" data-urgency={['critical', 'high'].includes(item.priority) ? item.priority : undefined}>
-            <TableCell><Link className="incident-list-link" to={`/incidentes/${item.id}`}>
+            <TableCell><Link className="incident-list-link" to={`/incidentes/${item.id}`} state={{ inboxSearch: `?${searchParams}` }}>
               <strong>{item.categoryName?.trim() || categories.data?.find((category) => category.id === item.categoryId)?.name || 'Categoría no disponible'}</strong>
               <small>{item.reference}</small>
             </Link>{item.exception && <Pill tone="warn">Sin receptor institucional</Pill>}
@@ -146,6 +166,7 @@ export function IncidentDetail() {
 
 function IncidentWorkspace({ id }) {
   const { api, session } = useSession();
+  const location = useLocation();
   const operations = useIncidentOperations(id);
   const incident = operations.detail;
   const categories = useRemote('/catalog/categories');
@@ -162,6 +183,7 @@ function IncidentWorkspace({ id }) {
   const [operatorId, setOperatorId] = useState('');
   const [reason, setReason] = useState('');
   const [note, setNote] = useState('');
+  const [advanceNotes, setAdvanceNotes] = useState({});
   const [error, setError] = useState('');
   const [success, setSuccess] = useState('');
   const [verification, setVerification] = useState(null);
@@ -259,7 +281,7 @@ function IncidentWorkspace({ id }) {
   const controlPending = pending.verification || pending.startVerification;
   const selectedVerification = verification ?? (['pending', 'unverified'].includes(incident?.verificationStatus) ? 'verified' : incident?.verificationStatus) ?? 'verified';
   return <div className="page-stack">
-    <Link className="text-link" to="/incidentes">← Volver a bandeja</Link>
+    <Link className="text-link" to={`/incidentes${location.state?.inboxSearch || ''}`}>← Volver a bandeja</Link>
     <div className="page-intro with-action"><div><span className="eyebrow">Detalle operativo</span><h1>{incident?.reference ?? 'Incidente'}</h1></div>
       <Button variant="secondary" size="lg" disabled={operations.refreshing} onClick={() => operations.reload()}>Actualizar</Button>
     </div>
@@ -284,13 +306,6 @@ function IncidentWorkspace({ id }) {
           <Suspense fallback={<p>Cargando ubicación…</p>}><IncidentLocation key={id} location={incident.location} /></Suspense>
         </Panel>
       </div>
-      <Panel title="Fotografías" eyebrow="Evidencia del reporte">
-        <Notice kind="error">{evidenceError}</Notice>
-        {evidence.length ? <div className="evidence-grid">{evidence.map((photo, index) => <figure className="evidence-card" key={photo.id}>
-          {evidenceUrls[photo.id] ? <a href={evidenceUrls[photo.id]} target="_blank" rel="noopener noreferrer" title="Abrir fotografía completa"><img style={{ objectFit: 'contain', height: 260 }} src={evidenceUrls[photo.id]} alt={`Fotografía ${index + 1} del reporte · abrir completa`} /></a> : <div className="loading">Cargando fotografía…</div>}
-          <figcaption>{photo.mediaType} · {friendlyDate(photo.uploadedAt)}</figcaption>
-        </figure>)}</div> : <Empty>Este reporte todavía no tiene fotografías.</Empty>}
-      </Panel>
       <section hidden={session?.user?.roles?.includes('SuperAdministrador')} className="panel incident-control-panel" aria-labelledby="incident-control-title">
         <div className="panel-heading">
           <h2 id="incident-control-title">Control · Verificar y priorizar</h2>
@@ -299,6 +314,7 @@ function IncidentWorkspace({ id }) {
         </div>
         <div id="incident-control" hidden={!controlOpen}>
           <p>Registra qué comprobaste y define la prioridad. La verificación no envía recursos.</p>
+          {incident.status === 'reported' && <Button type="button" variant="secondary" size="lg" disabled={controlPending} onClick={() => perform('startVerification', `/ops/incidents/${id}/status`, { status: 'verifying', note: note.trim() || 'Inicio de la revisión del reporte' }, { method: 'PATCH', collapse: false })}>Iniciar revisión</Button>}
           <form className="incident-control-form" onChange={() => setLastSaved(null)} onSubmit={(event) => {
             event.preventDefault();
             const selectedPriority = priority ?? incident.priority;
@@ -313,8 +329,7 @@ function IncidentWorkspace({ id }) {
             </select></Field>
             <Field label="Motivo"><input placeholder="Describe qué comprobaste y por qué elegiste este resultado" required maxLength={1000} value={note} onChange={(event) => setNote(event.target.value)} /></Field>
             <div className="incident-control-actions"><Button type="button" variant="secondary" size="lg" disabled={controlPending} onClick={()=>{setVerification(null);setPriority(null);setNote('');setControlOpen(false);}}>Cancelar verificación</Button>
-              <Button data-stage="verifying" variant={lastSaved === 'verification' ? 'outline' : 'outline'} size="lg" className={lastSaved === 'verification' ? 'saved' : undefined} disabled={controlPending}>Guardar verificación</Button>
-              {incident.status === 'reported' && <Button data-stage="verifying" type="button" variant="secondary" size="lg" disabled={controlPending} onClick={() => perform('startVerification', `/ops/incidents/${id}/status`, { status: 'verifying', note }, { method: 'PATCH', collapse: true })}>Iniciar verificación</Button>}
+              <Button data-stage="verifying" variant={lastSaved === 'verification' ? 'outline' : 'outline'} size="lg" className={lastSaved === 'verification' ? 'saved' : undefined} disabled={controlPending}>Guardar resultado de verificación</Button>
             </div>
           </form>
         </div>
@@ -388,10 +403,17 @@ function IncidentWorkspace({ id }) {
           <p>{assignment.operatorUserId ? operator?.data.find((person) => person.id === assignment.operatorUserId)?.name ?? (operator ? 'Operador no disponible' : 'Cargando operador…') : 'Operador pendiente'}</p>
           <small>Asignada · {friendlyDate(assignment.assignedAt)}</small>
           {assignment.closedAt && <small>Cerrada · {friendlyDate(assignment.closedAt)}</small>}
-          {!session?.user?.roles?.includes('SuperAdministrador') && nextStatus[assignment.status] && <Button data-stage={nextStatus[assignment.status]} variant="outline" size="lg" disabled={pending[assignment.id]} onClick={() => perform(assignment.id, `/ops/incidents/${id}/status`, { assignmentId: assignment.id, status: nextStatus[assignment.status], note: note || `Paso a ${statusLabels[nextStatus[assignment.status]]}` }, { method: 'PATCH' })}>Pasar a {statusLabels[nextStatus[assignment.status]]}</Button>}
+          {!session?.user?.roles?.includes('SuperAdministrador') && nextStatus[assignment.status] && <><Field label="Nota del avance (opcional)"><input maxLength={200} value={advanceNotes[assignment.id] || ''} onChange={event => setAdvanceNotes(current => ({ ...current, [assignment.id]: event.target.value }))} /></Field><Button data-stage={nextStatus[assignment.status]} variant="outline" size="lg" disabled={pending[assignment.id]} onClick={() => perform(assignment.id, `/ops/incidents/${id}/status`, { assignmentId: assignment.id, status: nextStatus[assignment.status], note: advanceNotes[assignment.id]?.trim() || `Paso a ${statusLabels[nextStatus[assignment.status]]}` }, { method: 'PATCH' })}>Pasar a {statusLabels[nextStatus[assignment.status]]}</Button></>}
         </article>;
       })}</div> : <Empty>Este incidente todavía no tiene asignaciones visibles.</Empty>}
     </Panel>
+      {evidence.length ? <Panel title="Fotografías" eyebrow="Evidencia del reporte">
+        <Notice kind="error">{evidenceError}</Notice>
+        <div className="evidence-grid">{evidence.map((photo, index) => <figure className="evidence-card" key={photo.id}>
+          {evidenceUrls[photo.id] ? <a href={evidenceUrls[photo.id]} target="_blank" rel="noopener noreferrer" title="Abrir fotografía completa"><img style={{ objectFit: 'contain', height: 260 }} src={evidenceUrls[photo.id]} alt={`Fotografía ${index + 1} del reporte · abrir completa`} /></a> : <div className="loading">Cargando fotografía…</div>}
+          <figcaption>{photo.mediaType} · {friendlyDate(photo.uploadedAt)}</figcaption>
+        </figure>)}</div>
+      </Panel> : evidenceError ? <Notice kind="error">{evidenceError}</Notice> : <p className="text-sm text-muted-foreground">Este reporte todavía no tiene fotografías.</p>}
     <Panel title="Historial" eyebrow="Línea de tiempo">
       {operations.history === null ? <p>{operations.errors.history ? 'Historial no disponible.' : 'Cargando historial…'}</p> : operations.history.length ? <ol className="timeline">{operations.history.map((item) => {
         const assignment = assignments.find((value) => value.id === item.assignmentId);

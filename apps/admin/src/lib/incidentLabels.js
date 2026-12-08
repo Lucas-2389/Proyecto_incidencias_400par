@@ -30,6 +30,7 @@ export function readableEvent(value) {
     'assignment.confirm': 'Asignación confirmada', 'assignment.override': 'Derivación corregida',
     'duplicate.linked': 'Reporte vinculado como duplicado', 'incident.duplicate': 'Reporte vinculado como duplicado',
     'evidence.access': 'Evidencia consultada', 'incident.priority': 'Prioridad actualizada',
+    'site.create': 'Sede registrada', 'site.update': 'Datos de la sede actualizados', 'site.deactivate': 'Sede desactivada', 'site.activate': 'Sede activada',
   };
   const action = { create: 'Registro creado', post: 'Registro creado', update: 'Registro actualizado',
     patch: 'Registro actualizado', deactivate: 'Registro desactivado', delete: 'Registro desactivado' }[value?.split('.').at(-1)];

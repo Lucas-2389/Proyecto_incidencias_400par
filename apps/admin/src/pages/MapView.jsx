@@ -141,7 +141,7 @@ export default function MapView() {
   const [enabledEntities, setEnabledEntities] = useState([]);
   const [provinceCode, setProvinceCode] = useState('');
   const [showBoundaries, setShowBoundaries] = useState(false);
-  const [showReports, setShowReports] = useState(false);
+  const [showReports, setShowReports] = useState(true);
   const [focusRequest, setFocusRequest] = useState(null);
   const [referenceSiteId, setReferenceSiteId] = useState('');
   const provinces = useMemo(() => [...new Map((regional.data?.features ?? []).map(feature =>
@@ -211,7 +211,7 @@ export default function MapView() {
           </select></Field><Button type="button" variant="outline" size="lg" disabled={!referenceSite} onClick={centerSite}>Ver sede</Button></>}
         </div>
         <p className="map-note">Activa solo lo que necesites. Acerca el mapa con el cursor sobre el lugar que quieres explorar; cambiar una capa no mueve la vista.</p>
-        {(documented.data ?? []).some(site => site.status === 'pending_location') && <p className="map-note">{documented.data.filter(site => site.status === 'pending_location').length} referencias con ubicación pendiente. {canReviewReferences && <Link to="/instituciones">Revisar referencias institucionales</Link>}</p>}
+        {(documented.data ?? []).some(site => site.status === 'pending_location') && <p className="map-note">{documented.data.filter(site => site.status === 'pending_location').length} referencias con ubicación pendiente. {canReviewReferences && <Link to={session?.user?.roles?.includes('SuperAdministrador') ? '/sedes' : '/instituciones'}>Revisar referencias institucionales</Link>}</p>}
         {documented.error && <Notice kind="error">No se pudieron consultar las referencias documentales. <Button type="button" onClick={documented.reload}>Reintentar referencias documentales</Button></Notice>}
         <label className="check"><input type="checkbox" checked={includeDemoSites} onChange={event => { setIncludeDemoSites(event.target.checked); setReferenceSiteId(''); }} /> Incluir ubicaciones referenciales</label>
         {!visibleSites.length && <p className="map-note">No hay sedes con ubicación disponible en esta selección. Puedes consultar las referencias pendientes o activar las ubicaciones referenciales para consultarlas en el mapa.</p>}

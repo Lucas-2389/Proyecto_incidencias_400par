@@ -40,7 +40,7 @@ test('la municipalidad verifica, asigna y cierra un reporte ciudadano', async ({
   await control.getByLabel('Resultado').selectOption('verified');
   await control.getByLabel('Prioridad').selectOption('high');
   await control.getByLabel('Motivo').fill('Prueba E2E: se confirmó el caso ficticio con la referencia del lugar.');
-  await control.getByRole('button', { name: 'Guardar verificación', exact: true }).click();
+  await control.getByRole('button', { name: 'Guardar resultado de verificación', exact: true }).click();
   await expect(page.getByText('✓ Verificación guardada')).toBeVisible();
 
   // 2. Asignación a una sede con cobertura.

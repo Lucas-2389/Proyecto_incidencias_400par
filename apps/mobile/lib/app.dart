@@ -6,6 +6,7 @@ import 'package:flutter_localizations/flutter_localizations.dart';
 import 'widgets/common.dart';
 
 import 'core/api.dart';
+import 'core/citizen_error.dart';
 import 'core/app_theme.dart';
 import 'core/pending.dart';
 import 'core/public_favorites.dart';
@@ -15,6 +16,7 @@ import 'screens/home.dart';
 import 'screens/map_view.dart';
 import 'screens/presentation.dart';
 import 'screens/report.dart';
+import 'screens/public_incident.dart';
 import 'screens/profile.dart';
 import 'screens/mine.dart';
 
@@ -66,6 +68,7 @@ class CitizenShell extends StatefulWidget {
 class _CitizenShellState extends State<CitizenShell>
     with WidgetsBindingObserver {
   int selected = 0;
+  bool reportOpened = false;
   int pendingRevision = 0;
   bool retrying = false;
   StreamSubscription<List<ConnectivityResult>>? connection;
@@ -120,7 +123,10 @@ class _CitizenShellState extends State<CitizenShell>
 
   void _navigate(int index) {
     if (index == 7 && !widget.api.signedIn) index = 6;
-    setState(() => selected = index);
+    setState(() {
+      selected = index;
+      if (index == 1) reportOpened = true;
+    });
   }
 
   Future<void> _retry() async {
@@ -146,9 +152,9 @@ class _CitizenShellState extends State<CitizenShell>
       }
     } catch (issue) {
       if (mounted)
-        ScaffoldMessenger.of(context).showSnackBar(
-          SnackBar(content: Text('No se pudo completar el envío: $issue')),
-        );
+        ScaffoldMessenger.of(
+          context,
+        ).showSnackBar(SnackBar(content: Text(citizenError(issue))));
     } finally {
       if (mounted)
         setState(() {
@@ -174,6 +180,15 @@ class _CitizenShellState extends State<CitizenShell>
   Widget currentPage() => switch (selected) {
     0 => HomeScreen(
       pending: widget.pending,
+      onSentReports: () => Navigator.of(context).push(
+        MaterialPageRoute<void>(
+          builder: (_) => PublicFavoritesScreen(
+            api: widget.api,
+            favorites: favorites,
+            categories: const [],
+          ),
+        ),
+      ),
       onReport: () => _navigate(1),
       onRetry: _retry,
       pendingRevision: pendingRevision,
@@ -312,7 +327,22 @@ class _CitizenShellState extends State<CitizenShell>
           ),
         ),
       ),
-      body: SafeArea(child: currentPage()),
+      body: SafeArea(
+        child: IndexedStack(
+          index: selected == 1 ? 1 : 0,
+          children: [
+            selected == 1 ? const SizedBox.shrink() : currentPage(),
+            if (reportOpened)
+              ReportScreen(
+                api: widget.api,
+                submissions: submissions,
+                favorites: favorites,
+              )
+            else
+              const SizedBox.shrink(),
+          ],
+        ),
+      ),
       bottomNavigationBar: selected < 4
           ? NavigationBar(
               selectedIndex: selected,

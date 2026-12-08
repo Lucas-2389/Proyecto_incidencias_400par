@@ -7411,3 +7411,246 @@ body, .app-shell, .app-shell main { background-color: #eef2f8; }
 .triage-form label { display: grid; gap: 4px; font-size: .875rem; font-weight: 600; }
 .triage-form select, .triage-form input { min-height: 40px; border-radius: 8px; border: 1px solid #b8c4d6; padding: 0 10px; background: #fff; }
 .triage-form-actions { display: flex; justify-content: flex-end; gap: 8px; flex-wrap: wrap; }
+
+/* ==== Legibilidad: tres niveles de superficie, tipografía y diseño adaptable ====
+   Nivel 0, fondo de página: azul grisáceo, para que cada recuadro se distinga.
+   Nivel 1, recuadros: blancos con borde visible.
+   Nivel 2, áreas internas (formularios, filtros y subsecciones dentro de un recuadro): gris claro sin sombra. */
+
+.app-shell {
+  --canvas: #dde5f0;
+  --surface: #ffffff;
+  --surface-sunken: #f1f4f9;
+  --line: #c5cfde;
+  --line-soft: #e1e7f0;
+  --ink: #14213d;
+  --ink-2: #44546d;
+}
+
+.app-shell .main-area,
+.app-shell main { background: var(--canvas); }
+
+.app-shell .topbar {
+  background: var(--surface);
+  border-bottom: 1px solid var(--line);
+}
+
+/* Texto base: tamaño cómodo, interlineado amplio y gris secundario legible (contraste mayor a 7:1 sobre blanco). */
+.app-shell main {
+  color: var(--ink);
+  font-size: 15px;
+  line-height: 1.55;
+  padding: clamp(14px, 2.6vw, 32px) clamp(12px, 3vw, 36px) 48px;
+}
+.app-shell .main-area main { padding: clamp(14px, 2.6vw, 32px) clamp(12px, 3vw, 36px) 48px; }
+.app-shell main p,
+.app-shell main small,
+.app-shell main figcaption { color: var(--ink-2); }
+.app-shell main small { font-size: .8125rem; }
+.app-shell .page-stack { gap: clamp(14px, 1.8vw, 22px); }
+
+/* Encabezado de la página: título fuerte y descripción con línea de lectura corta. */
+.app-shell .page-intro {
+  border-bottom: 1px solid var(--line);
+  padding-bottom: 16px;
+}
+.app-shell .page-intro h1 {
+  font-family: Manrope, sans-serif;
+  font-weight: 800;
+  font-size: clamp(1.4rem, 2.1vw, 1.875rem);
+  line-height: 1.2;
+  letter-spacing: -.015em;
+  color: var(--ink);
+}
+.app-shell .page-intro p {
+  max-width: 70ch;
+  font-size: .9375rem;
+}
+
+/* Nivel 1: recuadros blancos con borde claro y sombra mínima. */
+.app-shell main .panel,
+.app-shell main [data-slot="card"],
+.app-shell main .mini-card,
+.app-shell main .metric,
+.app-shell .page-stack > .table-wrap,
+.app-shell .page-stack > .data-list,
+.app-shell .page-stack > .admin-filter-bar,
+.app-shell .page-stack > .filters {
+  background: var(--surface);
+  border: 1px solid var(--line);
+  border-radius: 12px;
+  box-shadow: 0 1px 0 rgb(20 33 61 / .05);
+}
+
+/* Cabecera del recuadro: blanca y separada por una línea, sin tinte que la confunda con el fondo. */
+.app-shell main [data-slot="card-header"] {
+  background: var(--surface);
+  border-bottom: 1px solid var(--line-soft);
+  padding-block: 14px;
+}
+.app-shell main [data-slot="card-title"] h2,
+.app-shell main .panel-heading h2 {
+  font-family: Manrope, sans-serif;
+  font-size: 1.125rem;
+  font-weight: 700;
+  line-height: 1.35;
+  color: var(--ink);
+  letter-spacing: -.005em;
+}
+.app-shell main [data-slot="card-description"] {
+  color: var(--ink-2);
+  font-size: .8125rem;
+  font-weight: 500;
+  text-transform: none;
+  letter-spacing: 0;
+}
+.app-shell main h3 {
+  font-family: Manrope, sans-serif;
+  font-size: 1rem;
+  font-weight: 700;
+  color: var(--ink);
+}
+
+/* Nivel 2: lo que vive dentro de un recuadro se hunde un tono, sin sombra. */
+.app-shell main .panel form,
+.app-shell main .panel .panel,
+.app-shell main [data-slot="card"] .admin-filter-bar,
+.app-shell main [data-slot="card"] .filters,
+.app-shell main [data-slot="card-content"] [data-slot="card"],
+.app-shell main .incident-control-form,
+.app-shell main .incident-triage .triage-form {
+  background: var(--surface-sunken);
+  border: 1px solid var(--line-soft);
+  border-radius: 10px;
+  box-shadow: none;
+}
+
+/* Filtros sueltos encima de una tabla: forman la cabecera de ese mismo recuadro. */
+.app-shell .page-stack > .admin-filter-bar:has(+ .data-list, + .table-wrap) {
+  background: var(--surface-sunken);
+  border-color: var(--line);
+  border-bottom-color: var(--line-soft);
+  border-radius: 12px 12px 0 0;
+  box-shadow: none;
+}
+.app-shell .page-stack > .admin-filter-bar + .data-list,
+.app-shell .page-stack > .admin-filter-bar + .table-wrap {
+  border-top: 0;
+  border-radius: 0 0 12px 12px;
+}
+
+/* Campos: borde que se ve sobre blanco y sobre gris, foco evidente para teclado. */
+.app-shell main input:not([type="checkbox"]):not([type="radio"]):not([type="range"]),
+.app-shell main select,
+.app-shell main textarea {
+  background-color: #fff;
+  border: 1px solid #aab7cc;
+  border-radius: 8px;
+  min-height: 42px;
+  color: var(--ink);
+}
+.app-shell main input:focus-visible,
+.app-shell main select:focus-visible,
+.app-shell main textarea:focus-visible {
+  outline: none;
+  border-color: var(--primary);
+  box-shadow: 0 0 0 3px rgb(0 47 167 / .22);
+}
+.app-shell main label,
+.app-shell main [data-slot="field-label"] {
+  color: var(--ink);
+  font-weight: 600;
+  font-size: .875rem;
+}
+
+/* Tablas: encabezado sombreado, filas alternas suaves y cifras alineadas. */
+.app-shell main table { font-variant-numeric: tabular-nums; }
+.app-shell .table-wrap th,
+.app-shell .table-scroll th,
+.app-shell .data-list th {
+  background: var(--surface-sunken);
+  color: #33435c;
+  font-size: .8125rem;
+  font-weight: 600;
+  text-transform: none;
+  letter-spacing: 0;
+  border-bottom: 1px solid var(--line);
+}
+.app-shell .table-wrap td,
+.app-shell .table-scroll td,
+.app-shell .data-list td { border-bottom: 1px solid var(--line-soft); }
+.app-shell .table-wrap tbody tr:nth-child(even),
+.app-shell .data-list tbody tr:nth-child(even) { background: #fafbfd; }
+.app-shell .table-wrap tbody tr:hover,
+.app-shell .data-list tbody tr:hover { background: #eef3ff; }
+.app-shell .metric strong { font-variant-numeric: tabular-nums; }
+
+/* Tablet: los filtros se acomodan en columnas según el espacio disponible. */
+@media (max-width: 1024px) {
+  .app-shell .admin-filter-fields {
+    display: grid;
+    grid-template-columns: repeat(auto-fit, minmax(180px, 1fr));
+    gap: 12px;
+  }
+}
+
+/* Celular: recuadros a todo el ancho, tablas con desplazamiento y botones fáciles de tocar. */
+@media (max-width: 640px) {
+  .app-shell main .panel,
+  .app-shell main [data-slot="card"],
+  .app-shell .page-stack > .table-wrap,
+  .app-shell .page-stack > .data-list,
+  .app-shell .page-stack > .admin-filter-bar { border-radius: 10px; }
+  .app-shell main [data-slot="card-header"],
+  .app-shell main [data-slot="card-content"] { padding-inline: 14px; }
+  .app-shell .admin-filter-fields { grid-template-columns: 1fr; }
+  .app-shell .table-wrap,
+  .app-shell .data-list,
+  .app-shell .table-scroll {
+    overflow-x: auto;
+    -webkit-overflow-scrolling: touch;
+  }
+  .app-shell .admin-form-actions,
+  .app-shell .incident-control-actions,
+  .app-shell .triage-form-actions {
+    flex-direction: column-reverse;
+    align-items: stretch;
+  }
+  .app-shell .admin-form-actions > button,
+  .app-shell .incident-control-actions > button,
+  .app-shell .triage-form-actions > button { width: 100%; }
+  .app-shell .page-intro.with-action {
+    flex-direction: column;
+    align-items: stretch;
+    gap: 12px;
+  }
+  /* En columna, el ancho base de sus hijos se volvería altura: se anula. */
+  .app-shell .page-intro.with-action > * { flex-basis: auto; }
+}
+
+/* Un panel de acción plegado no deja franja vacía: su contenido oculto no ocupa espacio. */
+.app-shell main [data-slot="card-content"]:has(> .admin-editor-content[hidden]:only-child) { display: none; }
+.app-shell main [data-slot="card"]:has(> [data-slot="card-content"] > .admin-editor-content[hidden]:only-child) > [data-slot="card-header"] { border-bottom: 0; }
+
+/* Tarjetas anidadas: cabecera y cuerpo comparten el mismo tono hundido. */
+.app-shell main [data-slot="card-content"] [data-slot="card"] > [data-slot="card-header"] {
+  background: transparent;
+  border-bottom-color: var(--line-soft);
+}
+
+/* Menú lateral en celular: opciones alineadas a la izquierda, icono y texto en la misma columna. */
+@media (max-width: 700px) {
+  .app-shell .sidebar nav .nav-item {
+    justify-content: flex-start;
+    text-align: left;
+  }
+}
+
+/* Bloques internos consecutivos dentro de un recuadro: separados, no pegados. */
+.app-shell main [data-slot="card-content"] > [data-slot="card"] + * { margin-top: 12px; }
+
+/* Recuadro con cuerpo plegado: el título cierra el recuadro, sin franja vacía debajo. */
+.app-shell main .panel > .panel-heading:has(+ [hidden]:last-child) {
+  margin-bottom: 0;
+  border-bottom: 0;
+}

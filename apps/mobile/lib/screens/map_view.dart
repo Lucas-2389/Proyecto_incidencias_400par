@@ -253,8 +253,8 @@ class _MapViewScreenState extends State<MapViewScreen> {
           (site['latitude'] as num).toDouble(),
           (site['longitude'] as num).toDouble(),
         ),
-        width: 40,
-        height: 40,
+        width: 48,
+        height: 48,
         child: Builder(
           builder: (_) {
             final kind = SiteKind.of(site['institutionType'] as String?);
