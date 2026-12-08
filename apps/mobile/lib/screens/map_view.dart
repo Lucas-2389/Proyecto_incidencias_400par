@@ -1,10 +1,12 @@
 import 'package:flutter/material.dart';
 import 'package:flutter_map/flutter_map.dart';
 import 'package:latlong2/latlong.dart';
+import 'package:url_launcher/url_launcher.dart';
 
 import '../core/api.dart';
 import '../core/app_theme.dart';
 import '../core/config.dart';
+import '../core/phone.dart';
 import '../core/public_favorites.dart';
 import '../core/territory.dart';
 import '../widgets/common.dart';
@@ -29,6 +31,42 @@ IconData categoryIcon(String? code) => switch (code) {
   'other_security' => Icons.security,
   _ => Icons.warning_amber,
 };
+
+/// Cómo se muestra cada tipo de sede y a qué línea nacional se llama ante una emergencia.
+class SiteKind {
+  const SiteKind(this.label, this.icon, this.color, this.phone);
+  final String label;
+  final IconData icon;
+  final Color color;
+  final String? phone;
+
+  static SiteKind of(String? type) => switch (type) {
+    'pnp' => const SiteKind(
+      'Policía Nacional',
+      Icons.local_police,
+      Color(0xFF2E7D32),
+      '105',
+    ),
+    'bomberos' => const SiteKind(
+      'Bomberos',
+      Icons.local_fire_department,
+      Color(0xFFC62828),
+      '116',
+    ),
+    'samu' => const SiteKind(
+      'SAMU',
+      Icons.medical_services,
+      Color(0xFFD81B60),
+      '106',
+    ),
+    _ => const SiteKind(
+      'Municipalidad',
+      Icons.account_balance,
+      Color(0xFF5B4BC4),
+      null,
+    ),
+  };
+}
 
 class MapViewScreen extends StatefulWidget {
   const MapViewScreen({super.key, required this.api, required this.favorites});
@@ -90,6 +128,158 @@ class _MapViewScreenState extends State<MapViewScreen> {
     }
   }
 
+  // Sedes de emergencia con ubicación revisada (PNP, Bomberos, SAMU y municipalidades).
+  List<Map<String, dynamic>> sites = [];
+  bool showSites = true;
+  String? sitesError;
+  Future<void> loadSites() async {
+    try {
+      final result = await widget.api.request(
+        'GET',
+        '/public/sites',
+        auth: false,
+      );
+      if (!mounted) return;
+      setState(() {
+        sites = List<Map<String, dynamic>>.from(result['sites'] as List);
+        sitesError = null;
+      });
+    } catch (_) {
+      if (mounted)
+        setState(() => sitesError = 'No se pudieron cargar las sedes.');
+    }
+  }
+
+  Future<void> openDirections(Map<String, dynamic> site) async {
+    final uri = Uri.parse(
+      'https://www.google.com/maps/dir/?api=1&destination=${site['latitude']},${site['longitude']}',
+    );
+    var opened = false;
+    try {
+      opened = await launchUrl(uri, mode: LaunchMode.externalApplication);
+    } catch (_) {
+      /* El sistema puede rechazar el enlace. */
+    }
+    if (!opened && mounted) {
+      ScaffoldMessenger.of(context).showSnackBar(
+        const SnackBar(
+          content: Text('No se pudo abrir la aplicación de mapas.'),
+        ),
+      );
+    }
+  }
+
+  Future<void> showSite(
+    Map<String, dynamic> site,
+  ) => showModalBottomSheet<void>(
+    context: context,
+    showDragHandle: true,
+    builder: (sheetContext) {
+      final kind = SiteKind.of(site['institutionType'] as String?);
+      return SafeArea(
+        child: Padding(
+          padding: const EdgeInsets.fromLTRB(20, 0, 20, 16),
+          child: Column(
+            mainAxisSize: MainAxisSize.min,
+            crossAxisAlignment: CrossAxisAlignment.stretch,
+            children: [
+              ListTile(
+                contentPadding: EdgeInsets.zero,
+                leading: CircleAvatar(
+                  backgroundColor: kind.color,
+                  child: Icon(kind.icon, color: Colors.white),
+                ),
+                title: Text(
+                  site['name'] as String,
+                  style: const TextStyle(fontWeight: FontWeight.w800),
+                ),
+                subtitle: Text(
+                  [
+                    kind.label,
+                    site['address'],
+                    site['districtName'],
+                  ].whereType<String>().join(' · '),
+                ),
+              ),
+              if (kind.phone != null)
+                FilledButton.icon(
+                  style: FilledButton.styleFrom(
+                    backgroundColor: kind.color,
+                    minimumSize: const Size.fromHeight(52),
+                  ),
+                  onPressed: () {
+                    Navigator.pop(sheetContext);
+                    confirmAndCall(
+                      context,
+                      name: kind.label,
+                      phone: kind.phone!,
+                    );
+                  },
+                  icon: const Icon(Icons.call),
+                  label: Text('Emergencia: llamar al ${kind.phone}'),
+                )
+              else
+                const Text(
+                  'Ante una emergencia llama al 105 (Policía), 116 (Bomberos) o 106 (SAMU).',
+                ),
+              const SizedBox(height: 8),
+              OutlinedButton.icon(
+                style: OutlinedButton.styleFrom(
+                  minimumSize: const Size.fromHeight(48),
+                ),
+                onPressed: () {
+                  Navigator.pop(sheetContext);
+                  openDirections(site);
+                },
+                icon: const Icon(Icons.directions),
+                label: const Text('Cómo llegar'),
+              ),
+              const SizedBox(height: 8),
+              Text(
+                'Ubicación revisada con una fuente oficial. Confirma la dirección antes de acudir.',
+                style: Theme.of(sheetContext).textTheme.bodySmall,
+              ),
+            ],
+          ),
+        ),
+      );
+    },
+  );
+
+  List<Marker> siteMarkers() => [
+    for (final site in sites)
+      Marker(
+        point: LatLng(
+          (site['latitude'] as num).toDouble(),
+          (site['longitude'] as num).toDouble(),
+        ),
+        width: 40,
+        height: 40,
+        child: Builder(
+          builder: (_) {
+            final kind = SiteKind.of(site['institutionType'] as String?);
+            return Semantics(
+              button: true,
+              label: '${kind.label}: ${site['name']}',
+              child: Material(
+                key: Key('siteMarker-${site['id']}'),
+                color: kind.color,
+                shape: const CircleBorder(
+                  side: BorderSide(color: Colors.white, width: 2),
+                ),
+                elevation: 3,
+                child: InkWell(
+                  customBorder: const CircleBorder(),
+                  onTap: () => showSite(site),
+                  child: Icon(kind.icon, color: Colors.white, size: 20),
+                ),
+              ),
+            );
+          },
+        ),
+      ),
+  ];
+
   bool loading = true;
   bool catalogsLoaded = false;
   int generation = 0;
@@ -98,6 +288,7 @@ class _MapViewScreenState extends State<MapViewScreen> {
     super.initState();
     load();
     loadBoundaries();
+    loadSites();
     widget.favorites.load().catchError((Object _) {
       if (mounted) {
         setState(
@@ -530,6 +721,7 @@ class _MapViewScreenState extends State<MapViewScreen> {
                         userAgentPackageName: 'org.incidencias.mobile',
                       ),
                       PolygonLayer(polygons: districtPolygons()),
+                      if (showSites) MarkerLayer(markers: siteMarkers()),
                       MarkerLayer(
                         markers: groups.entries.map((entry) {
                           final group = entry.value;
@@ -644,6 +836,30 @@ class _MapViewScreenState extends State<MapViewScreen> {
                   right: 12,
                   child: Column(
                     children: [
+                      Align(
+                        alignment: Alignment.centerRight,
+                        child: Padding(
+                          padding: const EdgeInsets.only(bottom: 8),
+                          child: FilterChip(
+                            key: const Key('sitesToggle'),
+                            selected: showSites,
+                            showCheckmark: false,
+                            avatar: const Icon(Icons.local_police, size: 18),
+                            backgroundColor: Colors.white,
+                            selectedColor: const Color(0xFFE6F2EA),
+                            elevation: 3,
+                            label: Text(
+                              sites.isEmpty
+                                  ? 'Sedes de emergencia'
+                                  : 'Sedes de emergencia (${sites.length})',
+                            ),
+                            onSelected: (value) =>
+                                setState(() => showSites = value),
+                          ),
+                        ),
+                      ),
+                      if (sitesError != null)
+                        _MapNotice(message: sitesError!, onRetry: loadSites),
                       if (districtError != null)
                         _MapNotice(
                           message: districtError!,

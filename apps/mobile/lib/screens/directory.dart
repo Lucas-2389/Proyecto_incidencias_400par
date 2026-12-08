@@ -2,6 +2,7 @@ import 'package:flutter/material.dart';
 import 'package:url_launcher/url_launcher.dart';
 import '../core/api.dart';
 import '../core/national_contacts_cache.dart';
+import '../core/phone.dart';
 import '../widgets/common.dart';
 import '../core/app_theme.dart';
 import 'district_selector.dart';
@@ -103,22 +104,15 @@ class _DirectoryScreenState extends State<DirectoryScreen> {
     }
   }
 
-  Future<void> call(String phone) async {
-    try {
-      if (await launchUrl(Uri(scheme: 'tel', path: phone))) return;
-    } catch (_) {
-      /* The platform can reject the dialer request. */
-    }
-    if (mounted) {
-      ScaffoldMessenger.of(context).showSnackBar(
-        const SnackBar(content: Text('No se pudo abrir el marcador.')),
-      );
-    }
-  }
+  Future<void> call(Map<String, dynamic> entry) => confirmAndCall(
+    context,
+    name: entry['name'] as String,
+    phone: entry['phone'] as String,
+  );
 
   Widget contact(Map<String, dynamic> entry) => Card(
     child: ListTile(
-      onTap: () => call(entry['phone'] as String),
+      onTap: () => call(entry),
       leading: const Icon(Icons.local_phone_outlined),
       title: Text(entry['name'] as String),
       subtitle: Text(
@@ -133,7 +127,7 @@ class _DirectoryScreenState extends State<DirectoryScreen> {
       ),
       trailing: IconButton(
         tooltip: 'Llamar al ${entry['phone']}',
-        onPressed: () => call(entry['phone'] as String),
+        onPressed: () => call(entry),
         icon: const Icon(Icons.call),
       ),
     ),
@@ -157,7 +151,7 @@ class _DirectoryScreenState extends State<DirectoryScreen> {
               const ScreenIntro(
                 title: 'Contactos de emergencia',
                 message:
-                    'Toca un teléfono para abrir el marcador y confirmar la llamada.',
+                    'Toca un contacto y confirma «Llamar ahora»: el teléfono marca directamente.',
                 icon: Icons.phone_in_talk_outlined,
                 color: AppColors.contacts,
               ),
@@ -216,7 +210,7 @@ class _DirectoryScreenState extends State<DirectoryScreen> {
                 const Text('No hay contactos locales para estos filtros.'),
               const SizedBox(height: 16),
               const Text(
-                'Llamar abre el marcador. La llamada requiere servicio telefónico.',
+                'La llamada requiere servicio telefónico. La primera vez el teléfono te pedirá permiso para llamar.',
               ),
               TextButton.icon(
                 onPressed: () async {

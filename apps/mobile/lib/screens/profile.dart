@@ -46,7 +46,11 @@ class _ProfileScreenState extends State<ProfileScreen> {
       password.clear();
     } catch (issue) {
       if (mounted) {
-        setState(() => error = issue.toString());
+        setState(
+          () => error = register && issue is ApiException && issue.status == 409
+              ? 'No se pudo crear la cuenta con ese correo. Si ya te registraste antes, toca «Ya tengo cuenta» e inicia sesión; si no, usa otro correo.'
+              : issue.toString(),
+        );
       }
     } finally {
       if (mounted) {

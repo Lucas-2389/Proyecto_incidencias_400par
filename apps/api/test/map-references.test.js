@@ -63,3 +63,27 @@ test('capa de sedes exige perfil operativo y no consulta datos de personal ni co
     assert.equal((await fetch(url, { headers: { authorization: `Bearer ${token}` } })).status, 403);
   } finally { await new Promise(resolve => server.close(resolve)); }
 });
+
+test('sedes públicas: solo referencias revisadas, sin datos de contacto ni personal y con caché corta', async () => {
+  const pool = { execute: async sql => {
+    assert.match(sql, /FROM site_references/);
+    assert.match(sql, /reviewed_at IS NOT NULL AND r\.latitude IS NOT NULL AND r\.longitude IS NOT NULL/);
+    assert.doesNotMatch(sql, /phone|email|personnel|assignments|coverage|incidents|is_demo/i);
+    return [[{ id: 'bomberos-63', name: 'Compañía de Bomberos Ayacucho N.º 63', institutionType: 'bomberos',
+      districtCode: '050101', districtName: 'Ayacucho', address: 'Av. Mariscal Cáceres', latitude: '-13.1478447', longitude: '-74.2235128' }]];
+  } };
+  const app = express();
+  app.use(createGeospatialRouter(pool, { jwtSecret: 'test-only-map-reference-secret-32-characters' }));
+  const server = app.listen(0, '127.0.0.1');
+  try {
+    await new Promise(resolve => server.once('listening', resolve));
+    const response = await fetch(`http://127.0.0.1:${server.address().port}/public/sites`);
+    assert.equal(response.status, 200);
+    assert.equal(response.headers.get('cache-control'), 'public, max-age=300');
+    const result = await response.json();
+    assert.equal(result.source, 'reviewed-site-references');
+    assert.deepEqual(Object.keys(result.sites[0]).sort(),
+      ['address', 'districtCode', 'districtName', 'id', 'institutionType', 'latitude', 'longitude', 'name']);
+    assert.equal(result.sites[0].latitude, -13.1478447);
+  } finally { await new Promise(resolve => server.close(resolve)); }
+});

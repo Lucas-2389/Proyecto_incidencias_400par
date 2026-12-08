@@ -95,6 +95,23 @@ class PublicMapApi extends ApiClient {
             .toList(),
       };
     }
+    if (path == '/public/sites') {
+      return {
+        'source': 'reviewed-site-references',
+        'sites': [
+          {
+            'id': 'pnp-ayacucho',
+            'name': 'Comisaría PNP Ayacucho «A»',
+            'institutionType': 'pnp',
+            'districtCode': '050101',
+            'districtName': 'Ayacucho',
+            'address': 'Jr. 28 de Julio N.º 325',
+            'latitude': -13.1639,
+            'longitude': -74.2272,
+          },
+        ],
+      };
+    }
     if (Uri.parse(path).path == '/public/incidents') {
       if (delayed != null) return delayed!.future;
       return {
@@ -133,13 +150,13 @@ void main() {
     ));
     await tester.pumpAndSettle();
     expect(find.text('Filtro por distrito temporalmente no disponible.'), findsOneWidget);
-    expect(find.byType(MarkerLayer), findsOneWidget);
+    expect(find.byKey(const Key('mapMarker-$publicId')), findsOneWidget);
     expect(find.textContaining('Error interno'), findsNothing);
     api.districtsUnavailable = false;
     await tester.tap(find.text('Reintentar'));
     await tester.pumpAndSettle();
     expect(find.text('Filtro por distrito temporalmente no disponible.'), findsNothing);
-    expect(find.byType(MarkerLayer), findsOneWidget);
+    expect(find.byKey(const Key('mapMarker-$publicId')), findsOneWidget);
     await tester.pumpWidget(const SizedBox.shrink());
     favorites.dispose();
     api.dispose();
@@ -374,6 +391,41 @@ void main() {
       await openMapFilters(tester);
       await tester.ensureVisible(find.byKey(const Key('mapDates')));
       expect(tester.takeException(), isNull);
+      await tester.pumpWidget(const SizedBox.shrink());
+      favorites.dispose();
+      api.dispose();
+    },
+  );
+
+  testWidgets(
+    'las sedes de emergencia se ven en el mapa y ofrecen llamar y cómo llegar',
+    (tester) async {
+      SharedPreferences.setMockInitialValues({});
+      final api = PublicMapApi();
+      final favorites = PublicFavorites();
+      await tester.pumpWidget(
+        MaterialApp(
+          home: Scaffold(
+            body: MapViewScreen(api: api, favorites: favorites),
+          ),
+        ),
+      );
+      await tester.pumpAndSettle();
+      expect(api.paths, contains('/public/sites'));
+      expect(find.text('Sedes de emergencia (1)'), findsOneWidget);
+      await tester.tap(find.byKey(const Key('siteMarker-pnp-ayacucho')));
+      await tester.pumpAndSettle();
+      expect(find.text('Comisaría PNP Ayacucho «A»'), findsOneWidget);
+      expect(find.text('Emergencia: llamar al 105'), findsOneWidget);
+      expect(find.text('Cómo llegar'), findsOneWidget);
+      await tester.tap(find.text('Emergencia: llamar al 105'));
+      await tester.pumpAndSettle();
+      expect(find.text('Llamar ahora'), findsOneWidget);
+      await tester.tap(find.text('Cancelar'));
+      await tester.pumpAndSettle();
+      await tester.tap(find.byKey(const Key('sitesToggle')));
+      await tester.pumpAndSettle();
+      expect(find.byKey(const Key('siteMarker-pnp-ayacucho')), findsNothing);
       await tester.pumpWidget(const SizedBox.shrink());
       favorites.dispose();
       api.dispose();

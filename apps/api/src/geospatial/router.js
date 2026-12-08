@@ -153,6 +153,25 @@ function createGeospatialRouter(pool, authConfig) {
     filters.districtId = await canonicalDistrictId(pool, req.query.districtId);
     res.json(aggregatePublic(await loadIncidentRows(pool, filters)));
   });
+  // Sedes públicas para el ciudadano: solo referencias con ubicación revisada contra una fuente oficial.
+  // No incluye sedes de simulación, personal, unidades, coberturas ni datos de reportes.
+  router.get('/public/sites', async (_req, res) => {
+    const [rows] = await pool.execute(
+      `SELECT r.id, r.name, r.institution_type AS institutionType, r.district_code AS districtCode,
+        d.name AS districtName, r.address, r.latitude, r.longitude
+       FROM site_references r LEFT JOIN districts d ON d.code = r.district_code
+       WHERE r.reviewed_at IS NOT NULL AND r.latitude IS NOT NULL AND r.longitude IS NOT NULL
+         AND r.institution_type IN ('municipalidad', 'pnp', 'samu', 'bomberos')
+       ORDER BY r.institution_type, r.name LIMIT 1001`,
+    );
+    if (rows.length > 1000) throw new HttpError(422, 'QUERY_LIMIT', 'Demasiadas sedes de referencia');
+    res.set('Cache-Control', 'public, max-age=300');
+    res.json({ source: 'reviewed-site-references', sites: rows.map(row => ({
+      id: row.id, name: row.name, institutionType: row.institutionType, districtCode: row.districtCode,
+      districtName: row.districtName ?? null, address: row.address ?? null,
+      latitude: Number(row.latitude), longitude: Number(row.longitude),
+    })) });
+  });
   const secure = [requireAuthentication(pool, authConfig), requireRoles('SuperAdministrador', 'AdministradorInstitucional', 'Operador')];
   // Shared reference layer: no personnel, contacts, assignments or coverage polygons.
   router.get('/ops/map/sites', ...secure, async (_req, res) => {

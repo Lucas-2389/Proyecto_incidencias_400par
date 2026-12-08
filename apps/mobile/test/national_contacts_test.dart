@@ -87,6 +87,11 @@ void main() {
     const channel = MethodChannel('plugins.flutter.io/url_launcher');
     TestDefaultBinaryMessengerBinding.instance.defaultBinaryMessenger.setMockMethodCallHandler(channel, (call) async { calls.add(call); return true; });
     addTearDown(() => TestDefaultBinaryMessengerBinding.instance.defaultBinaryMessenger.setMockMethodCallHandler(channel, null));
+    // Canal nativo de llamadas: responde false para comprobar que se usa el marcador como respaldo.
+    const phoneChannel = MethodChannel('incidencias/telefono');
+    final phoneCalls = <MethodCall>[];
+    TestDefaultBinaryMessengerBinding.instance.defaultBinaryMessenger.setMockMethodCallHandler(phoneChannel, (call) async { phoneCalls.add(call); return false; });
+    addTearDown(() => TestDefaultBinaryMessengerBinding.instance.defaultBinaryMessenger.setMockMethodCallHandler(phoneChannel, null));
     final api = ContactsApi()..fail = true;
     await tester.pumpWidget(MaterialApp(home: Scaffold(body: DirectoryScreen(api: api))));
     await tester.pumpAndSettle();
@@ -96,6 +101,11 @@ void main() {
     await tester.pumpAndSettle();
     await tester.tap(find.byTooltip('Llamar al 105'));
     await tester.pumpAndSettle();
+    expect(find.byKey(const Key('callNumber')), findsOneWidget);
+    expect(calls, isEmpty, reason: 'no llama hasta que el ciudadano confirma');
+    await tester.tap(find.text('Llamar ahora'));
+    await tester.pumpAndSettle();
+    expect((phoneCalls.single.arguments as Map)['numero'], '105');
     expect(calls.any((call) => (call.arguments as Map)['url'] == 'tel:105'), isTrue);
     api.fail = false;
     await tester.ensureVisible(find.text('Actualizar contactos'));
