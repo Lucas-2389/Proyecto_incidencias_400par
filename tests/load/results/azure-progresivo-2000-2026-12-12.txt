@@ -1,0 +1,22 @@
+Origen de la carga: VM Standard_B2s_v2 en Azure Chile Central (misma región), k6 v0.57.0
+Destino: https://incidencias-ayacucho.azurewebsites.net (App Service S1, autoescalado 1-3 por CPU)
+Inicio 2026-12-12T19:59:38Z · Fin 2026-12-12T20:21:09Z · ESCALON=3 (3 min por escalón)
+
+Prueba: progresivo-2000  · perfil: hasta-2000
+Solicitudes: 363626 (282.1/s)
+Errores HTTP: 2.45 %
+Checks correctos: 97.55 %
+Latencia: media 145.7 ms  p(90) 241.5 ms  p(95) 415.6 ms  máx 19957.7 ms
+Usuarios virtuales máximos: 2000
+Respuestas desde la caché pública: 100.0 %
+Abrir la app (3 consultas): p(95) 2388.0 ms
+
+Latencia p(95) por endpoint:
+  public_incidents: 742.3 ms
+
+Umbrales:
+  OK    http_req_duration{endpoint:public_incidents} p(95)<1000
+  FALLA http_req_failed rate<0.01
+  FALLA checks rate>0.99
+  FALLA http_req_duration p(99)<1500
+  OK    http_req_duration p(95)<800

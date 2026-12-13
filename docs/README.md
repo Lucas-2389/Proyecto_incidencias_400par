@@ -27,6 +27,7 @@
 ## Despliegue
 
 - [Operación Render](05-despliegue/OPERACION_RENDER.md): detalla preparación y operación del perfil publicado.
+- [Operación Azure](05-despliegue/OPERACION_AZURE.md): recursos en Chile Central, variables, paquete de despliegue y tareas de base desde Kudu.
 - [Migraciones Aiven](05-despliegue/MIGRACIONES_AIVEN.md): conserva el informe de compatibilidad e inspección del esquema.
 - [Usuarios](05-despliegue/USUARIOS.md): explica acceso, roles y módulos disponibles.
 

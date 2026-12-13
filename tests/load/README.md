@@ -98,7 +98,8 @@ Con la caché pública activa. La base local tenía 84 incidentes; el comportami
 | --- | --- | --- | --- | --- | --- | --- | --- | --- |
 | usuarios-10000 | 1 000 | 157 723 | 280/s | 0 % | 8,9 ms | 1 025 ms | 100 % | 21 ms |
 | progresivo-2000 | 2 000 | 360 106 | 365,9/s | 0 % | 4,7 ms | 663 ms | 100 % | 10 ms |
+| progresivo-2000 en **Azure** (S1, autoescalado 1→3) | 2 000 | 363 626 | 282,1/s | 2,45 % | 415,6 ms | 19 958 ms | 100 % | 2 388 ms |
 
 Todos los umbrales se cumplieron en ambas corridas. Hubo respuestas aisladas cercanas a 1 s, pero no movieron el p(95), que se mantuvo por debajo de 10 ms.
 
-**Límites de la medición:** cliente y servidor comparten el mismo equipo (sin latencia de red), la base tiene pocos datos y el token se comparte entre usuarios virtuales. Los resultados no representan un servidor publicado; al desplegar, conviene repetir el perfil `load` contra ese entorno y con más incidentes.
+**Límites de la medición:** cliente y servidor comparten el mismo equipo (sin latencia de red), la base tiene pocos datos y el token se comparte entre usuarios virtuales. Los resultados no representan un servidor publicado; por eso se repitió el escenario progresivo contra Azure desde una VM en la misma región (fila **Azure**). Allí sí hay red real y una sola CPU por instancia: los errores aparecen en los minutos de saturación previos a cada nueva instancia. Detalle y línea de tiempo del autoescalado en [Operación Azure](../../docs/05-despliegue/OPERACION_AZURE.md).

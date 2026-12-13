@@ -226,3 +226,66 @@ jobs:
             api-ci.log
           if-no-files-found: ignore
           retention-days: 14
+
+  # Despliegue continuo: solo en push y solo si pasaron todas las verificaciones.
+  # Se autentica en Azure con OIDC (identidad federada, sin contraseñas guardadas en GitHub).
+  deploy-azure:
+    if: github.event_name == 'push'
+    needs: [mobile-build, backend-and-web, mysql-integration, e2e-and-load]
+    runs-on: ubuntu-latest
+    timeout-minutes: 20
+    environment:
+      name: azure
+      url: https://app.gestionincidencias.cfd
+    permissions:
+      contents: read
+      id-token: write
+    concurrency:
+      group: deploy-azure
+      cancel-in-progress: false
+    env:
+      AZURE_WEBAPP: incidencias-ayacucho
+      PUBLIC_URL: https://app.gestionincidencias.cfd
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+      - uses: actions/setup-node@v4
+        with:
+          node-version-file: .nvmrc
+          cache: npm
+          cache-dependency-path: |
+            apps/api/package-lock.json
+            apps/admin/package-lock.json
+      - name: Build admin panel
+        env:
+          VITE_API_BASE_URL: /api/v1
+        run: |
+          npm ci --prefix apps/admin --include=dev
+          npm run build --prefix apps/admin
+      - name: Assemble deployment package
+        run: |
+          mkdir -p deploy/apps/api/certs deploy/apps/admin deploy/packages/contracts
+          cp -r apps/api/src apps/api/migrations apps/api/scripts apps/api/data apps/api/package.json apps/api/package-lock.json deploy/apps/api/
+          cp -r apps/admin/dist deploy/apps/admin/dist
+          cp packages/contracts/openapi.yaml deploy/packages/contracts/
+          # CA de Azure Database for MySQL tomadas del almacén de raíces de Node (públicas).
+          node -e "const tls=require('tls'),c=require('crypto');const w=['DigiCert Global Root G2','Microsoft RSA Root Certificate Authority 2017','DigiCert Global Root CA'];require('fs').writeFileSync('deploy/apps/api/certs/azure-mysql-ca.pem',tls.rootCertificates.filter(p=>w.some(n=>new c.X509Certificate(p).subject.includes('CN='+n))).join('\n'))"
+          npm ci --prefix deploy/apps/api --omit=dev
+          (cd deploy && zip -qr ../deploy.zip apps packages)
+      - uses: azure/login@v2
+        with:
+          client-id: ${{ secrets.AZURE_CLIENT_ID }}
+          tenant-id: ${{ secrets.AZURE_TENANT_ID }}
+          subscription-id: ${{ secrets.AZURE_SUBSCRIPTION_ID }}
+      - uses: azure/webapps-deploy@v3
+        with:
+          app-name: ${{ env.AZURE_WEBAPP }}
+          package: deploy.zip
+      - name: Smoke test after deploy
+        run: |
+          for attempt in $(seq 1 30); do
+            curl -fsS "$PUBLIC_URL/api/health/database" && exit 0
+            sleep 10
+          done
+          exit 1
