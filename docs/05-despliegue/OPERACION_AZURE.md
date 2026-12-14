@@ -123,11 +123,11 @@ Evidencia: [resumen de k6](../../tests/load/results/azure-progresivo-2000-2026-1
 El job `deploy-azure` de `.github/workflows/ci.yml` publica en Azure en cada push a `main` (y a la rama del piloto), **solo si pasan** los jobs de Android, API y panel, integración MySQL, E2E y k6:
 
 1. Compila el panel, arma el mismo paquete descrito arriba (con `node_modules` de Linux y la CA de MySQL generada desde las raíces de Node) y lo comprime.
-2. Entra en Azure con **OIDC**: la aplicación `gh-deploy-incidencias-ayacucho` tiene una credencial federada para `repo:Lucas-2389/Proyecto_incidencias_400par:environment:azure` y solo el rol *Website Contributor* sobre la Web App. GitHub no guarda ninguna contraseña de Azure.
+2. Entra en Azure con **OIDC**: la aplicación `gh-deploy-incidencias-ayacucho` tiene credenciales federadas para el entorno `azure` del repositorio, en los dos formatos de *subject* que emite GitHub: `repo:Lucas-2389/Proyecto_incidencias_400par:environment:azure` y el formato con IDs numéricos `repo:Lucas-2389@239818743/Proyecto_incidencias_400par@1409349703:environment:azure` (el que GitHub envía actualmente; sin él, `azure/login` falla con AADSTS700213). Tiene solo el rol *Website Contributor* sobre la Web App. GitHub no guarda ninguna contraseña de Azure.
 3. Publica con `azure/webapps-deploy` y hace una prueba de humo a `/api/health/database` por el dominio.
 
 Secretos del repositorio necesarios (identificadores, no contraseñas): `AZURE_CLIENT_ID`, `AZURE_TENANT_ID`, `AZURE_SUBSCRIPTION_ID`. La Web App y MySQL deben estar encendidos para que pase la prueba de humo.
 
 ## Pendiente
 
-- Cargar los tres secretos en GitHub y registrar la primera ejecución de `deploy-azure` como evidencia.
+- Registrar la captura de la ejecución de `deploy-azure` como evidencia.
