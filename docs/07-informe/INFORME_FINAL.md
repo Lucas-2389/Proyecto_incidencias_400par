@@ -1249,7 +1249,7 @@ flowchart TD
   G --> P["deploy-azure: build y paquete Linux"]
   P --> O["azure/login con OIDC; entorno azure"]
   O --> A["azure/webapps-deploy: App Service"]
-  A --> S["Smoke por dominio: /api/health/database"]
+  A --> S["Smoke en el origen: /api/health/database"]
   B -.-> C["Artefacto api-coverage: 14 días"]
   L -.-> R["Informes E2E y carga: 14 días"]
 ```
@@ -1258,9 +1258,9 @@ Figura 18. Pipeline CI/CD y condiciones de publicación.
 
 E2E/carga espera solo a backend/web; deploy-azure depende de todos los jobs y del evento push. Fuente: ci.yml.
 
-OIDC utiliza identidad federada del entorno GitHub azure y permisos sobre la Web App. El job solicita id-token: write para autenticación y contents: read para el repositorio. Publica el ZIP y repite una comprobación MySQL por el dominio. Una publicación no equivale a migración ni a carga remota.
+OIDC utiliza identidad federada del entorno GitHub azure y permisos sobre la Web App. El job solicita id-token: write para autenticación y contents: read para el repositorio. Publica el ZIP y repite una comprobación MySQL en el origen de Azure. Una publicación no equivale a migración ni a carga remota.
 
-Los identificadores de la identidad federada se guardan como secretos del repositorio; no hay contraseñas de Azure en GitHub. Cada push a la rama del piloto que supera las verificaciones publica la nueva versión y la comprueba por el dominio.
+Los identificadores de la identidad federada se guardan como secretos del repositorio; no hay contraseñas de Azure en GitHub. Cada push a la rama del piloto que supera las verificaciones publica la nueva versión y la comprueba en el origen de Azure.
 
 [Captura: CI con los cuatro jobs de verificación]
 
@@ -1287,7 +1287,7 @@ Tabla 20. Evaluación de los 16 criterios.
 | 9 | Escalabilidad de base | Cubierto en local | 50 773 incidentes y 017; repetición Azure pendiente |
 | 10 | Dominio, subdominio, DNS y CDN | Cubierto | app, CNAME proxied, Full strict y assets HIT |
 | 11 | Caché | Cubierto | HTTP y API; X-Cache, TTL e invalidación local |
-| 12 | CI/CD | Cubierto | Cuatro jobs de verificación y deploy-azure con OIDC y smoke test por dominio |
+| 12 | CI/CD | Cubierto | Cuatro jobs de verificación y deploy-azure con OIDC y smoke test en el origen |
 | 13 | Carga k6 | Cubierto | Local 360 106 solicitudes sin errores; Azure 363 626 y tres umbrales fallidos |
 | 14 | Código y base en GitHub | Cubierto | Repositorio, migraciones y semillas; no datos privados |
 | 15 | Informe final | Cubierto | Este documento |

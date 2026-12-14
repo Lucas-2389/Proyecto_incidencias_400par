@@ -124,7 +124,7 @@ El job `deploy-azure` de `.github/workflows/ci.yml` publica en Azure en cada pus
 
 1. Compila el panel, arma el mismo paquete descrito arriba (con `node_modules` de Linux y la CA de MySQL generada desde las raíces de Node) y lo comprime.
 2. Entra en Azure con **OIDC**: la aplicación `gh-deploy-incidencias-ayacucho` tiene credenciales federadas para el entorno `azure` del repositorio, en los dos formatos de *subject* que emite GitHub: `repo:Lucas-2389/Proyecto_incidencias_400par:environment:azure` y el formato con IDs numéricos `repo:Lucas-2389@239818743/Proyecto_incidencias_400par@1409349703:environment:azure` (el que GitHub envía actualmente; sin él, `azure/login` falla con AADSTS700213). Tiene solo el rol *Website Contributor* sobre la Web App. GitHub no guarda ninguna contraseña de Azure.
-3. Publica con `azure/webapps-deploy` y hace una prueba de humo a `/api/health/database` por el dominio.
+3. Publica con `azure/webapps-deploy` y hace una prueba de humo a `/api/health/database` en el origen de Azure (Cloudflare puede filtrar las IP de los runners de GitHub).
 
 Secretos del repositorio necesarios (identificadores, no contraseñas): `AZURE_CLIENT_ID`, `AZURE_TENANT_ID`, `AZURE_SUBSCRIPTION_ID`. La Web App y MySQL deben estar encendidos para que pase la prueba de humo.
 
