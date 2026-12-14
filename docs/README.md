@@ -30,6 +30,7 @@
 - [Operación Azure](05-despliegue/OPERACION_AZURE.md): recursos en Chile Central, variables, paquete de despliegue y tareas de base desde Kudu.
 - [Migraciones Aiven](05-despliegue/MIGRACIONES_AIVEN.md): conserva el informe de compatibilidad e inspección del esquema.
 - [Usuarios](05-despliegue/USUARIOS.md): explica acceso, roles y módulos disponibles.
+- [Informe final](07-informe/INFORME_FINAL.md): informe del proyecto con arquitectura, SDD, pruebas, despliegue y rúbrica; también en [Word](07-informe/INFORME_FINAL.docx).
 
 ## Anexos
 

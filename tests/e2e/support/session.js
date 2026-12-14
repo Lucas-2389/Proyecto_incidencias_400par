@@ -30,7 +30,7 @@ async function openModule(page, label) {
 }
 
 async function logout(page) {
-  await page.getByRole('button', { name: /DEMO/ }).click();
+  await page.getByRole('button', { name: /^Cuenta de / }).click();
   await page.getByRole('menuitem', { name: 'Cerrar sesión' }).or(page.getByRole('button', { name: 'Cerrar sesión' })).first().click();
   const confirm = page.getByRole('alertdialog', { name: 'Confirmar cierre de sesión' });
   await confirm.getByRole('button', { name: /cerrar sesión/i }).click();
