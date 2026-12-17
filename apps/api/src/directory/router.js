@@ -6,6 +6,7 @@ const { requireAuthentication, requireRoles, hasAdministrativeScope } = require(
 const { canonicalDistrictId, lockTerritory } = require('../territory/router');
 const { transaction } = require('../db/transaction');
 const { writeAudit } = require('../audit/write');
+const { createTtlCache, sendCached, invalidateOnWrite } = require('../http/public-cache');
 
 const columns = `id, name, phone, scope, institution_id AS institutionId, site_id AS siteId,
   district_id AS districtId, active, is_demo AS isDemo, created_at AS createdAt,
@@ -61,7 +62,11 @@ async function find(pool, id, lock = false) {
 
 function createDirectoryRouter(pool, authConfig) {
   const router = express.Router();
+  const cache = createTtlCache({ ttlMs: 60_000 });
+  router.use('/admin/directory', invalidateOnWrite(cache));
   router.get('/public/directory', async (req, res) => {
+    const rawDistrict = typeof req.query.districtId === 'string' ? req.query.districtId : '';
+    await sendCached(res, cache, `directory:${rawDistrict}`, async () => {
     const districtId = await canonicalDistrictId(pool, req.query.districtId);
     const [rows] = await pool.execute(
       `SELECT ${columns} FROM directory_entries WHERE active = TRUE
@@ -69,7 +74,8 @@ function createDirectoryRouter(pool, authConfig) {
        ORDER BY scope, name, id LIMIT 201`, [districtId, districtId],
     );
     if (rows.length > 200) throw new HttpError(422, 'QUERY_LIMIT', 'El directorio supera el límite de publicación');
-    res.json(rows.map(normalize));
+    return rows.map(normalize);
+    }, { maxAgeSeconds: 60 });
   });
   const admin = [requireAuthentication(pool, authConfig), requireRoles('SuperAdministrador', 'AdministradorInstitucional')];
   router.get('/admin/directory', ...admin, async (req, res) => {
@@ -127,6 +133,17 @@ function createDirectoryRouter(pool, authConfig) {
       const [[row]] = await connection.execute(`SELECT ${columns} FROM directory_entries WHERE id = ?`, [before.id]);
       const result = normalize(row);
       await writeAudit(connection, req, 'directory', 'directory.update', result, before);
+      return result;
+    });
+    res.json(entry);
+  });
+  router.post('/admin/directory/:id/reactivate', ...admin, async (req, res) => {
+    const entry = await transaction(pool, async (connection) => {
+      const before = await find(connection, req.params.id, true);
+      if (!canManage(req.auth, before)) throw new HttpError(403, 'FORBIDDEN', 'Acceso no permitido');
+      await connection.execute('UPDATE directory_entries SET active = TRUE WHERE id = ?', [before.id]);
+      const result = { ...before, active: true };
+      await writeAudit(connection, req, 'directory', 'directory.reactivate', result, before);
       return result;
     });
     res.json(entry);

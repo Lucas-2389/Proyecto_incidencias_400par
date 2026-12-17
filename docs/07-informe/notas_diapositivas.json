@@ -1,0 +1,78 @@
+[
+    {
+        "n":  1,
+        "notas":  "Presentamos nuestra Plataforma de gestión de incidencias Ayacucho, un piloto académico para conectar el reporte ciudadano con una gestión institucional organizada. Nosotros buscamos que un aviso tenga descripción, ubicación y una referencia que permita reconocerlo durante su atención. Trabajamos con una aplicación Android para la ciudadanía y un panel web para el personal autorizado. Durante esta exposición explicaremos el problema, nuestras decisiones de arquitectura, el funcionamiento y las pruebas documentadas. También mostraremos las limitaciones encontradas. Aclaramos desde el inicio que usamos datos de demostración y que nuestra plataforma no sustituye los canales oficiales de emergencia ni acredita acuerdos con instituciones reales."
+    },
+    {
+        "n":  2,
+        "notas":  "Nosotros partimos de una necesidad concreta: para gestionar un aviso necesitamos saber qué ocurrió, dónde ocurrió y quién puede intervenir. Una descripción incompleta o una ubicación confusa dificulta organizar la respuesta. Cuando participan varias instituciones, también necesitamos conservar responsables y cambios de estado. Por eso planteamos un registro común con acceso según el ámbito de cada usuario. No contamos con una medición de tiempos reales de atención ni de pérdidas ocasionadas por falta de coordinación. En consecuencia, nosotros no afirmamos que hayamos reducido daños o tiempos en un porcentaje. Nuestro aporte es demostrar un flujo organizado y verificable dentro del piloto."
+    },
+    {
+        "n":  3,
+        "notas":  "Nuestro objetivo general es desarrollar y evaluar un piloto para registrar incidencias ciudadanas y gestionar su atención con ubicación, permisos y trazabilidad. Cuando hablamos de trazabilidad, nos referimos a poder revisar qué cambió y quién realizó cada acción. Como objetivos específicos, nosotros permitimos reportar sin cuenta desde Android, conservar envíos pendientes y evitar duplicaciones al reintentar. También buscamos ofrecer un panel para verificar, priorizar, asignar y seguir los casos dentro de cada sede. Separamos los datos públicos de los privados y evaluamos consultas, caché y carga. Distinguimos estos objetivos de los resultados efectivamente medidos, porque todavía quedan verificaciones y mejoras pendientes."
+    },
+    {
+        "n":  4,
+        "notas":  "Nosotros distinguimos al ciudadano invitado, al operador, al administrador institucional, al superadministrador y al responsable técnico. El ciudadano puede enviar un reporte sin iniciar sesión y consultar información pública. El operador verifica y gestiona casos dentro de su institución, sede y jurisdicción autorizadas. El administrador institucional también organiza cuentas y recursos de su ámbito. El superadministrador configura y supervisa, pero no le atribuimos permiso para realizar el despacho operativo. El responsable técnico mantiene la publicación y la configuración. Nuestros requerimientos principales combinan ubicación corregible, foto opcional, asignaciones e historial. Además, exigimos privacidad y control de acceso en el servidor, no solamente botones ocultos en pantalla."
+    },
+    {
+        "n":  5,
+        "notas":  "Nosotros usamos cliente-servidor en tres capas: presentación, aplicación y negocio, y datos. Son responsabilidades del software; no significan que debamos tener tres servidores. Organizamos la API como un monolito modular: un servicio con módulos por temas, como incidentes y despacho. Elegimos este enfoque porque simplifica el despliegue y permite resolver operaciones relacionadas mediante una transacción de base de datos. Los microservicios agregarían comunicación remota y coordinación entre despliegues. Nuestro diseño se inspira parcialmente en Clean Architecture, que busca separar reglas e infraestructura. Sin embargo, todavía tenemos SQL en algunas rutas y servicios, por lo que nosotros no afirmamos una separación completa."
+    },
+    {
+        "n":  6,
+        "notas":  "En esta vista nosotros mostramos las piezas principales y sus comunicaciones. La aplicación Android está hecha con Flutter y el panel web con React. Ambos envían solicitudes por HTTPS hacia la API de Node.js y Express, pasando por Cloudflare en el acceso publicado. La API se ejecuta en Azure App Service y es la única que consulta MySQL. El mismo servicio entrega los archivos compilados del panel. Las fotografías del despliegue Azure se guardan en el almacenamiento compartido de App Service. También tenemos un emisor de notificaciones, cuyo envío mediante Firebase depende de su configuración. Nosotros no presentamos esa integración opcional como garantizada."
+    },
+    {
+        "n":  7,
+        "notas":  "Dentro de la API nosotros distribuimos responsabilidades entre autenticación, incidentes, despacho, territorio, organización, recursos, directorio y otros módulos. Un router recibe la solicitud y la dirige a la operación correspondiente. Los controles de identidad, rol y ámbito protegen las rutas que lo necesitan. Compartimos un pool, es decir, un conjunto reutilizable de conexiones con MySQL. También centralizamos errores seguros, auditoría y caché pública. Como ejemplo de separación, calculamos el estado global mediante una función que no necesita conocer Express ni MySQL. Aplicamos principios SOLID en partes concretas, pero reconocemos funciones que aún mezclan negocio y persistencia. Nuestros módulos no son microservicios independientes."
+    },
+    {
+        "n":  8,
+        "notas":  "Nosotros usamos OpenSpec para ordenar propuestas, requisitos, escenarios, decisiones y tareas de cada cambio. Así podemos relacionar lo que esperamos del sistema con su implementación y sus pruebas. OpenAPI cumple otra función: describe el contrato HTTP, es decir, las rutas, entradas y respuestas que comparten Android y el panel. Publicamos ese contrato con Swagger para poder consultarlo. La rúbrica registra setenta y siete rutas en su corte documental. Aclaramos que validar una especificación no ejecuta la aplicación. También reconocemos documentación histórica y verificaciones visuales pendientes; parte del SRS se formalizó retrospectivamente. Nosotros no afirmamos que toda la documentación se escribió antes del código."
+    },
+    {
+        "n":  9,
+        "notas":  "Nosotros organizamos los datos en identidad, instituciones, territorio, incidentes, asignaciones y trazabilidad. Un incidente puede tener varias asignaciones a sedes, y cada asignación puede relacionarse con unidades y personal. El reportante puede quedar vacío porque aceptamos invitados. Guardamos ubicación, historial y claves de reintento vinculados con el incidente. Las fotografías permanecen fuera de MySQL; dentro conservamos sus metadatos. Las migraciones permiten cambiar el esquema de forma versionada. Para mejorar la bandeja añadimos un índice por fecha de creación e identificador. En la medición local documentada, con 50 773 incidentes, la consulta pasó de 68,3 a 3,4 milisegundos; no trasladamos ese resultado automáticamente a Azure."
+    },
+    {
+        "n":  10,
+        "notas":  "En el celular nosotros abrimos la aplicación y entramos a Reportar sin crear una cuenta. Elegimos una categoría, escribimos una descripción de demostración y revisamos la ubicación. Podemos usar el GPS y corregir el punto, porque el lugar del incidente puede ser distinto del lugar donde está el teléfono. La fotografía es opcional. Al enviar, buscamos el comprobante que confirma la recepción, sin confundirlo con una atención real. Si la conexión falla, conservamos el envío pendiente para reintentarlo con la misma clave. La app también ofrece mapa público, contactos y alertas. Nosotros distinguimos esos pendientes técnicos de un historial privado de reportes ciudadanos."
+    },
+    {
+        "n":  11,
+        "notas":  "Nosotros abrimos el panel publicado y usamos una sesión de operación preparada para la demostración. Buscamos el reporte por su referencia y abrimos su detalle. Allí revisamos descripción, ubicación y los datos que nuestro ámbito permite consultar. Después registramos la verificación y revisamos la prioridad y las sugerencias de sede. La asignación debe respetar cobertura, permisos y disponibilidad de recursos. Si ocurre un conflicto, actualizamos los datos antes de continuar. El servidor aplica estas reglas aunque alguien intente enviar una solicitud fuera de la interfaz. Nosotros utilizamos datos DEMO y una cuenta operativa; la cuenta de supervisión no reemplaza el permiso necesario para despachar."
+    },
+    {
+        "n":  12,
+        "notas":  "Nosotros diferenciamos la verificación del contenido y el avance de la atención. El incidente puede estar reportado o en verificación antes de recibir su primera asignación. Cada asignación avanza por asignada, en camino, en atención, resuelta y cerrada. Resolver significa iniciar el retorno; cerrar libera los recursos y conserva el historial. Si participan varias sedes, calculamos el estado global con la etapa menos avanzada. Por eso incorporar otra asignación antes de resolver puede devolver el resumen a asignado. Nosotros no lo interpretamos como pérdida de trabajo. Los saltos o repeticiones de etapas producen conflicto. En la demostración seguimos cada paso permitido y revisamos el historial."
+    },
+    {
+        "n":  13,
+        "notas":  "Nosotros verificamos el sistema en distintos niveles. Las pruebas unitarias revisan piezas pequeñas, como validaciones y cálculo de estados. Las de integración comprueban que varias partes funcionen juntas, incluyendo MySQL aislado cuando está habilitado. Las E2E recorren acciones del panel con Playwright. La rúbrica registra 131 pruebas con node:test, 66 con Jest, 108 del panel y 59 de Flutter. Son cifras documentales y no una ejecución nueva. La cobertura del 63 % de líneas corresponde a los módulos seleccionados para Jest, no a todo el proyecto. El recorrido ciudadano E2E crea por HTTP y no controla Flutter; nosotros mantenemos pendiente la evidencia física completa."
+    },
+    {
+        "n":  14,
+        "notas":  "Nosotros usamos k6 para simular recorridos de consulta pública con usuarios virtuales. En Azure, el 12 de diciembre de 2026, alcanzamos 2 000 usuarios virtuales y registramos 363 626 solicitudes. El percentil noventa y cinco fue de 415,6 milisegundos: aproximadamente ese porcentaje de solicitudes tuvo una duración igual o menor. También registramos 2,45 % de errores, por encima del umbral general menor al 1 %. El autoescalado pasó de una a tres instancias y la guía relaciona errores con saturación antes de su incorporación. Nosotros no afirmamos cumplimiento integral: el informe registra tres umbrales fallidos. Esta prueba de lecturas cacheadas no demuestra igual capacidad para escrituras o fotografías."
+    },
+    {
+        "n":  15,
+        "notas":  "Nosotros escalamos horizontalmente cuando añadimos instancias del mismo servicio para repartir solicitudes. Para hacerlo, mantenemos idempotencia y controles persistentes en MySQL, y las fotos en almacenamiento compartido. Cada instancia conserva su propia caché pública: una copia temporal para evitar consultas repetidas. Si varias solicitudes piden la misma clave, compartimos la consulta en curso. Sin embargo, borrar una copia no borra inmediatamente las de otras instancias. Además, diferenciamos la caché de la API de la caché del CDN para archivos estáticos. Los datos privados llevan no-store. Nosotros proponemos medir escrituras, base remota y coherencia entre copias antes de afirmar capacidad general o alta disponibilidad."
+    },
+    {
+        "n":  16,
+        "notas":  "Nosotros publicamos el panel y la API en Azure App Service y usamos Azure Database for MySQL para los datos. El acceso de demostración es app.gestionincidencias.cfd. El subdominio app tiene un registro CNAME hacia el origen Azure y pasa por el proxy de Cloudflare. DNS ayuda a encontrar el destino; el CDN reutiliza archivos estáticos desde su red. La guía documenta HIT para archivos del panel y DYNAMIC para API y HTML comprobados. HTTPS protege la comunicación y Full strict valida el certificado del origen. Nosotros distinguimos el plan habitual B1 del S1 usado para autoescalado; después de la prueba se detuvieron los servicios para cuidar el crédito."
+    },
+    {
+        "n":  17,
+        "notas":  "Nosotros usamos GitHub Actions para ejecutar verificaciones y publicar cambios. La integración continua comprueba Android, API, panel, contrato, integración con MySQL, recorridos E2E y carga de humo. El despliegue requiere los cuatro trabajos de verificación aprobados y un push a las ramas configuradas. Después construimos el paquete para Azure y comprobamos la conexión con la base en el origen. Para autenticarnos usamos OIDC: GitHub presenta una identidad federada que Azure reconoce, sin guardar una contraseña de Azure en GitHub. Los secretos de la aplicación siguen configurados en el servidor. Nosotros aclaramos que publicar el paquete no ejecuta automáticamente migraciones ni reemplaza las pruebas remotas de carga."
+    },
+    {
+        "n":  18,
+        "notas":  "Nosotros relacionamos cada criterio de la rúbrica con documentos, implementación y pruebas. Tenemos evidencia de requisitos, diseño, arquitectura, interfaces, contrato, pruebas, caché y despliegue. Sin embargo, cubierto significa que existe evidencia; no equivale a una nota docente ni garantiza cumplimiento de todos los objetivos. La escalabilidad de la base se midió con volumen en local y falta repetirla en Azure. La carga remota tuvo errores y umbrales fallidos. La rúbrica histórica marcaba el informe como faltante; el informe posterior ya lo registra cubierto y mantiene la presentación en preparación. Nosotros debemos mostrar las capturas y resultados disponibles, sin reemplazar evidencia pendiente con una afirmación verbal."
+    },
+    {
+        "n":  19,
+        "notas":  "Nosotros concluimos que el piloto integra reporte ciudadano y gestión institucional mediante una API común, permisos y trazabilidad. El monolito modular nos permite mantener un despliegue sencillo y evolucionar por módulos. Las pruebas muestran resultados útiles, pero también límites: en Azure hubo errores durante la reacción del autoescalado y la carga evaluada fue principalmente de lectura cacheada. Como siguientes pasos proponemos completar la evidencia física Android, medir escrituras y MySQL remoto, anticipar el escalado, mejorar la separación del código y comprobar restauraciones. Antes de operar con datos reales necesitamos validación institucional. Nosotros presentamos un aprendizaje técnico verificable y quedamos atentos a sus preguntas sobre decisiones, resultados y limitaciones."
+    }
+]

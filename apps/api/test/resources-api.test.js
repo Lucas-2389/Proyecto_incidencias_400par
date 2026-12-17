@@ -17,7 +17,7 @@ integration('personal y unidades respetan sede, unicidad, disponibilidad y trans
   const password = 'test-only-secret-value';
   const user = await registerCitizen(pool, { name: 'Admin recursos', email, password, acceptedTerms: true });
   const [[role]] = await pool.execute("SELECT id FROM roles WHERE code = 'AdministradorInstitucional'");
-  const [sites] = await pool.execute("SELECT s.id, s.institution_id AS institutionId, i.type FROM sites s JOIN institutions i ON i.id = s.institution_id WHERE i.is_demo = TRUE AND s.name IN ('DEMO Comisaría PNP Ayacucho A', 'DEMO SAMU Ayacucho', 'DEMO Compañía de Bomberos Ayacucho n.º 63', 'DEMO Base Serenazgo Huamanga')");
+  const [sites] = await pool.execute("SELECT s.id, s.institution_id AS institutionId, i.type FROM sites s JOIN institutions i ON i.id = s.institution_id WHERE i.is_demo = TRUE AND s.name IN ('Comisaría PNP Ayacucho A', 'SAMU Ayacucho', 'Compañía de Bomberos Ayacucho n.º 63', 'Base Serenazgo Huamanga')");
   const pnp = sites.find((site) => site.type === 'pnp');
   const fire = sites.find((site) => site.type === 'bomberos');
   assert.ok(pnp && fire);
@@ -70,30 +70,32 @@ integration('personal y unidades respetan sede, unicidad, disponibilidad y trans
       method, headers: { authorization: `Bearer ${superToken}`, 'content-type': 'application/json' },
       body: body === undefined ? undefined : JSON.stringify(body),
     });
-    assert.equal((await superCall(`/units/${unit.id}`, 'PATCH', { siteId: randomUUID() })).status, 422);
-    const moved = await superCall(`/units/${unit.id}`, 'PATCH', { siteId: movedSiteId });
-    assert.equal(moved.status, 200);
-    assert.equal((await moved.json()).siteId, movedSiteId);
-    assert.equal((await superCall(`/personnel/${person.id}`, 'PATCH', { siteId: movedSiteId })).status, 200);
-    assert.equal((await call(`/units/${unit.id}`, 'GET')).status, 403);
-    assert.equal((await superCall(`/units/${unit.id}/status`, 'PATCH', { status: 'assigned' })).status, 409);
-    const [[incident]] = await pool.execute("SELECT id FROM incidents WHERE reference = 'DEMO-AY-003'");
+    assert.equal((await superCall(`/units/${unit.id}`, 'PATCH', { siteId: randomUUID() })).status, 403);
+    assert.equal((await superCall(`/units/${unit.id}`, 'DELETE')).status, 403);
+    assert.equal((await superCall(`/personnel/${person.id}`, 'PATCH', { siteId: movedSiteId })).status, 403);
+    assert.equal((await call(`/units/${unit.id}`, 'PATCH', { siteId: movedSiteId })).status, 403);
+    assert.equal((await call(`/units/${unit.id}/status`, 'PATCH', { status: 'assigned' })).status, 409);
+    const incidentId = randomUUID();
+    const [[category]] = await pool.execute("SELECT id FROM incident_categories WHERE code = 'traffic_accident'");
+    await pool.execute(`INSERT INTO incidents (id, reference, category_id, source, description, occurred_at, created_at)
+      VALUES (?, ?, ?, 'PHONE', 'Recurso de prueba', UTC_TIMESTAMP(3), UTC_TIMESTAMP(3))`,
+    [incidentId, `RESOURCE-${randomUUID().slice(0, 12)}`, category.id]);
     const assignmentId = randomUUID();
     const unitAssignmentId = randomUUID();
     await pool.execute('INSERT INTO institution_assignments (id, incident_id, institution_id, site_id) VALUES (?, ?, ?, ?)',
-      [assignmentId, incident.id, pnp.institutionId, movedSiteId]);
+      [assignmentId, incidentId, pnp.institutionId, pnp.id]);
     await pool.execute('INSERT INTO unit_assignments (id, institution_assignment_id, unit_id) VALUES (?, ?, ?)',
       [unitAssignmentId, assignmentId, unit.id]);
     for (const status of ['assigned', 'en_route', 'attending', 'returning']) {
-      assert.equal((await superCall(`/units/${unit.id}/status`, 'PATCH', { status })).status, 200);
+      assert.equal((await call(`/units/${unit.id}/status`, 'PATCH', { status })).status, 200);
     }
-    assert.equal((await superCall(`/units/${unit.id}/status`, 'PATCH', { status: 'available' })).status, 409);
+    assert.equal((await call(`/units/${unit.id}/status`, 'PATCH', { status: 'available' })).status, 409);
     await pool.execute('UPDATE unit_assignments SET released_at = UTC_TIMESTAMP(3) WHERE id = ?', [unitAssignmentId]);
-    assert.equal((await superCall(`/units/${unit.id}/status`, 'PATCH', { status: 'available' })).status, 200);
+    assert.equal((await call(`/units/${unit.id}/status`, 'PATCH', { status: 'available' })).status, 200);
     const [operationalHistory] = await pool.execute('SELECT new_status FROM unit_status_history WHERE unit_id = ? ORDER BY id', [unit.id]);
     assert.deepEqual(operationalHistory.slice(-5).map((row) => row.new_status), ['assigned', 'en_route', 'attending', 'returning', 'available']);
-    assert.equal((await call(`/personnel/${person.id}`, 'DELETE')).status, 403);
-    assert.equal((await superCall(`/personnel/${person.id}`, 'DELETE')).status, 204);
+    assert.equal((await superCall(`/personnel/${person.id}`, 'DELETE')).status, 403);
+    assert.equal((await call(`/personnel/${person.id}`, 'DELETE')).status, 204);
   } finally {
     await new Promise((resolve) => server.close(resolve));
     await pool.end();

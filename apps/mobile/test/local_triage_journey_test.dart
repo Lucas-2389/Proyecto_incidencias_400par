@@ -241,7 +241,7 @@ void main() {
         await changeFixture(id, 'hidden');
         await tester.tap(find.text('Actualizar estado'));
         await _settleLocal(tester, visitor);
-        expect(find.text('No disponible'), findsOneWidget);
+        expect(find.text('Este reporte ya no está disponible para consulta pública'), findsOneWidget);
         expect(find.text(receipt['reference'] as String), findsNothing);
         await tester.tap(find.text('Quitar favorito'));
         await tester.pumpAndSettle();

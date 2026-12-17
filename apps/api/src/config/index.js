@@ -29,6 +29,14 @@ function httpsUrl(value, name, production) {
   return parsed.origin + parsed.pathname.replace(/\/$/, '');
 }
 
+function optionalInteger(value, name, { min, max, fallback }) {
+  if (value === undefined || value.trim() === '') return fallback;
+  if (!/^\d+$/.test(value.trim())) throw new Error(`${name} debe ser un entero entre ${min} y ${max}`);
+  const number = Number(value.trim());
+  if (number < min || number > max) throw new Error(`${name} debe ser un entero entre ${min} y ${max}`);
+  return number;
+}
+
 function loadConfig(options) {
   const raw = readRawConfig(options);
   const user = requiredText(raw.dbUser, 'DB_USER');
@@ -68,7 +76,10 @@ function loadConfig(options) {
   if (production && raw.devMailboxDir) throw new Error('DEV_MAILBOX_DIR no está permitido en production');
 
   return Object.freeze({
-    http: Object.freeze({ port: requiredPort(raw.port, 'PORT'), appEnv, corsOrigins: Object.freeze(corsOrigins), publicApiUrl }),
+    // TRUST_PROXY = saltos de proxy delante de la API (Cloudflare + balanceador de Azure = 2). Sin él, todos
+    // los usuarios comparten la IP del proxy y los límites por IP los bloquearían juntos.
+    http: Object.freeze({ port: requiredPort(raw.port, 'PORT'), appEnv, corsOrigins: Object.freeze(corsOrigins), publicApiUrl,
+      trustProxy: optionalInteger(raw.trustProxy, 'TRUST_PROXY', { min: 0, max: 5, fallback: 0 }) }),
     database: Object.freeze({
       host: requiredText(raw.dbHost, 'DB_HOST'),
       port: requiredPort(raw.dbPort, 'DB_PORT'),
@@ -77,6 +88,8 @@ function loadConfig(options) {
       password: raw.dbPassword,
       ssl,
       caPath,
+      // Con varias instancias: conexiones totales = instancias × límite; debe caber en el máximo del servidor MySQL.
+      connectionLimit: optionalInteger(raw.dbConnectionLimit, 'DB_CONNECTION_LIMIT', { min: 1, max: 100, fallback: 10 }),
     }),
     auth: Object.freeze({ jwtSecret: raw.jwtSecret, devMailboxDir: raw.devMailboxDir }),
     evidence: Object.freeze({ directory: raw.evidenceDir, uploadConfiguration, cloudinary }),

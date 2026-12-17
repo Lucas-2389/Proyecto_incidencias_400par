@@ -56,7 +56,7 @@ La API SHALL resolver el perfil propio desde la sesión y rechazar cambios de co
 - **THEN** obtiene el formato y comportamiento previamente admitidos sin recibir membresías institucionales ajenas
 
 ### Requirement: Cambio de contraseña institucional
-El usuario SHALL cambiar contraseña mediante la contraseña actual, una nueva de 12 a 128 caracteres y confirmación coincidente. Los campos SHALL permitir mostrar u ocultar su valor. Un cambio confirmado SHALL invalidar las sesiones anteriores, limpiar la sesión local y solicitar nuevo ingreso con un mensaje de éxito.
+El usuario SHALL cambiar contraseña mediante la contraseña actual, una nueva de 8 a 128 caracteres y confirmación coincidente. Los campos SHALL permitir mostrar u ocultar su valor. Un cambio confirmado SHALL invalidar las sesiones anteriores, limpiar la sesión local y solicitar nuevo ingreso con un mensaje de éxito.
 
 #### Scenario: Cambio confirmado
 - **WHEN** la contraseña actual es correcta y la nueva contraseña cumple la política y coincide con su confirmación

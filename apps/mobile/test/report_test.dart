@@ -3,7 +3,9 @@ import 'package:flutter_test/flutter_test.dart';
 import 'package:flutter_map/flutter_map.dart';
 import 'package:incidencias_mobile/core/api.dart';
 import 'package:incidencias_mobile/core/pending.dart';
+import 'package:incidencias_mobile/core/public_favorites.dart';
 import 'package:incidencias_mobile/screens/report.dart';
+import 'package:shared_preferences/shared_preferences.dart';
 
 class ReportApi extends ApiClient {
   ReportApi() : super(baseUrl: 'http://example.invalid/api/v1');
@@ -58,6 +60,51 @@ Future<void> fillReport(WidgetTester tester) async {
 
 void main() {
   testWidgets(
+    'reporte confirmado permite seguimiento y se guarda en favoritos',
+    (tester) async {
+      SharedPreferences.setMockInitialValues({});
+      tester.view.physicalSize = const Size(1000, 1800);
+      tester.view.devicePixelRatio = 1;
+      addTearDown(tester.view.resetPhysicalSize);
+      addTearDown(tester.view.resetDevicePixelRatio);
+      final api = ReportApi();
+      final favorites = PublicFavorites();
+      await tester.pumpWidget(
+        MaterialApp(
+          home: Scaffold(
+            body: ReportScreen(
+              api: api,
+              submissions: SubmissionService(api, ReportPending()),
+              favorites: favorites,
+              locationReader: () async =>
+                  LocationFix(-13.1, -74.1, 5, DateTime.utc(2026, 1, 1)),
+            ),
+          ),
+        ),
+      );
+      await tester.pumpAndSettle();
+      await fillReport(tester);
+      await tester.tap(find.text('Usar mi ubicación'));
+      await tester.pumpAndSettle();
+      await tester.ensureVisible(find.text('Enviar reporte'));
+      await tester.tap(find.text('Enviar reporte'));
+      await tester.pumpAndSettle();
+      await tester.tap(find.text('Entendido'));
+      await tester.pumpAndSettle();
+      expect(
+        find.widgetWithText(TextButton, 'Ver el seguimiento de mi reporte'),
+        findsOneWidget,
+      );
+      expect(favorites.contains('i-1'), isTrue);
+      final preferences = await SharedPreferences.getInstance();
+      expect(preferences.getStringList(PublicFavorites.key), contains('i-1'));
+      await tester.pumpWidget(const SizedBox.shrink());
+      favorites.dispose();
+      api.dispose();
+    },
+  );
+
+  testWidgets(
     'contacto autocompletado respeta edición tardía y cambio de cuenta',
     (tester) async {
       final api = ReportApi()..setProfile('one', '999111222');
@@ -105,56 +152,60 @@ void main() {
       api.dispose();
     },
   );
-  testWidgets(
-    'GPS concedido y referencia de calle se envían con la ubicación',
-    (tester) async {
-      tester.view.physicalSize = const Size(1000, 1800);
-      tester.view.devicePixelRatio = 1;
-      addTearDown(tester.view.resetPhysicalSize);
-      addTearDown(tester.view.resetDevicePixelRatio);
-      final api = ReportApi();
-      await tester.pumpWidget(
-        MaterialApp(
-          home: Scaffold(
-            body: ReportScreen(
-              api: api,
-              submissions: SubmissionService(api, ReportPending()),
-              locationReader: () async =>
-                  LocationFix(-13.1, -74.1, 5, DateTime.utc(2026, 1, 1)),
-            ),
+  testWidgets('GPS concedido y referencia de calle se envían con la ubicación', (
+    tester,
+  ) async {
+    tester.view.physicalSize = const Size(1000, 1800);
+    tester.view.devicePixelRatio = 1;
+    addTearDown(tester.view.resetPhysicalSize);
+    addTearDown(tester.view.resetDevicePixelRatio);
+    final api = ReportApi();
+    await tester.pumpWidget(
+      MaterialApp(
+        home: Scaffold(
+          body: ReportScreen(
+            api: api,
+            submissions: SubmissionService(api, ReportPending()),
+            locationReader: () async =>
+                LocationFix(-13.1, -74.1, 5, DateTime.utc(2026, 1, 1)),
           ),
         ),
-      );
-      await tester.pumpAndSettle();
-      await fillReport(tester);
-      await tester.tap(find.text('Usar mi ubicación'));
-      await tester.pumpAndSettle();
-      expect(find.byType(AlertDialog), findsNothing);
-      expect(find.textContaining('Precisión estimada: 5 m'), findsOneWidget);
-      await tester.enterText(
-        find.byKey(const Key('locationReference')),
-        'Av. Mariscal Cáceres, frente al mercado',
-      );
-      await tester.enterText(
-        find.byKey(const Key('contactPhone')),
-        '+51 999 111 222',
-      );
-      await tester.ensureVisible(find.text('Enviar reporte'));
-      await tester.tap(find.text('Enviar reporte'));
-      await tester.pumpAndSettle();
-      expect(api.lastBody?['location'], containsPair('latitude', -13.1));
-      expect(api.lastBody?['location'], containsPair('longitude', -74.1));
-      expect(
-        api.lastBody?['location'],
-        containsPair('reference', 'Av. Mariscal Cáceres, frente al mercado'),
-      );
-      expect(api.lastBody?['callerContact'], '+51 999 111 222');
-      expect(api.lastKey, isNotEmpty);
-      expect(find.textContaining('AYA-TEST'), findsOneWidget);
-      await tester.pumpWidget(const SizedBox.shrink());
-      api.dispose();
-    },
-  );
+      ),
+    );
+    await tester.pumpAndSettle();
+    await fillReport(tester);
+    await tester.tap(find.text('Usar mi ubicación'));
+    await tester.pumpAndSettle();
+    expect(find.byType(AlertDialog), findsNothing);
+    expect(find.textContaining('Precisión estimada: 5 m'), findsOneWidget);
+    await tester.enterText(
+      find.byKey(const Key('locationReference')),
+      'Av. Mariscal Cáceres, frente al mercado',
+    );
+    await tester.enterText(
+      find.byKey(const Key('contactPhone')),
+      '+51 999 111 222',
+    );
+    await tester.ensureVisible(find.text('Enviar reporte'));
+    await tester.tap(find.text('Enviar reporte'));
+    await tester.pumpAndSettle();
+    expect(api.lastBody?['location'], containsPair('latitude', -13.1));
+    expect(api.lastBody?['location'], containsPair('longitude', -74.1));
+    expect(
+      api.lastBody?['location'],
+      containsPair('reference', 'Av. Mariscal Cáceres, frente al mercado'),
+    );
+    expect(api.lastBody?['callerContact'], '+51 999 111 222');
+    expect(api.lastKey, isNotEmpty);
+    // La referencia se muestra en la tarjeta del reporte y en la confirmación.
+    expect(find.textContaining('Referencia: AYA-TEST'), findsWidgets);
+    expect(
+      find.textContaining('El reporte fue recibido correctamente.'),
+      findsOneWidget,
+    );
+    await tester.pumpWidget(const SizedBox.shrink());
+    api.dispose();
+  });
 
   testWidgets('GPS denegado deja elegir el punto en el mapa', (tester) async {
     tester.view.physicalSize = const Size(1000, 1800);
@@ -197,4 +248,48 @@ void main() {
     await tester.pumpWidget(const SizedBox.shrink());
     api.dispose();
   });
+
+  testWidgets(
+    'el mapa ampliado permite elegir el lugar y volver al formulario',
+    (tester) async {
+      tester.view.physicalSize = const Size(1000, 1800);
+      tester.view.devicePixelRatio = 1;
+      addTearDown(tester.view.resetPhysicalSize);
+      addTearDown(tester.view.resetDevicePixelRatio);
+      final api = ReportApi();
+      await tester.pumpWidget(
+        MaterialApp(
+          home: Scaffold(
+            body: ReportScreen(
+              api: api,
+              submissions: SubmissionService(api, ReportPending()),
+              locationReader: () async => throw Exception('Sin GPS'),
+            ),
+          ),
+        ),
+      );
+      await tester.pumpAndSettle();
+      final zoomIn = find.byTooltip('Acercar el mapa');
+      await tester.ensureVisible(zoomIn);
+      await tester.tap(zoomIn);
+      await tester.pumpAndSettle();
+      expect(find.byTooltip('Alejar el mapa'), findsOneWidget);
+
+      await tester.tap(find.byTooltip('Ampliar el mapa'));
+      await tester.pumpAndSettle();
+      expect(find.text('Elegir el lugar'), findsOneWidget);
+      expect(find.text('Toca el mapa para elegir'), findsOneWidget);
+      await tester.tap(find.byType(FlutterMap).last);
+      await tester.pump(const Duration(milliseconds: 350));
+      await tester.pumpAndSettle();
+      await tester.tap(find.text('Usar este lugar'));
+      await tester.pumpAndSettle();
+
+      expect(find.text('Elegir el lugar'), findsNothing);
+      expect(find.text('Punto seleccionado en el mapa'), findsOneWidget);
+      expect(find.byTooltip('Centrar en el punto elegido'), findsOneWidget);
+      await tester.pumpWidget(const SizedBox.shrink());
+      api.dispose();
+    },
+  );
 }

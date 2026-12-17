@@ -63,6 +63,9 @@ integration('DEMO MySQL: triaje, reintento, mapa público, seguimiento ajeno y r
   assert.deepEqual(publicDetail, list.incidents[0]);
   assert.equal(publicDetail.location.approximate, true);
   assert.notEqual(publicDetail.location.latitude, body.location.latitude);
+  // Aproximada a la celda, pero sin invertir latitud y longitud al leer el punto de MySQL.
+  assert.ok(Math.abs(publicDetail.location.latitude - body.location.latitude) < 0.01);
+  assert.ok(Math.abs(publicDetail.location.longitude - body.location.longitude) < 0.01);
   assert.equal(JSON.stringify(publicDetail).includes('DEMO privado'), false);
   assert.equal(JSON.stringify(publicDetail).includes('999111222'), false);
   for (const field of ['description', 'callerContact', 'isConscious', 'evidence', 'history', 'reporterId']) {

@@ -68,14 +68,15 @@
   },
   {
     "id": "pnp-ayacucho",
-    "name": "Comisaría PNP Ayacucho",
+    "name": "Comisaría PNP Ayacucho «A»",
     "institutionType": "pnp",
     "districtCode": "050101",
-    "address": "Jr. 28 de Julio N.º 325",
+    "address": "Jr. 28 de Julio N.º 325, Ayacucho – Huamanga",
     "sources": [
-      "https://www.gob.pe/institucion/pnp/informes-publicaciones/6664125-prontuario-telefonico-de-la-region-policial-ayacucho"
+      "https://www.gob.pe/institucion/pnp/informes-publicaciones/6664125-prontuario-telefonico-de-la-region-policial-ayacucho",
+      "https://cdn.www.gob.pe/uploads/document/file/7917060/6664125-prontuario-telefonico-de-las-comisarias-de-la-regpol-ayacucho.pdf"
     ],
-    "notes": "Candidato. Contrastar dirección y denominación con el prontuario PNP antes de revisar ubicación. No se declara estado operativo vigente.",
+    "notes": "Denominación, dirección y teléfono (980-121-593) según el Prontuario Telefónico de la Región Policial Ayacucho (PNP, gob.pe, publicado el 11/04/2025), consultado el 02/12/2026.",
     "userLocationCorrection": {
       "latitude": -13.1638933636342,
       "longitude": -74.2271857026688,
@@ -106,14 +107,16 @@
   },
   {
     "id": "pnp-carmen-alto",
-    "name": "Comisaría PNP de Carmen Alto",
+    "name": "Comisaría PNP Carmen Alto «B»",
     "institutionType": "pnp",
     "districtCode": "050104",
-    "address": null,
+    "address": "Av. Los Libertadores S/N, Carmen Alto – Huamanga",
     "sources": [
+      "https://www.gob.pe/institucion/pnp/informes-publicaciones/6664125-prontuario-telefonico-de-la-region-policial-ayacucho",
+      "https://cdn.www.gob.pe/uploads/document/file/7917060/6664125-prontuario-telefonico-de-las-comisarias-de-la-regpol-ayacucho.pdf",
       "https://maps.google.com/maps?q=-13.177005094404521,-74.22128986394388"
     ],
-    "notes": "Referencia y coordenadas aportadas por el usuario el 19/11/2026; entidad confirmada por el usuario. Dirección postal pendiente. Sin confirmación institucional independiente.",
+    "notes": "Denominación, dirección y teléfono (964-778-499) según el Prontuario Telefónico de la Región Policial Ayacucho (PNP, gob.pe, publicado el 11/04/2025), consultado el 02/12/2026. El punto del mapa sigue siendo el aportado por el usuario.",
     "userLocationCorrection": {
       "latitude": -13.177005094404521,
       "longitude": -74.22128986394388,
@@ -129,9 +132,10 @@
     "districtCode": "050110",
     "address": null,
     "sources": [
-      "https://maps.google.com/maps?q=-13.168533277102654,-74.20044907814165"
+      "https://maps.google.com/maps?q=-13.168533277102654,-74.20044907814165",
+      "https://www.gob.pe/institucion/municarmenalto/contacto-y-numeros-de-emergencias"
     ],
-    "notes": "Referencia y coordenadas aportadas por el usuario el 19/11/2026; entidad confirmada por el usuario. Dirección postal pendiente. Sin confirmación institucional independiente. Nombre y número de compañía pendientes; no se atribuye a una compañía concreta.",
+    "notes": "Referencia y coordenadas aportadas por el usuario el 19/11/2026; entidad confirmada por el usuario. Dirección postal pendiente. Sin confirmación institucional independiente. Nombre y número de compañía pendientes; no se atribuye a una compañía concreta. Teléfono 066-302219 publicado como «Bomberos (San Juan)» por la Municipalidad de Carmen Alto en gob.pe (consultado el 02/12/2026); la denominación oficial de la compañía sigue por confirmar.",
     "userLocationCorrection": {
       "latitude": -13.168533277102654,
       "longitude": -74.20044907814165,
@@ -139,5 +143,41 @@
       "reportedOn": "2026-11-19",
       "source": "https://maps.google.com/maps?q=-13.168533277102654,-74.20044907814165"
     }
+  },
+  {
+    "id": "pnp-familia-ayacucho",
+    "name": "Comisaría PNP Familia Ayacucho «M»",
+    "institutionType": "pnp",
+    "districtCode": "050101",
+    "address": "Jr. Libertad N.º 1200, Ayacucho – Huamanga",
+    "sources": [
+      "https://www.gob.pe/institucion/pnp/informes-publicaciones/6664125-prontuario-telefonico-de-la-region-policial-ayacucho",
+      "https://cdn.www.gob.pe/uploads/document/file/7917060/6664125-prontuario-telefonico-de-las-comisarias-de-la-regpol-ayacucho.pdf"
+    ],
+    "notes": "Teléfono 966-831-065. Según el Prontuario Telefónico de la Región Policial Ayacucho (PNP, gob.pe, publicado el 11/04/2025), consultado el 02/12/2026. Sin coordenadas publicadas: falta ubicar el punto."
+  },
+  {
+    "id": "pnp-chacco",
+    "name": "Comisaría PNP Rural Chacco «E»",
+    "institutionType": "pnp",
+    "districtCode": "050115",
+    "address": "Puente Chacco, Jesús Nazareno – Huamanga",
+    "sources": [
+      "https://www.gob.pe/institucion/pnp/informes-publicaciones/6664125-prontuario-telefonico-de-la-region-policial-ayacucho",
+      "https://cdn.www.gob.pe/uploads/document/file/7917060/6664125-prontuario-telefonico-de-las-comisarias-de-la-regpol-ayacucho.pdf"
+    ],
+    "notes": "Teléfono 942-899-983. Según el Prontuario Telefónico de la Región Policial Ayacucho (PNP, gob.pe, publicado el 11/04/2025), consultado el 02/12/2026. Sin coordenadas publicadas: falta ubicar el punto."
+  },
+  {
+    "id": "regpol-ayacucho",
+    "name": "Región Policial Ayacucho — Sede",
+    "institutionType": "pnp",
+    "districtCode": "050116",
+    "address": "Agustín Gamarra S/N, Andrés Avelino Cáceres – Huamanga",
+    "sources": [
+      "https://www.gob.pe/institucion/pnp/informes-publicaciones/6664125-prontuario-telefonico-de-la-region-policial-ayacucho",
+      "https://cdn.www.gob.pe/uploads/document/file/7917060/6664125-prontuario-telefonico-de-las-comisarias-de-la-regpol-ayacucho.pdf"
+    ],
+    "notes": "Teléfono central 980-122-437. Según el Prontuario Telefónico de la Región Policial Ayacucho (PNP, gob.pe, publicado el 11/04/2025), consultado el 02/12/2026. Sin coordenadas publicadas: falta ubicar el punto."
   }
 ]

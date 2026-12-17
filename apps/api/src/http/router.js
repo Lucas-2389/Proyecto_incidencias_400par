@@ -20,6 +20,7 @@ const { createDirectoryRouter } = require('../directory/router');
 const { createAlertsRouter } = require('../alerts/router');
 const { createNotificationsRouter } = require('../notifications/router');
 const { createAuditRouter } = require('../audit/router');
+const { createReferralAdminRouter, createReferralOperationsRouter } = require('../dispatch/referrals');
 const { auditMutation } = require('../audit/middleware');
 
 function createV1Router({ pool, authConfig, mailbox, evidenceStore, notificationSender } = {}) {
@@ -31,6 +32,7 @@ function createV1Router({ pool, authConfig, mailbox, evidenceStore, notification
   if (pool) router.use('/admin/sites', createSitesRouter(pool, authConfig));
   if (pool) router.use('/admin/site-references', createReferencesRouter(pool, authConfig));
   if (pool) router.use('/admin/coverage', createCoverageRouter(pool, authConfig));
+  if (pool) router.use('/admin/referral-centers', createReferralAdminRouter(pool, authConfig));
   if (pool) router.use('/admin/users', createInstitutionalUsersRouter(pool, authConfig));
   if (pool) router.use('/resources/personnel', createPersonnelRouter(pool, authConfig));
   if (pool) router.use('/resources/units', createUnitsRouter(pool, authConfig));
@@ -39,6 +41,7 @@ function createV1Router({ pool, authConfig, mailbox, evidenceStore, notification
   if (pool) router.use('/incidents', createEvidenceRouter(pool, authConfig, evidenceStore));
   if (pool) router.use('/ops/incidents', createPhoneReportRouter(pool, authConfig, notificationSender));
   if (pool) router.use('/ops/incidents', createSuggestionsRouter(pool, authConfig));
+  if (pool) router.use('/ops/incidents', createReferralOperationsRouter(pool, authConfig, notificationSender));
   if (pool) router.use('/ops/incidents', createAssignmentsRouter(pool, authConfig, notificationSender));
   if (pool) router.use('/ops/incidents', createOperationsRouter(pool, authConfig, notificationSender));
   if (pool) router.use(createGeospatialRouter(pool, authConfig));

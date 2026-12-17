@@ -58,6 +58,9 @@ function createInstitutionalUsersRouter(pool, authConfig) {
   });
   router.post('/', async (req, res) => {
     const input = validateNewUser(req.body);
+    if (req.auth.roles.has('SuperAdministrador') && input.role !== 'AdministradorInstitucional') {
+      throw new HttpError(403, 'FORBIDDEN', 'El superadministrador crea administradores institucionales. Los operadores los crea su administrador.');
+    }
     if (input.role === 'AdministradorInstitucional' && !req.auth.roles.has('SuperAdministrador')) {
       throw new HttpError(403, 'FORBIDDEN', 'Acceso no permitido');
     }
@@ -107,6 +110,9 @@ function createInstitutionalUsersRouter(pool, authConfig) {
       );
       if (!memberships.length) throw new HttpError(404, 'NOT_FOUND', 'Usuario no encontrado');
       const superAdmin = req.auth.roles.has('SuperAdministrador');
+      if (superAdmin && memberships.some(member => member.role !== 'AdministradorInstitucional')) {
+        throw new HttpError(403, 'FORBIDDEN', 'Las cuentas operativas son gestionadas por su administrador institucional');
+      }
       const [roles] = await connection.execute('SELECT r.code FROM user_roles ur JOIN roles r ON r.id = ur.role_id WHERE ur.user_id = ? FOR UPDATE', [before.id]);
       if (!superAdmin && (roles.some((role) => !['Operador', 'Ciudadano'].includes(role.code))
         || memberships.some((member) => member.role !== 'Operador' || !hasAdministrativeScope(req.auth, member.institutionId, member.siteId)))) {

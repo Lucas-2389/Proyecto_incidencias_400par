@@ -1,6 +1,6 @@
 import { expect, it } from 'vitest';
 import { Icon } from 'leaflet';
-import '../leaflet-icons';
+import '../lib/leaflet-icons';
 
 it('los marcadores usan assets explícitos de Vite, sin rutas relativas inferidas', () => {
   const icon = new Icon.Default();

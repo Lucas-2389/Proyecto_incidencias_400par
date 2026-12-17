@@ -112,8 +112,7 @@ integration('instituciones: CRUD autorizado y rechazo de Ciudadano', async () =>
       [operatorRecord.id, institution.id, secondSite.id, operatorRole.id]);
     assert.equal((await userCall(`/${operatorRecord.id}`, 'PATCH', institutionalAdminToken, { name: 'Cambio ajeno a la segunda sede' })).status, 403);
     const allScopes = await userCall(`/${operatorRecord.id}`, 'PATCH', admin, { name: 'Cambio global autorizado' });
-    assert.equal(allScopes.status, 200);
-    assert.equal((await allScopes.json()).memberships.length, 2);
+    assert.equal(allScopes.status, 403);
     const suffix = randomUUID().slice(0, 8);
     const [newDepartment] = await pool.execute('INSERT INTO departments (code, name) VALUES (?, ?)', [`TEST-${suffix}`, 'Departamento de prueba']);
     const [newProvince] = await pool.execute('INSERT INTO provinces (department_id, code, name) VALUES (?, ?, ?)', [newDepartment.insertId, `P-${suffix}`, 'Provincia de prueba']);

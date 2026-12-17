@@ -1,0 +1,20 @@
+{
+  "tecnologias": [
+    {"capa": "App móvil", "tec": "Flutter 3.38.3 (CI) / Dart ^3.10.1", "porque": "Integra interfaz, ubicación y fotografías en Android"},
+    {"capa": "Mapas", "tec": "flutter_map ^8.3.2 / Leaflet ^1.9.4 / OpenStreetMap", "porque": "Representa reportes y sedes sobre cartografía abierta"},
+    {"capa": "Panel web", "tec": "React ^19.3.0 / Vite ^8.3.3", "porque": "Reutiliza componentes y compila el panel institucional"},
+    {"capa": "Backend", "tec": "Node.js 22 / Express ^5.2.1", "porque": "Centraliza reglas y simplifica el despliegue modular"},
+    {"capa": "Datos", "tec": "MySQL 8.0 (Azure), SRID 4326 / mysql2 ^3.24.5", "porque": "Combina relaciones, transacciones y consultas espaciales"},
+    {"capa": "Autenticación", "tec": "JWT: jsonwebtoken ^9.0.3 / refresh tokens / bcrypt ^6.0.0", "porque": "Valida sesiones y protege contraseñas mediante hash"},
+    {"capa": "Contrato y especificación", "tec": "OpenAPI 3.0.3 / Swagger UI / OpenSpec 1.14 (SDD)", "porque": "Conecta rutas, requisitos y escenarios verificables"},
+    {"capa": "Pruebas", "tec": "node:test / Jest / Vitest / flutter test / Playwright / k6", "porque": "Verifica lógica, integración, interfaz, recorridos y carga"}
+  ],
+  "nube": [
+    {"componente": "Cloudflare", "plan": "No especificado; Full (strict)", "rol": "DNS, proxy HTTPS y CDN de archivos estáticos"},
+    {"componente": "Azure App Service", "plan": "B1 Linux habitual; S1 para prueba; Chile Central", "rol": "Ejecuta Node 22 y sirve API y panel"},
+    {"componente": "Azure Database for MySQL Flexible Server", "plan": "B1ms, MySQL 8.0, TLS; Chile Central", "rol": "Persiste datos relacionales y espaciales"},
+    {"componente": "Almacenamiento App Service", "plan": "/home persistente compartido; /home/evidence", "rol": "Conserva fotos de evidencia entre instancias"},
+    {"componente": "Azure Monitor y autoescalado", "plan": "S1 en prueba; 1–3 instancias; CPU >40 % / <25 %", "rol": "Observa CPU y ajusta capacidad durante la prueba"},
+    {"componente": "GitHub y GitHub Actions con Entra ID", "plan": "Planes no especificados; identidad federada OIDC", "rol": "Versiona código, ejecuta controles y despliega en Azure"}
+  ]
+}

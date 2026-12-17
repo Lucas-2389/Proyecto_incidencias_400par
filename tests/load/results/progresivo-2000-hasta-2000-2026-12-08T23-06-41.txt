@@ -1,0 +1,18 @@
+Prueba: progresivo-2000 · perfil: hasta-2000
+Solicitudes: 360106 (365.9/s)
+Errores HTTP: 0.00 %
+Checks correctos: 100.00 %
+Latencia: media 2.2 ms · p(90) 3.5 ms · p(95) 4.7 ms · máx 663.0 ms
+Usuarios virtuales máximos: 2000
+Respuestas desde la caché pública: 100.0 %
+Abrir la app (3 consultas): p(95) 10.0 ms
+
+Latencia p(95) por endpoint:
+  public_incidents: 7.8 ms
+
+Umbrales:
+  OK    checks rate>0.99
+  OK    http_req_duration p(95)<800
+  OK    http_req_duration p(99)<1500
+  OK    http_req_duration{endpoint:public_incidents} p(95)<1000
+  OK    http_req_failed rate<0.01

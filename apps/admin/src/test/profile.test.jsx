@@ -109,7 +109,7 @@ it('conserva la edición rechazada y valida contraseña actual, longitud y confi
   expect(screen.getByLabelText('Teléfono (opcional)')).toHaveValue('texto');
   fireEvent.change(screen.getByLabelText('Nueva contraseña'), { target: { value: 'short' } });
   fireEvent.click(screen.getByRole('button', { name: 'Cambiar contraseña' }));
-  expect(screen.getByText('Usa entre 12 y 128 caracteres.')).toBeInTheDocument();
+  expect(screen.getByText('Usa entre 8 y 128 caracteres.')).toBeInTheDocument();
   expect(screen.getByText('Las contraseñas no coinciden.')).toBeInTheDocument();
   passwordFailure = 'La contraseña actual es incorrecta';
   fireEvent.change(screen.getByLabelText('Contraseña actual'), { target: { value: 'incorrect' } });

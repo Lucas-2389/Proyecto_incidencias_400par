@@ -29,6 +29,7 @@ test('crea un solo pool y lo reutiliza para comprobaciones consecutivas', async 
     assert.equal(options.waitForConnections, true);
     assert.equal(options.connectionLimit, 10);
     assert.equal(options.queueLimit, 50);
+    assert.equal(options.timezone, 'Z');
     assert.equal(options.ssl, undefined);
     return fakePool;
   };
@@ -40,6 +41,28 @@ test('crea un solo pool y lo reutiliza para comprobaciones consecutivas', async 
   assert.equal(first, second);
   assert.equal(creations, 1);
   assert.equal(queries, 2);
+  await closePool();
+});
+
+test('normaliza a UTC cada conexión MySQL nueva', async () => {
+  let onConnection;
+  const statements = [];
+  const fakePool = {
+    on(event, handler) {
+      assert.equal(event, 'connection');
+      onConnection = handler;
+    },
+    end: async () => {},
+  };
+  getPool(databaseConfig, () => fakePool);
+  onConnection({
+    query(statement, callback) {
+      statements.push(statement);
+      callback(null);
+    },
+    destroy() { assert.fail('La conexión no debía cerrarse'); },
+  });
+  assert.deepEqual(statements, ["SET time_zone = '+00:00'"]);
   await closePool();
 });
 

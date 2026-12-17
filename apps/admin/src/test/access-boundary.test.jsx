@@ -17,6 +17,7 @@ it.each(['/incidentes', '/perfil', '/perfil#seguridad'])('la URL privada %s redi
   render(<App Router={Router} />);
   expect(screen.getByRole('heading', { name: 'Centro de operaciones' })).toBeInTheDocument();
   expect(screen.getByLabelText('Contraseña')).toHaveValue('');
+  expect(screen.getByText('Piloto académico. No reemplaza las líneas 105, 106 ni 116.')).toBeInTheDocument();
   expect(screen.queryByRole('navigation', { name: 'Navegación principal' })).not.toBeInTheDocument();
 });
 

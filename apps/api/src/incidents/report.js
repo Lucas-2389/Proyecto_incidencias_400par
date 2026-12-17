@@ -1,9 +1,11 @@
 const { createHash, randomBytes, randomUUID } = require('node:crypto');
 const { HttpError } = require('../http/errors');
+const { COVERAGE_POINT_INTERSECTION } = require('../dispatch/coverage-point');
 const { requireObject, requireText, requireInteger } = require('../http/validation');
 const { parseCoordinate, resolvePoint, lockTerritory } = require('../territory/router');
 const { sendBestEffort } = require('../notifications/sender');
 const { optionalPhone } = require('../http/phone');
+const { createReferralRequests } = require('../dispatch/referrals');
 
 function optionalDate(value, name, { defaultNow = false } = {}) {
   if (value === undefined || value === null) return defaultNow ? new Date().toISOString() : null;
@@ -107,8 +109,10 @@ async function newReportRecipients(connection, incidentId) {
        JOIN incident_locations l ON l.incident_id = i.id
        JOIN routing_rules rr ON rr.institution_type = inst.type AND rr.category_id = i.category_id
          AND rr.active = TRUE AND (rr.subcategory_id IS NULL OR rr.subcategory_id = i.subcategory_id)
-       WHERE m.active = TRUE AND (m.site_id IS NULL OR m.site_id = s.id)
-         AND ST_Intersects(z.area, l.location_point)
+       WHERE m.active = TRUE
+         AND ((r.code = 'AdministradorInstitucional' AND (m.site_id IS NULL OR m.site_id = s.id))
+           OR (r.code = 'Operador' AND m.site_id = s.id))
+         AND ${COVERAGE_POINT_INTERSECTION}
      ) recipient JOIN users u ON u.id = recipient.userId AND u.status = 'active'`,
     [incidentId],
   );
@@ -167,6 +171,8 @@ async function createReport(pool, body, { source, reporterUserId = null, creator
       'INSERT INTO client_requests (scope_type, scope_id, idempotency_key, request_hash, incident_id) VALUES (?, ?, ?, ?, ?)',
       [scopeType, scopeId, key, hash, id],
     );
+    const referralNotifications = await createReferralRequests(connection, id, { actorUserId: creatorUserId || reporterUserId });
+    notifications.push(...referralNotifications.filter((item) => item.userId));
     const recipients = await newReportRecipients(connection, id);
     for (const userId of recipients) {
       if (userId === reporterUserId || userId === creatorUserId) continue;

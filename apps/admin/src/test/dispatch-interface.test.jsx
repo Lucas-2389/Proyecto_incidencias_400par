@@ -1,14 +1,16 @@
+import { toast } from 'sonner';
 import { act, cleanup, fireEvent, render, renderHook, screen, waitFor, within } from '@testing-library/react';
 import { afterEach, beforeEach, expect, it, vi } from 'vitest';
-import { Link, MemoryRouter, Route, Routes } from 'react-router-dom';
-import { IncidentDetail } from '../pages/Incidents';
+import { Link, MemoryRouter, Route, Routes, useLocation } from 'react-router-dom';
+import { IncidentDetail, IncidentList } from '../pages/Incidents';
 import MapView from '../pages/MapView';
-import IncidentLocation from '../IncidentLocation';
-import { mapPeriod } from '../mapPeriod';
-import { useIncidentOperations } from '../useIncidentOperations';
+import IncidentLocation from '../components/incidents/IncidentLocation';
+import { mapPeriod } from '../lib/mapPeriod';
+import { useIncidentOperations } from '../hooks/useIncidentOperations';
 
 const { api, map } = vi.hoisted(() => ({ api: { request: vi.fn() }, map: { fitBounds: vi.fn(), setView: vi.fn() } }));
-vi.mock('../session', () => ({ useSession: () => ({ api }) }));
+vi.mock('sonner', () => ({ toast: { success: vi.fn() } }));
+vi.mock('../lib/session', () => ({ useSession: () => ({ api }) }));
 vi.mock('react-leaflet', () => ({
   MapContainer: ({ children, center }) => <div role="img" aria-label="Mapa" data-center={center.join(',')}>{children}</div>,
   Marker: ({ children }) => <div>{children}</div>, Popup: ({ children }) => <div>{children}</div>,
@@ -33,6 +35,7 @@ const metropolitanDistricts = ['Ayacucho', 'Carmen Alto', 'San Juan Bautista', '
   .map((name, index) => ({ id: index + 7, name }));
 
 beforeEach(() => {
+  toast.success.mockClear();
   map.fitBounds.mockClear(); map.setView.mockClear();
   incident = { id: 'incident-1', reference: 'DEMO-001', categoryId: 1, subcategoryId: 2, status: 'reported', priority: 'high',
     source: 'PHONE', description: 'La persona principal se encuentra cerca del mercado.',
@@ -52,6 +55,9 @@ beforeEach(() => {
       } else if (path.endsWith('/verification')) {
         incident.priority = body.priority ?? incident.priority;
         incident.verificationStatus = body.verificationStatus;
+      } else if (path.endsWith('/triage')) {
+        const { reason: _reason, ...triage } = body;
+        Object.assign(incident, triage);
       } else if (path.endsWith('/status')) {
         if (body.assignmentId) assignments.find((item) => item.id === body.assignmentId).status = body.status;
         else incident.status = body.status;
@@ -63,6 +69,7 @@ beforeEach(() => {
     if (path.endsWith('/assignments')) return structuredClone(assignments);
     if (path.endsWith('/history')) return structuredClone(history);
     if (path.endsWith('/suggestions')) return { suggestions: sites.map((site) => ({ siteId: site.id, siteName: site.name, institutionName: site.name })) };
+    if (path.endsWith('/referrals')) return [];
     if (path.includes('/operators?')) return [{ id: 'operator-a', name: 'Ana Operadora' }];
     if (path === '/admin/sites') return sites;
     if (path.startsWith('/resources/units')) return [
@@ -116,22 +123,22 @@ it('conserva el mapa y los controles mientras se actualiza un filtro de categor�
 it('muestra sedes solo al activar su entidad y permite ocultarlas', async () => {
   render(<MemoryRouter><MapView /></MemoryRouter>);
   await screen.findByRole('img', { name: 'Mapa' });
-  expect(screen.getByText(/No hay sedes sin indicador de simulación/)).toBeInTheDocument();
+  expect(screen.getByText(/No hay sedes disponibles con los filtros actuales/)).toBeInTheDocument();
   for (const entity of ['Municipalidades', 'PNP', 'SAMU', 'Bomberos']) {
     expect(screen.getByRole('button', { name: `${entity} · 0`, exact: true })).toBeEnabled();
   }
   fireEvent.click(screen.getByRole('button', { name: 'PNP · 0', exact: true }));
   expect(screen.getByText(/Alguna entidad seleccionada no tiene ubicaciones/)).toBeInTheDocument();
   fireEvent.click(screen.getByText('Información de las referencias'));
-  fireEvent.click(screen.getByLabelText('Incluir sedes de simulación'));
+  fireEvent.click(screen.getByLabelText('Incluir ubicaciones referenciales'));
   const municipality = screen.getByRole('button', { name: /Municipalidades · 1/ });
   expect(municipality).toHaveAttribute('aria-pressed', 'false');
-  expect(screen.queryByText('Sede de simulación: ubicación de prueba')).not.toBeInTheDocument();
+  expect(screen.queryByText('Ubicación referencial')).not.toBeInTheDocument();
   fireEvent.click(municipality);
-  expect(screen.getByText('Sede de simulación: ubicación de prueba')).toBeInTheDocument();
+  expect(screen.getByText('Ubicación referencial')).toBeInTheDocument();
   fireEvent.click(screen.getByRole('button', { name: 'Ocultar sedes' }));
   expect(municipality).toHaveAttribute('aria-pressed', 'false');
-  expect(screen.queryByText('Sede de simulación: ubicación de prueba')).not.toBeInTheDocument();
+  expect(screen.queryByText('Ubicación referencial')).not.toBeInTheDocument();
 });
 
 it('ofrece solo tipos con reportes y mantiene los otros tipos activos al filtrar', async () => {
@@ -150,12 +157,12 @@ it('ofrece solo tipos con reportes y mantiene los otros tipos activos al filtrar
   });
   render(<MemoryRouter><MapView /></MemoryRouter>);
   const legend = await screen.findByLabelText('Tipos de reportes visibles');
-  await within(legend).findByRole('button', { name: /Inundación/ });
-  expect(within(legend).queryByRole('button', { name: /Sin reportes/ })).not.toBeInTheDocument();
+  await screen.findByRole('option', { name: 'Inundación' });
+  expect(screen.queryByRole('option', { name: 'Sin reportes' })).not.toBeInTheDocument();
   const mapElement = screen.getByRole('img', { name: 'Mapa' });
-  fireEvent.click(within(legend).getByRole('button', { name: /Inundación/ }));
+  fireEvent.change(screen.getByLabelText('Tipo de incidente'), {target:{value:'2'}});
   await waitFor(() => expect(screen.getByLabelText('Tipo de incidente')).toHaveValue('2'));
-  expect(within(legend).getByRole('button', { name: /Accidente/ })).toBeInTheDocument();
+  expect(screen.getByRole('option', { name: 'Accidente' })).toBeInTheDocument();
   expect(screen.getByRole('img', { name: 'Mapa' })).toBe(mapElement);
 });
 
@@ -173,6 +180,10 @@ it('selecciona recursos libres y conserva la elección del operador de la nueva 
   await waitFor(() => expect(api.request.mock.calls.some(([path, options]) => path.endsWith('/assignments') && options?.method === 'POST')).toBe(true));
   const [, options] = api.request.mock.calls.find(([path, options]) => path.endsWith('/assignments') && options?.method === 'POST');
   expect(JSON.parse(options.body)).toMatchObject({ unitIds: ['unit-free'], personnelIds: ['person-free'], operatorUserId: 'operator-a' });
+  const description = 'Base Bomberos · Operador: Ana Operadora · Unidades: Unidad libre · Personal: Personal libre';
+  await waitFor(() => expect(toast.success).toHaveBeenCalledWith('Asignación confirmada', { description }));
+  expect(await screen.findByText(`Asignación confirmada · ${description}`)).toBeInTheDocument();
+  await waitFor(() => expect(screen.getByRole('checkbox', { name: /Unidad libre/ })).not.toBeChecked());
 });
 
 function renderDetail() {
@@ -183,18 +194,18 @@ async function openControl() {
   fireEvent.click(await screen.findByRole('button', { name: 'Abrir control' }));
 }
 
-it('distribuye ubicación junto a información y control compacto después de fotografías', async () => {
+it('distribuye ubicación junto a información y control antes de las fotografías', async () => {
   renderDetail();
   const report = (await screen.findByRole('heading', { name: 'Reporte' })).closest('section');
   const location = screen.getByRole('heading', { name: 'Ubicación del reporte' }).closest('section');
   expect(report.parentElement).toBe(location.parentElement);
-  expect(within(report).getByRole('region', { name: 'Triage rápido' })).toBeInTheDocument();
+  expect(within(report).getByRole('region', { name: 'Triaje rápido' })).toBeInTheDocument();
   expect(within(report).queryByRole('heading', { name: 'Ubicación del reporte' })).not.toBeInTheDocument();
-  const photos = screen.getByRole('heading', { name: 'Fotografías' }).closest('section');
+  const photos = screen.getByText('Este reporte todavía no tiene fotografías.');
   const control = screen.getByRole('region', { name: 'Control · Verificar y priorizar' });
-  expect(photos.nextElementSibling).toBe(control);
+  expect(control.compareDocumentPosition(photos) & Node.DOCUMENT_POSITION_FOLLOWING).toBeTruthy();
   expect(within(control).getByRole('button', { name: 'Abrir control' })).toHaveAttribute('aria-expanded', 'false');
-  expect(within(control).queryByRole('button', { name: 'Guardar verificación' })).not.toBeInTheDocument();
+  expect(within(control).queryByRole('button', { name: 'Guardar resultado de verificación' })).not.toBeInTheDocument();
 });
 
 it('muestra la prioridad actual y guarda su cambio junto con el motivo', async () => {
@@ -205,7 +216,7 @@ it('muestra la prioridad actual y guarda su cambio junto con el motivo', async (
   expect(screen.getByLabelText('Prioridad')).toHaveValue('high');
   fireEvent.change(screen.getByLabelText('Prioridad'), { target: { value: 'critical' } });
   fireEvent.change(screen.getByLabelText('Motivo'), { target: { value: 'Empeoramiento confirmado' } });
-  fireEvent.click(screen.getByRole('button', { name: 'Guardar verificación' }));
+  fireEvent.click(screen.getByRole('button', { name: 'Guardar resultado de verificación' }));
   expect(await screen.findByText('Prioridad crítica')).toBeInTheDocument();
   expect(screen.getByRole('button', { name: 'Abrir control' })).toHaveAttribute('aria-expanded', 'false');
   const request = api.request.mock.calls.find(([path, options]) => path.endsWith('/verification') && options?.method === 'PATCH');
@@ -214,7 +225,7 @@ it('muestra la prioridad actual y guarda su cambio junto con el motivo', async (
 
 it('muestra triage con negativos, cero, desconocidos, subtipo y ubicación', async () => {
   renderDetail();
-  const triage = await screen.findByRole('region', { name: 'Triage rápido' });
+  const triage = await screen.findByRole('region', { name: 'Triaje rápido' });
   expect(within(triage).getByText('No')).toBeInTheDocument();
   expect(within(triage).getByText('Sí')).toBeInTheDocument();
   expect(within(triage).getByText('No informado')).toBeInTheDocument();
@@ -230,11 +241,30 @@ it('conserva reportes históricos y subtipos ausentes del catálogo', async () =
   incident.hasBleeding = false;
   renderDetail();
   expect(await screen.findByText('Subtipo no disponible')).toBeInTheDocument();
-  expect(within(screen.getByRole('region', { name: 'Triage rápido' })).getAllByText('No')).toHaveLength(3);
+  expect(within(screen.getByRole('region', { name: 'Triaje rápido' })).getAllByText('No')).toHaveLength(3);
   cleanup();
   for (const key of ['subcategoryId', 'affectedPeople', 'isConscious', 'isBreathing', 'hasBleeding']) delete incident[key];
   renderDetail();
-  expect(await screen.findByText('Triage no informado.')).toBeInTheDocument();
+  expect(await screen.findByText('Triaje no informado.')).toBeInTheDocument();
+});
+
+it('el operador completa el triaje que el ciudadano dejó sin responder', async () => {
+  for (const key of ['subcategoryId', 'affectedPeople', 'isConscious', 'isBreathing', 'hasBleeding']) delete incident[key];
+  renderDetail();
+  const triage = await screen.findByRole('region', { name: 'Triaje rápido' });
+  fireEvent.click(await within(triage).findByRole('button', { name: 'Completar triaje' }));
+  const form = within(triage).getByRole('form', { name: 'Completar triaje' });
+  expect(within(form).getByRole('button', { name: 'Guardar triaje' })).toBeDisabled();
+  fireEvent.change(within(form).getByLabelText('Está consciente'), { target: { value: 'yes' } });
+  fireEvent.change(within(form).getByLabelText('Tiene sangrado'), { target: { value: 'no' } });
+  fireEvent.change(within(form).getByLabelText('Personas afectadas'), { target: { value: '2' } });
+  fireEvent.change(within(form).getByLabelText('Cómo se confirmó'), { target: { value: 'Confirmado por llamada' } });
+  fireEvent.click(within(form).getByRole('button', { name: 'Guardar triaje' }));
+  await waitFor(() => expect(toast.success).toHaveBeenCalledWith('Triaje guardado'));
+  const request = api.request.mock.calls.find(([path, options]) => path.endsWith('/triage') && options?.method === 'PATCH');
+  expect(JSON.parse(request[1].body)).toEqual({ isConscious: true, isBreathing: null, hasBleeding: false, affectedPeople: 2, reason: 'Confirmado por llamada' });
+  expect(await within(triage).findByText('2')).toBeInTheDocument();
+  expect(within(triage).getByRole('button', { name: 'Editar triaje' })).toBeInTheDocument();
 });
 
 it('admite coordenadas cero, cambio de punto y fallo cartográfico', () => {
@@ -281,7 +311,8 @@ it('ordena cerradas, contextualiza historial y muestra global de una vista parci
   renderDetail();
   await screen.findByText('Operador no disponible');
   expect(screen.getAllByRole('article').map((item) => item.getAttribute('aria-label'))).toEqual(['Asignación de Base SAMU', 'Asignación de Base Bomberos']);
-  expect(screen.getByText('Asignado')).toBeInTheDocument();
+  expect(screen.getByRole('img', { name: 'Etapa 3 de 7: Asignado' })).toBeInTheDocument();
+  expect(screen.getAllByText('Asignado')).toHaveLength(2);
   expect(within(screen.getByRole('list')).getByText('SAMU · Base SAMU')).toBeInTheDocument();
   expect(screen.getByText('Atención institucional')).toBeInTheDocument();
   expect(screen.queryByText('hidden')).not.toBeInTheDocument();
@@ -292,19 +323,20 @@ it('repliega control al confirmar y conserva resultado y despacho al reabrir', a
   await openControl();
   const reason = await screen.findByLabelText('Motivo');
   fireEvent.change(reason, { target: { value: 'Confirmación telefónica' } });
-  fireEvent.click(screen.getByRole('button', { name: 'Guardar verificación' }));
+  fireEvent.click(screen.getByRole('button', { name: 'Guardar resultado de verificación' }));
   expect(await screen.findByRole('button', { name: 'Abrir control' })).toHaveAttribute('aria-expanded', 'false');
   expect(screen.getByText('Cambio guardado.')).toBeInTheDocument();
   expect(screen.getByRole('button', { name: 'Confirmar asignación' })).toBeInTheDocument();
   fireEvent.click(screen.getByRole('button', { name: 'Abrir control' }));
   expect(screen.getByLabelText('Motivo')).toHaveValue('Confirmación telefónica');
   writeError = new Error('Motivo rechazado');
-  fireEvent.click(screen.getByRole('button', { name: 'Guardar verificación' }));
+  fireEvent.click(screen.getByRole('button', { name: 'Guardar resultado de verificación' }));
   await screen.findByText('Motivo rechazado');
   expect(screen.getByRole('button', { name: 'Replegar control' })).toHaveAttribute('aria-expanded', 'true');
   writeError = null;
-  fireEvent.click(screen.getByRole('button', { name: 'Iniciar verificación' }));
-  await screen.findByRole('button', { name: 'Abrir control' });
+  fireEvent.click(screen.getByRole('button', { name: 'Iniciar revisión' }));
+  await waitFor(() => expect(screen.queryByRole('button', { name: 'Iniciar revisión' })).not.toBeInTheDocument());
+  expect(screen.getByRole('button', { name: 'Replegar control' })).toBeInTheDocument();
   fireEvent.click(screen.getByRole('link', { name: 'Otro incidente' }));
   expect(await screen.findByRole('button', { name: 'Abrir control' })).toHaveAttribute('aria-expanded', 'false');
 });
@@ -317,7 +349,7 @@ it('recupera 409 sin borrar la edición y evita duplicar una escritura pendiente
   let reject;
   const original = api.request.getMockImplementation();
   api.request.mockImplementation((path, options) => options?.method ? new Promise((resolve, failure) => { reject = failure; }) : original(path, options));
-  const button = screen.getByRole('button', { name: 'Guardar verificación' });
+  const button = screen.getByRole('button', { name: 'Guardar resultado de verificación' });
   fireEvent.click(button);
   fireEvent.click(button);
   expect(api.request.mock.calls.filter(([, options]) => options?.method)).toHaveLength(1);
@@ -331,7 +363,7 @@ it('distingue escritura confirmada de recarga fallida y reintenta solo la lectur
   await openControl();
   fireEvent.change(await screen.findByLabelText('Motivo'), { target: { value: 'Verificado' } });
   readError = new Error('Sin conexión');
-  fireEvent.click(screen.getByRole('button', { name: 'Guardar verificación' }));
+  fireEvent.click(screen.getByRole('button', { name: 'Guardar resultado de verificación' }));
   await screen.findByText(/No se pudo actualizar el reporte/);
   expect(screen.getByText('Cambio guardado.')).toBeInTheDocument();
   readError = null;
@@ -343,7 +375,7 @@ it('distingue escritura confirmada de recarga fallida y reintenta solo la lectur
 it('presenta filtros de mapa ordenados y transmite tipo y distrito', async () => {
   render(<MemoryRouter><MapView /></MemoryRouter>);
   await screen.findByRole('option', { name: 'Ayacucho' });
-  expect(screen.getAllByRole('combobox').map((select) => select.closest('label').textContent)).toEqual([expect.stringContaining('Tipo de incidente'), expect.stringContaining('Distrito'), expect.stringContaining('Provincia de referencia')]);
+  expect(screen.getAllByRole('combobox').map((select) => select.closest('.field').textContent)).toEqual([expect.stringContaining('Tipo de incidente'), expect.stringContaining('Distrito'), expect.stringContaining('Provincia de referencia')]);
   expect(screen.queryByLabelText('Sede para centrar')).not.toBeInTheDocument();
   expect(screen.getByLabelText('Desde (opcional)')).toHaveValue('');
   expect(screen.getByLabelText('Hasta (opcional)')).toHaveValue('');
@@ -482,4 +514,73 @@ it('el historial describe creación y duplicado con sus datos pertinentes', asyn
   expect(within(timeline).getByText('Reporte recibido')).toBeInTheDocument();
   expect(within(timeline).queryByText(/Dato actualizado|→/)).not.toBeInTheDocument();
   expect(within(timeline).getByText('Evento no reconocido')).toBeInTheDocument();
+});
+it('un reporte sin verificar muestra y envía un resultado admitido por la API', async () => {
+  incident.verificationStatus = 'unverified';
+  renderDetail();
+  await screen.findByRole('heading', { name: 'Reporte' });
+  await openControl();
+  expect(screen.getByLabelText('Resultado')).toHaveValue('verified');
+  fireEvent.change(screen.getByLabelText('Motivo'), { target: { value: 'Validación E2E de reporte nuevo' } });
+  fireEvent.click(screen.getByRole('button', { name: 'Guardar resultado de verificación' }));
+  await waitFor(() => expect(api.request.mock.calls.some(([path,options]) => path.endsWith('/verification') && options?.method === 'PATCH')).toBe(true));
+  const request = api.request.mock.calls.find(([path,options]) => path.endsWith('/verification') && options?.method === 'PATCH');
+  expect(JSON.parse(request[1].body).verificationStatus).toBe('verified');
+});
+
+it('confirma sin recursos con operador pendiente y no anuncia asignaciones fallidas', async () => {
+  renderDetail();
+  fireEvent.change(await screen.findByLabelText('Sede responsable'), { target: { value: 'site-a' } });
+  writeError = new Error('No se pudo asignar');
+  fireEvent.click(screen.getByRole('button', { name: 'Confirmar asignación' }));
+  await screen.findByText('No se pudo asignar');
+  expect(toast.success).not.toHaveBeenCalled();
+  writeError = null;
+  fireEvent.click(screen.getByRole('button', { name: 'Confirmar asignación' }));
+  const description = 'Base Bomberos · Operador: Operador pendiente';
+  await waitFor(() => expect(toast.success).toHaveBeenCalledWith('Asignación confirmada', { description }));
+  expect(await screen.findByText(`Asignación confirmada · ${description}`)).toBeInTheDocument();
+});
+
+it('inicia la revisión sin motivo y conserva abierto el formulario', async () => {
+  renderDetail(); await openControl();
+  fireEvent.click(screen.getByRole('button', { name: 'Iniciar revisión' }));
+  await waitFor(() => expect(screen.queryByRole('button', { name: 'Iniciar revisión' })).not.toBeInTheDocument());
+  expect(screen.getByLabelText('Motivo')).toHaveValue('');
+  expect(screen.getByRole('button', { name: 'Replegar control' })).toHaveAttribute('aria-expanded', 'true');
+  // La API exige una nota en cada cambio de estado: sin motivo escrito se envía una nota por defecto.
+  const request = api.request.mock.calls.find(([path, options]) => path.endsWith('/status') && options?.method === 'PATCH');
+  expect(JSON.parse(request[1].body)).toEqual({ status: 'verifying', note: 'Inicio de la revisión del reporte' });
+});
+it('envia la nota propia de cada avance y no el motivo de verificacion', async () => {
+  assignments = [{ id: 'a', siteId: 'site-a', institutionId: 'institution-a', status: 'assigned' }, { id: 'b', siteId: 'site-b', institutionId: 'institution-b', status: 'assigned' }];
+  renderDetail(); await openControl();
+  fireEvent.change(screen.getByLabelText('Motivo'), { target: { value: 'Motivo privado' } });
+  const notes = screen.getAllByLabelText('Nota del avance (opcional)');
+  fireEvent.change(notes[0], { target: { value: 'Salida confirmada' } });
+  fireEvent.click(screen.getAllByRole('button', { name: 'Pasar a Unidad en camino' })[0]);
+  await waitFor(() => expect(api.request.mock.calls.some(([,o]) => o?.body && JSON.parse(o.body).note === 'Salida confirmada')).toBe(true));
+  const second = screen.getByRole('article', { name: 'Asignación de Base SAMU' });
+  fireEvent.click(within(second).getByRole('button', { name: 'Pasar a Unidad en camino' }));
+  await waitFor(() => expect(api.request.mock.calls.some(([,o]) => o?.body && JSON.parse(o.body).note === 'Paso a Unidad en camino')).toBe(true));
+});
+it('abre el mapa con los reportes activos', async () => {
+ render(<MemoryRouter><MapView /></MemoryRouter>);
+ expect(screen.getByRole('button', { name: 'Reportes', exact: true })).toHaveAttribute('aria-pressed','true');
+ expect(await screen.findByText('1 reporte visible')).toBeInTheDocument();
+});
+it('conserva filtros y pagina en la URL al abrir y volver', async () => {
+ const original = api.request.getMockImplementation();
+ api.request.mockImplementation((path, options) => path.startsWith('/ops/incidents?') ? Promise.resolve(Array.from({length: 25}, (_,i) => ({ ...incident, id: 'i'+i, reference: 'DEMO-'+i }))) : original(path, options));
+ function Address() { const location = useLocation(); return <output data-testid="address">{location.search}</output>; }
+ render(<MemoryRouter initialEntries={['/incidentes?status=reported&q=DEMO&priority=high&page=2']}><Address/><Routes><Route path="/incidentes" element={<IncidentList/>}/><Route path="/incidentes/:id" element={<IncidentDetail/>}/></Routes></MemoryRouter>);
+ const links = await screen.findAllByRole('link', { name: /DEMO-/ });
+ expect(links).toHaveLength(5);
+ fireEvent.click(links[0]);
+ fireEvent.click(await screen.findByRole('link', { name: /Volver a bandeja/ }));
+ expect(screen.getByTestId('address')).toHaveTextContent('?status=reported&q=DEMO&priority=high&page=2');
+ expect(screen.getByLabelText('Buscar reporte')).toHaveValue('DEMO');
+ fireEvent.change(screen.getByLabelText('Buscar reporte'),{target:{value:'DEMO-2'}});
+ expect(screen.getByTestId('address')).toHaveTextContent('q=DEMO-2');
+ expect(screen.getByTestId('address')).not.toHaveTextContent('page=2');
 });

@@ -43,7 +43,7 @@ integration('mapa, agregados y directorio verifican MySQL, ámbito y auditoría'
     return (await login(pool, { jwtSecret: secret }, { email, password })).accessToken;
   };
   const [[district]] = await pool.execute("SELECT id FROM districts WHERE code = 'DEMO-AYA-CENTRO'");
-  const [siteRows] = await pool.execute("SELECT s.id, s.institution_id AS institutionId FROM sites s JOIN institutions i ON i.id = s.institution_id WHERE i.is_demo = TRUE AND s.name IN ('DEMO Comisaría PNP Ayacucho A', 'DEMO SAMU Ayacucho', 'DEMO Compañía de Bomberos Ayacucho n.º 63', 'DEMO Base Serenazgo Huamanga') AND i.type IN ('pnp', 'bomberos') ORDER BY i.type");
+  const [siteRows] = await pool.execute("SELECT s.id, s.institution_id AS institutionId FROM sites s JOIN institutions i ON i.id = s.institution_id WHERE i.is_demo = TRUE AND s.name IN ('Comisaría PNP Ayacucho A', 'SAMU Ayacucho', 'Compañía de Bomberos Ayacucho n.º 63', 'Base Serenazgo Huamanga') AND i.type IN ('pnp', 'bomberos') ORDER BY i.type");
   const fireSite = siteRows[0];
   const policeSite = siteRows[1];
   const [superToken, operatorToken, otherAdminToken, citizenToken] = await Promise.all([
@@ -61,7 +61,7 @@ integration('mapa, agregados y directorio verifican MySQL, ámbito y auditoría'
     const id = randomUUID();
     ids.push(id);
     await pool.execute(
-      "INSERT INTO incidents (id, reference, category_id, source, description, occurred_at) VALUES (?, ?, ?, 'PHONE', 'Dato privado', UTC_TIMESTAMP(3))",
+      "INSERT INTO incidents (id, reference, category_id, source, description, occurred_at, created_at) VALUES (?, ?, ?, 'PHONE', 'Dato privado', UTC_TIMESTAMP(3), UTC_TIMESTAMP(3))",
       [id, `GEO-${randomUUID().slice(0, 12)}`, categoryId],
     );
     await pool.execute(
@@ -71,7 +71,7 @@ integration('mapa, agregados y directorio verifican MySQL, ámbito y auditoría'
   }
   const outsideId = randomUUID();
   await pool.execute(
-    "INSERT INTO incidents (id, reference, category_id, source, description, occurred_at) VALUES (?, ?, ?, 'PHONE', 'Fuera de ámbito', UTC_TIMESTAMP(3))",
+    "INSERT INTO incidents (id, reference, category_id, source, description, occurred_at, created_at) VALUES (?, ?, ?, 'PHONE', 'Fuera de ámbito', UTC_TIMESTAMP(3), UTC_TIMESTAMP(3))",
     [outsideId, `GEO-${randomUUID().slice(0, 12)}`, categoryId],
   );
   await pool.execute("INSERT INTO incident_locations (incident_id, location_point) VALUES (?, ST_GeomFromText('POINT(-72 -12)', 4326, 'axis-order=long-lat'))", [outsideId]);

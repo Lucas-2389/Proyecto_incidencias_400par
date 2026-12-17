@@ -2,6 +2,7 @@ const express = require('express');
 const { HttpError } = require('../http/errors');
 const { requireObject, requireText } = require('../http/validation');
 const { requireAuthentication, requireRoles } = require('../auth/authorization');
+const { createTtlCache, sendCached, invalidateOnWrite } = require('../http/public-cache');
 
 const families = new Set(['emergency', 'security']);
 const priorities = new Set(['low', 'normal', 'high', 'critical']);
@@ -54,8 +55,11 @@ function parseId(value) {
 function createCatalogRouter(pool, authConfig) {
   const router = express.Router();
   const admin = [requireAuthentication(pool, authConfig), requireRoles('SuperAdministrador')];
+  const cache = createTtlCache({ ttlMs: 300_000 });
+  router.use(invalidateOnWrite(cache));
   router.get('/categories', async (req, res) => {
     const institutionType = specialtyFilter(req.query.institutionType);
+    await sendCached(res, cache, `categories:${institutionType ?? ''}`, async () => {
     const filter = institutionType === null ? '' : `AND EXISTS (
       SELECT 1 FROM routing_rules rr
       WHERE rr.category_id = incident_categories.id AND rr.active = TRUE AND rr.institution_type = ?
@@ -66,7 +70,8 @@ function createCatalogRouter(pool, authConfig) {
       `SELECT ${categoryColumns} FROM incident_categories WHERE active = TRUE ${filter} ORDER BY family, name`,
       institutionType === null ? [] : [institutionType],
     );
-    res.json(rows.map(normalize));
+    return rows.map(normalize);
+    }, { maxAgeSeconds: 300 });
   });
   router.get('/categories/:id/subcategories', async (req, res) => {
     const institutionType = specialtyFilter(req.query.institutionType);
@@ -76,10 +81,12 @@ function createCatalogRouter(pool, authConfig) {
         AND (rr.subcategory_id IS NULL OR rr.subcategory_id = incident_subcategories.id))`;
     const parameters = [parseId(req.params.id)];
     if (institutionType !== null) parameters.push(institutionType);
+    await sendCached(res, cache, `subcategories:${parameters.join(':')}`, async () => {
     const [rows] = await pool.execute(
       `SELECT ${subColumns} FROM incident_subcategories WHERE category_id = ? AND active = TRUE ${filter} ORDER BY name`, parameters,
     );
-    res.json(rows.map(normalize));
+    return rows.map(normalize);
+    }, { maxAgeSeconds: 300 });
   });
   router.post('/categories', ...admin, async (req, res) => {
     const input = categoryInput(req.body);

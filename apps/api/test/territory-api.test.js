@@ -3,6 +3,14 @@ const test = require('node:test');
 const mysql = require('mysql2/promise');
 const { createApp } = require('../src/app');
 const { loadTestDatabaseConfig } = require('../scripts/integration-config');
+const { canonicalDistrictId } = require('../src/territory/router');
+
+test('los ids de distrito existentes prevalecen sobre alias heredados con el mismo número', async () => {
+  const pool = { execute: async (sql) => sql.includes('FROM districts')
+    ? [[{ id: 5 }], []]
+    : [[{ districtId: 1 }], []] };
+  assert.equal(await canonicalDistrictId(pool, '5'), 5);
+});
 
 const integration = process.env.RUN_MYSQL_INTEGRATION === '1' ? test : test.skip;
 

@@ -1,4 +1,7 @@
 const { randomUUID, createHash } = require('node:crypto');
+
+const demoUserNames = { superadmin: 'Supervisión operativa', citizen: 'Ciudadano de prueba' };
+const institutionLabels = { pnp: 'PNP', samu: 'SAMU', bomberos: 'Bomberos', municipalidad: 'Municipalidad' };
 const mysql = require('mysql2/promise');
 const bcrypt = require('bcrypt');
 const { loadConfig } = require('../src/config');
@@ -21,14 +24,14 @@ const demoDistricts = [
 ];
 
 const demoInstitutions = [
-  { key: 'huamanga', type: 'municipalidad', name: 'DEMO Municipalidad/Serenazgo Ayacucho' },
-  { key: 'sjb', type: 'municipalidad', name: 'DEMO Municipalidad de San Juan Bautista' },
-  { key: 'carmen-alto', type: 'municipalidad', name: 'DEMO Municipalidad de Carmen Alto' },
-  { key: 'jesus-nazareno', type: 'municipalidad', name: 'DEMO Municipalidad de Jesús Nazareno' },
-  { key: 'aacd', type: 'municipalidad', name: 'DEMO Municipalidad de Andrés Avelino Cáceres Dorregaray' },
-  { key: 'pnp', type: 'pnp', name: 'DEMO PNP Ayacucho' },
-  { key: 'bomberos', type: 'bomberos', name: 'DEMO Bomberos Ayacucho' },
-  { key: 'samu', type: 'samu', name: 'DEMO SAMU Ayacucho' },
+  { key: 'huamanga', type: 'municipalidad', name: 'Municipalidad Provincial de Huamanga', legacyName: 'DEMO Municipalidad/Serenazgo Ayacucho' },
+  { key: 'sjb', type: 'municipalidad', name: 'Municipalidad Distrital de San Juan Bautista', legacyName: 'DEMO Municipalidad de San Juan Bautista' },
+  { key: 'carmen-alto', type: 'municipalidad', name: 'Municipalidad Distrital de Carmen Alto', legacyName: 'DEMO Municipalidad de Carmen Alto' },
+  { key: 'jesus-nazareno', type: 'municipalidad', name: 'Municipalidad Distrital de Jesús Nazareno', legacyName: 'DEMO Municipalidad de Jesús Nazareno' },
+  { key: 'aacd', type: 'municipalidad', name: 'Municipalidad Distrital de Andrés Avelino Cáceres Dorregaray', legacyName: 'DEMO Municipalidad de Andrés Avelino Cáceres Dorregaray' },
+  { key: 'pnp', type: 'pnp', name: 'Policía Nacional del Perú — Región Policial Ayacucho', legacyName: 'DEMO PNP Ayacucho' },
+  { key: 'bomberos', type: 'bomberos', name: 'Cuerpo General de Bomberos Voluntarios del Perú — Ayacucho', legacyName: 'DEMO Bomberos Ayacucho' },
+  { key: 'samu', type: 'samu', name: 'SAMU Ayacucho — DIRESA', legacyName: 'DEMO SAMU Ayacucho' },
 ];
 
 const demoSites = [
@@ -64,8 +67,8 @@ async function findOrCreate(connection, selectSql, selectParams, insertSql, inse
 }
 
 async function seedDemo(connection, password) {
-  if (typeof password !== 'string' || password.length < 12) {
-    throw new Error('DEMO_PASSWORD debe tener al menos 12 caracteres');
+  if (typeof password !== 'string' || password.length < 8) {
+    throw new Error('DEMO_PASSWORD debe tener al menos 8 caracteres');
   }
   const [[lock]] = await connection.query("SELECT GET_LOCK('incidencias_demo_seed', 30) AS acquired");
   if (lock.acquired !== 1) throw new Error('No se pudo obtener el bloqueo del seed DEMO');
@@ -123,12 +126,15 @@ async function seedDemoData(connection, password) {
     const [roleRows] = await connection.execute('SELECT id, code FROM roles');
     const roleIds = new Map(roleRows.map((row) => [row.code, row.id]));
     const hash = await bcrypt.hash(password, 12);
-    async function demoUser(kind, role, institutionId = null, siteId = null) {
+    async function demoUser(kind, role, institutionId = null, siteId = null, displayName = null) {
       const email = `${kind}@demo.invalid`;
+      const name = displayName ?? demoUserNames[kind] ?? kind;
       const id = await findOrCreate(connection,
         'SELECT id FROM users WHERE email = ?', [email],
         'INSERT INTO users (id, name, email, password_hash, accepted_terms_at) VALUES (?, ?, ?, ?, UTC_TIMESTAMP(3))',
-        [demoId(`user:${kind}`), `DEMO ${kind}`, email, hash]);
+        [demoId(`user:${kind}`), name, email, hash]);
+      // Las cuentas de piloto creadas antes se llamaban «DEMO …»: se renombran sin tocar nombres editados a mano.
+      await connection.execute('UPDATE users SET name = ? WHERE id = ? AND name = ?', [name, id, `DEMO ${kind}`]);
       await connection.execute('INSERT IGNORE INTO user_roles (user_id, role_id) VALUES (?, ?)', [id, roleIds.get(role)]);
       if (institutionId) {
         const [memberships] = await connection.execute('SELECT id FROM institution_memberships WHERE user_id = ? AND institution_id = ? AND site_id = ? AND role_id = ?', [id, institutionId, siteId, roleIds.get(role)]);
@@ -144,8 +150,10 @@ async function seedDemoData(connection, password) {
     const institutions = new Map();
     for (const item of demoInstitutions) {
       const id = await findOrCreate(connection,
-        'SELECT id FROM institutions WHERE (id = ? OR name = ?) AND is_demo = TRUE', [demoId(`institution:${item.key}`), item.name],
+        'SELECT id FROM institutions WHERE (id = ? OR name IN (?, ?)) AND is_demo = TRUE', [demoId(`institution:${item.key}`), item.name, item.legacyName ?? item.name],
         'INSERT INTO institutions (id, name, type, is_demo) VALUES (?, ?, ?, TRUE)', [demoId(`institution:${item.key}`), item.name, item.type]);
+      // Datos de piloto con el nombre oficial de la entidad; is_demo sigue marcando que no son cuentas ni coberturas reales.
+      await connection.execute('UPDATE institutions SET name = ? WHERE id = ? AND is_demo = TRUE', [item.name, id]);
       institutions.set(item.key, { ...item, id });
     }
     const siteIds = new Map();
@@ -153,11 +161,11 @@ async function seedDemoData(connection, password) {
       const institution = institutions.get(item.institution);
       const institutionId = institution.id;
       const district = districts.get(item.district);
-      const name = `DEMO ${item.site}`;
+      const name = item.site;
       const point = `POINT(${district.longitude} ${district.latitude})`;
       const siteId = await findOrCreate(connection,
-        'SELECT id FROM sites WHERE institution_id = ? AND (id = ? OR name IN (?, ?)) AND is_demo = TRUE',
-        [institutionId, demoId(`site:${item.key}`), name, item.legacy ?? name],
+        'SELECT id FROM sites WHERE institution_id = ? AND (id = ? OR name IN (?, ?, ?)) AND is_demo = TRUE',
+        [institutionId, demoId(`site:${item.key}`), name, `DEMO ${item.site}`, item.legacy ?? name],
         "INSERT INTO sites (id, institution_id, district_id, name, location, address, is_demo) VALUES (?, ?, ?, ?, ST_GeomFromText(?, 4326, 'axis-order=long-lat'), ?, TRUE)",
         [demoId(`site:${item.key}`), institutionId, district.id, name, point, 'DEMO ubicación sintética provisional, pendiente de verificación física']);
       await connection.execute(
@@ -176,9 +184,10 @@ async function seedDemoData(connection, password) {
       } else {
         await connection.execute("UPDATE site_coverage_zones SET name=?, area=ST_GeomFromText(?, 4326, 'axis-order=long-lat') WHERE id=?", [coverageName, coverage, zones[0].id]);
       }
-      if (item.legacy) await demoUser(`admin-${institution.type}`, 'AdministradorInstitucional', institutionId, siteId);
+      if (item.legacy) await demoUser(`admin-${institution.type}`, 'AdministradorInstitucional', institutionId, siteId,
+        `Administración ${institutionLabels[institution.type]}`);
       if (!item.operator) continue;
-      await demoUser(item.operator, 'Operador', institutionId, siteId);
+      await demoUser(item.operator, 'Operador', institutionId, siteId, `Operador · ${name}`);
       const unitCode = item.unit ?? `DEMO-${item.key.toUpperCase()}`;
       const unitType = { pnp: 'Patrullero', samu: 'Ambulancia', bomberos: 'Autobomba', municipalidad: 'Camioneta' }[institution.type];
       const [units] = await connection.execute('SELECT id FROM units WHERE institution_id = ? AND code = ?', [institutionId, unitCode]);
@@ -219,7 +228,7 @@ async function main() {
   const target = process.argv.find((arg) => arg.startsWith('--target='))?.split('=')[1];
   if (target !== 'test' && target !== 'app') throw new Error('Indica --target=test o --target=app explícitamente');
   const password = process.env.DEMO_PASSWORD;
-  if (!password || password.length < 12) throw new Error('DEMO_PASSWORD debe tener al menos 12 caracteres');
+  if (!password || password.length < 8) throw new Error('DEMO_PASSWORD debe tener al menos 8 caracteres');
   const database = target === 'test'
     ? loadTestDatabaseConfig()
     : createConnectionOptions(loadConfig().database);

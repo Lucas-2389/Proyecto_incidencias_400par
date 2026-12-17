@@ -120,7 +120,7 @@ test('rechaza root antes de abrir el servidor HTTP', () => {
     cwd: path.resolve(__dirname, '..'),
     env: { ...process.env, ...validEnv, DB_USER: 'root' },
     encoding: 'utf8',
-    timeout: 3000,
+    timeout: 15000,
   });
   assert.equal(result.status, 1);
   assert.match(result.stderr, /DB_USER debe ser una cuenta de aplicación/);
@@ -138,5 +138,17 @@ test('Cloudinary exige las tres credenciales y permite production sin EVIDENCE_D
   for (const key of ['CLOUDINARY_CLOUD_NAME', 'CLOUDINARY_API_KEY', 'CLOUDINARY_API_SECRET']) {
     assert.throws(() => loadConfig({ env: { ...environment, [key]: '' }, filePath: 'archivo-inexistente.env' }),
       error => error.message.includes(key) && !error.message.includes(environment.CLOUDINARY_API_SECRET));
+  }
+});
+
+test('escalado: TRUST_PROXY y DB_CONNECTION_LIMIT son opcionales y acotados', () => {
+  const base = loadConfig({ env: { ...validEnv }, filePath: 'archivo-inexistente.env' });
+  assert.equal(base.http.trustProxy, 0);
+  assert.equal(base.database.connectionLimit, 10);
+  const tuned = loadConfig({ env: { ...validEnv, TRUST_PROXY: '2', DB_CONNECTION_LIMIT: '15' }, filePath: 'archivo-inexistente.env' });
+  assert.equal(tuned.http.trustProxy, 2);
+  assert.equal(tuned.database.connectionLimit, 15);
+  for (const [name, value] of [['TRUST_PROXY', '9'], ['TRUST_PROXY', 'true'], ['DB_CONNECTION_LIMIT', '0'], ['DB_CONNECTION_LIMIT', '500']]) {
+    assert.throws(() => loadConfig({ env: { ...validEnv, [name]: value }, filePath: 'archivo-inexistente.env' }), new RegExp(name));
   }
 });

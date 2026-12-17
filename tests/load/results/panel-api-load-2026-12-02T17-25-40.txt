@@ -1,0 +1,24 @@
+Prueba: panel-api · perfil: load
+Solicitudes: 7611 (63.2/s)
+Errores HTTP: 0.00 %
+Checks correctos: 100.00 %
+Latencia: media 8.4 ms · p(90) 23.0 ms · p(95) 28.5 ms · máx 224.9 ms
+Usuarios virtuales máximos: 25
+
+Latencia p(95) por endpoint:
+  notifications: 12.3 ms
+  ops_map_sites: 11.1 ms
+  ops_incidents: 39.9 ms
+  ops_map: 14.7 ms
+  ops_stats: 12.0 ms
+
+Umbrales:
+  OK    http_req_duration{endpoint:ops_incidents} p(95)<1200
+  OK    checks rate>0.99
+  OK    http_req_duration p(95)<800
+  OK    http_req_duration p(99)<1500
+  OK    http_req_failed rate<0.01
+  OK    http_req_duration{endpoint:ops_map} p(95)<800
+  OK    http_req_duration{endpoint:ops_stats} p(95)<800
+  OK    http_req_duration{endpoint:notifications} p(95)<800
+  OK    http_req_duration{endpoint:ops_map_sites} p(95)<800

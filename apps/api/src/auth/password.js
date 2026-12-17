@@ -1,7 +1,7 @@
 const bcrypt = require('bcrypt');
 const { HttpError } = require('../http/errors');
 
-const minimumLength = 12;
+const minimumLength = 8;
 const maximumLength = 128;
 const cost = 12;
 
