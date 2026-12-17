@@ -35,3 +35,6 @@ apps/api/certs/
 *service-account*.json
 android/local.properties
 tests/load/results/*.json
+
+# Material privado de exposición (contraseñas DEMO)
+docs/07-informe/privado/

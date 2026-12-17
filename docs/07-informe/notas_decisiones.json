@@ -1,0 +1,14 @@
+[
+  {
+    "id": "tecnologias",
+    "notas": "En esta diapositiva explicamos las responsabilidades de cada tecnología. Usamos Flutter para la aplicación Android, donde el ciudadano registra una ubicación y puede adjuntar fotografías. El panel institucional utiliza React con Vite y componentes compartidos. Para los mapas combinamos flutter_map y Leaflet con OpenStreetMap. Ambos clientes hablan con la misma API Node.js y Express; solo esa API consulta MySQL. Elegimos una organización de monolito modular para separar funciones sin administrar servicios independientes. MySQL conserva relaciones, transacciones y geometrías con SRID 4326. JWT y refresh tokens gestionan las sesiones, mientras bcrypt protege las contraseñas mediante hash. OpenAPI describe las rutas y OpenSpec organiza escenarios y cambios. Las versiones mostradas son declaraciones del repositorio; los rangos no representan instalaciones exactas verificadas."
+  },
+  {
+    "id": "nube",
+    "notas": "Aquí seguimos el recorrido de acceso al sistema. Cloudflare resuelve el subdominio público, actúa como proxy y conserva archivos estáticos permitidos en su CDN. Su modo Full strict valida el certificado del origen. Azure App Service ejecuta la API y sirve el panel; MySQL Flexible guarda los datos mediante conexión TLS. Las fotos se almacenan en el directorio persistente compartido de App Service. Usamos Chile Central porque la guía la identifica como la región permitida más cercana a Ayacucho en nuestra suscripción estudiantil. El plan habitual es B1. Para probar escalado habilitamos S1 y reglas de CPU entre una y tres instancias; después volvimos a B1 y detuvimos recursos para cuidar crédito. GitHub Actions publica tras pasar controles y utiliza identidad federada OIDC con Microsoft Entra ID."
+  },
+  {
+    "id": "resumen",
+    "notas": "Al presentar la imagen resumen recorremos tres capas: presentación, aplicación y datos. A un lado están la app Android del ciudadano y el panel web del personal institucional. Los dos envían solicitudes HTTP al mismo backend. En el despliegue Azure, Express sirve también los archivos compilados del panel. Dentro de la API agrupamos dominios como incidentes, despacho, instituciones y directorio. La API valida entradas, aplica permisos y coordina transacciones antes de consultar MySQL; los clientes no se conectan directamente a la base. Las fotos quedan fuera de MySQL, aunque sus metadatos permanecen relacionados con los reportes. Cloudflare se sitúa delante del acceso público. Las notificaciones push son opcionales y no equivalen a una integración móvil demostrada. Cerramos aclarando que son capas de responsabilidad: no necesitamos tres servidores separados ni afirmamos una Clean Architecture completa."
+  }
+]

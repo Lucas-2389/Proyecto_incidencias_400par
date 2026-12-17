@@ -1,14 +1,13 @@
-# INFORME FINAL
-
 # Plataforma de gestión de incidencias Ayacucho
 
-**Piloto académico** Universidad Nacional de San Cristóbal de Huamanga
+**Universidad Nacional de San Cristóbal de Huamanga**
+Facultad de Ingeniería de Minas, Geología y Civil
+Escuela Profesional de Ingeniería de Sistemas
 
-Ingeniería de Sistemas Curso: [Nombre del curso]
-
-Docente: [Nombre del docente] Integrantes: [Integrante 1] ... [Integrante N]
-
-Ayacucho, diciembre de 2026
+- **Asignatura:** IS488 Arquitectura de Software
+- **Docente:** ZAPATA CASAVERDE, Richard
+- **Estudiante:** MARTÍNEZ LEÓN, Jhon Kenedi (código 27220503)
+- **Lugar y año:** Ayacucho, Perú, 2026
 
 ## Resumen
 
